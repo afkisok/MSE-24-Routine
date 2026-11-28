@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
 import {
   calculateSlotGeometry,
@@ -118,7 +118,7 @@ function extractFacultyInitials(teacher: string): string {
   return clean || teacher.trim();
 }
 
-export const SlotCard: React.FC<SlotCardProps> = ({
+export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   event,
   onSelect,
   theme = 'light',
@@ -146,10 +146,6 @@ export const SlotCard: React.FC<SlotCardProps> = ({
   const isNarrowExam = isExam && durationMinutes <= 55 && !isCancelled;
   const isDark = theme === 'dark';
 
-  const isDarkRef = useRef(isDark);
-  isDarkRef.current = isDark;
-  const isExamRef = useRef(isExam);
-  isExamRef.current = isExam;
   const isLiftingRef = useRef(false);
   isLiftingRef.current = isLifting;
 
@@ -157,39 +153,14 @@ export const SlotCard: React.FC<SlotCardProps> = ({
   const liftScale = useMotionValue(1);
   const shadowProgress = useMotionValue(0);
 
-  const liftBoxShadow = useTransform(shadowProgress, (rawP) => {
-    const p = Math.max(0, Math.min(1.18, rawP));
-    if (p <= 0.004) return 'none';
-
-    const dark = isDarkRef.current;
-    const exam = isExamRef.current;
-
-    if (dark) {
-      const y1 = (p * 4).toFixed(2);
-      const blur1 = (p * 10).toFixed(2);
-      const a1 = Math.min(0.55, p * 0.44).toFixed(3);
-
-      const y2 = (p * 14).toFixed(2);
-      const blur2 = (p * 28).toFixed(2);
-      const spread2 = (-p * 4).toFixed(2);
-      const a2 = Math.min(0.74, p * 0.6).toFixed(3);
-
-      const rimAlpha = (p * (exam ? 0.22 : 0.09)).toFixed(3);
-      return `0 ${y1}px ${blur1}px rgba(0, 0, 0, ${a1}), 0 ${y2}px ${blur2}px ${spread2}px rgba(0, 0, 0, ${a2}), 0 0 0 1px rgba(255, 255, 255, ${rimAlpha})`;
-    }
-
-    const y1 = (p * 3).toFixed(2);
-    const blur1 = (p * 8).toFixed(2);
-    const a1 = (p * (exam ? 0.14 : 0.08)).toFixed(3);
-
-    const y2 = (p * 13).toFixed(2);
-    const blur2 = (p * 26).toFixed(2);
-    const spread2 = (-p * 4).toFixed(2);
-    const a2 = (p * (exam ? 0.26 : 0.18)).toFixed(3);
-
-    const rimAlpha = (p * (exam ? 0.12 : 0.06)).toFixed(3);
-    return `0 ${y1}px ${blur1}px rgba(28, 25, 23, ${a1}), 0 ${y2}px ${blur2}px ${spread2}px rgba(28, 25, 23, ${a2}), 0 0 0 1px rgba(28, 25, 23, ${rimAlpha})`;
-  });
+  const isHighlightActive = isHighlighted || isLifting;
+  const highlightBoxShadow = isDark
+    ? isExam
+      ? '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.22)'
+      : '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.09)'
+    : isExam
+    ? '0 3px 8px rgba(28, 25, 23, 0.14), 0 13px 26px -4px rgba(28, 25, 23, 0.26), 0 0 0 1px rgba(28, 25, 23, 0.12)'
+    : '0 3px 8px rgba(28, 25, 23, 0.08), 0 13px 26px -4px rgba(28, 25, 23, 0.18), 0 0 0 1px rgba(28, 25, 23, 0.06)';
 
   const highlightControlsRef = useRef<Array<{ stop: () => void }>>([]);
   const highlightCycleIdRef = useRef(0);
@@ -422,13 +393,22 @@ export const SlotCard: React.FC<SlotCardProps> = ({
         } ${isHighlighted || isLifting ? 'z-20' : 'z-10'}`}
       >
         <motion.div
-          style={{
-            y: liftY,
-            scale: liftScale,
-            boxShadow: liftBoxShadow,
-          }}
-          className={`w-full h-full rounded-xl border transition-colors duration-150 ease-out flex flex-col justify-between items-center text-center p-1.5 overflow-visible will-change-transform ${getThemeClasses()}`}
+          style={
+            isHighlightActive
+              ? { y: liftY, scale: liftScale }
+              : undefined
+          }
+          className={`relative w-full h-full rounded-xl border transition-colors duration-150 ease-out flex flex-col justify-between items-center text-center p-1.5 overflow-visible ${
+            isHighlightActive ? 'will-change-transform' : ''
+          } ${getThemeClasses()}`}
         >
+          {isHighlightActive && (
+            <motion.div
+              aria-hidden="true"
+              style={{ opacity: shadowProgress, boxShadow: highlightBoxShadow }}
+              className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
+            />
+          )}
           <div
             className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
               isDark ? 'text-stone-600' : 'text-stone-300'
@@ -516,13 +496,22 @@ export const SlotCard: React.FC<SlotCardProps> = ({
       } ${isHighlighted || isLifting ? 'z-20' : 'z-10'}`}
     >
       <motion.div
-        style={{
-          y: liftY,
-          scale: liftScale,
-          boxShadow: liftBoxShadow,
-        }}
-        className={`w-full h-full rounded-xl border transition-colors duration-150 ease-out group flex flex-col justify-between p-2.5 will-change-transform ${getThemeClasses()}`}
+        style={
+          isHighlightActive
+            ? { y: liftY, scale: liftScale }
+            : undefined
+        }
+        className={`relative w-full h-full rounded-xl border transition-colors duration-150 ease-out group flex flex-col justify-between p-2.5 ${
+          isHighlightActive ? 'will-change-transform' : ''
+        } ${getThemeClasses()}`}
       >
+        {isHighlightActive && (
+          <motion.div
+            aria-hidden="true"
+            style={{ opacity: shadowProgress, boxShadow: highlightBoxShadow }}
+            className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
+          />
+        )}
         {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}
         <div
           className={`flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums ${
@@ -617,5 +606,5 @@ export const SlotCard: React.FC<SlotCardProps> = ({
       </motion.div>
     </motion.div>
   );
-};
+});
 

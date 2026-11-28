@@ -72,6 +72,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const hasInteractedRef = useRef(false);
   const comboRef = useRef(0);
   const comboResetTimerRef = useRef<number | null>(null);
+  const burstTimersRef = useRef<Set<number>>(new Set());
   const burstCounterRef = useRef(0);
   const flightIdRef = useRef(0);
   const animControlsRef = useRef<Array<{ stop: () => void }>>([]);
@@ -149,11 +150,14 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   }, [dotOpacity, dotScaleX, dotScaleY, dotY, shouldReduceMotion, startupDelay]);
 
   useEffect(() => {
+    const burstTimers = burstTimersRef.current;
     return () => {
       stopDotAnimations();
       if (comboResetTimerRef.current !== null) {
         window.clearTimeout(comboResetTimerRef.current);
       }
+      burstTimers.forEach((timerId) => window.clearTimeout(timerId));
+      burstTimers.clear();
     };
   }, [stopDotAnimations]);
 
@@ -161,9 +165,11 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     const id = ++burstCounterRef.current;
     const particles = createBurstParticles(id, stage);
     setBursts((prev) => [...prev.slice(-3), { id, stage, particles }]);
-    window.setTimeout(() => {
+    const timerId = window.setTimeout(() => {
+      burstTimersRef.current.delete(timerId);
       setBursts((prev) => prev.filter((item) => item.id !== id));
     }, 620);
+    burstTimersRef.current.add(timerId);
   }, []);
 
   const triggerPlayfulLaunch = useCallback(() => {
@@ -490,6 +496,15 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     rawPointerY.set(0);
     if (isAnimatingTapRef.current) return;
     stopDotAnimations();
+    if (shouldReduceMotion) {
+      const restScale = isHoveredRef.current ? 1.14 : 1;
+      dotY.set(0);
+      dotScaleX.set(restScale);
+      dotScaleY.set(restScale);
+      hookY.set(0);
+      hookRotate.set(0);
+      return;
+    }
     const restScale = isHoveredRef.current ? 1.18 : 1;
     pushControls(
       animate(dotY, 0, SETTLE_SPRING),

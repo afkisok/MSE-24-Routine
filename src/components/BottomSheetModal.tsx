@@ -18,7 +18,7 @@ import {
   type PanInfo,
   type Transition,
 } from 'motion/react';
-import { TACTILE_SPRING, UNIFIED_BACKDROP_TRANSITION } from '../utils/springs';
+import { EASE_OUT_EXPO, TACTILE_SPRING, UNIFIED_BACKDROP_TRANSITION } from '../utils/springs';
 
 /**
  * Shared MotionValue bridge tying the active bottom sheet's live `y` translation
@@ -305,7 +305,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     activeAnimRef.current?.stop();
     activeAnimRef.current = null;
     scaleAnimRef.current?.stop();
-    scaleAnimRef.current = animate(sheetScale, 1, BOTTOM_SHEET_SPRING);
+    if (shouldReduceMotion) {
+      sheetScale.jump(1);
+    } else {
+      scaleAnimRef.current = animate(sheetScale, 1, BOTTOM_SHEET_SPRING);
+    }
     dismissVelocityRef.current = 0;
     grabSetterRef.current?.(true);
   };
@@ -323,10 +327,17 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     }
 
     activeAnimRef.current?.stop();
-    activeAnimRef.current = animate(sheetY, 0, {
-      ...BOTTOM_SHEET_SPRING,
-      velocity: Math.max(-1200, Math.min(info.velocity.y, 400)),
-    });
+    if (shouldReduceMotion) {
+      activeAnimRef.current = animate(sheetY, 0, {
+        duration: 0.14,
+        ease: EASE_OUT_EXPO,
+      });
+    } else {
+      activeAnimRef.current = animate(sheetY, 0, {
+        ...BOTTOM_SHEET_SPRING,
+        velocity: Math.max(-1200, Math.min(info.velocity.y, 400)),
+      });
+    }
   };
 
   const handleGrabPointerDown = useCallback(
@@ -360,7 +371,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           e.stopPropagation();
           handleClose();
         }}
-        className="fixed inset-0 z-0 pointer-events-auto"
+        className="fixed inset-0 z-0 pointer-events-auto touch-none overscroll-none"
       />
 
       {/* Gesture-driven critically damped spring bottom sheet anchored flush to bottom-0 on mobile */}

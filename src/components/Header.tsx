@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Sun, Moon } from 'lucide-react';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
@@ -26,7 +26,7 @@ interface HeaderProps {
   isMounted?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({
+export const Header: React.FC<HeaderProps> = React.memo(({
   onManualSync,
   syncStatus,
   theme,
@@ -38,11 +38,19 @@ export const Header: React.FC<HeaderProps> = ({
   const [refreshPulseId, setRefreshPulseId] = useState(0);
   const [isRefreshHovered, setIsRefreshHovered] = useState(false);
 
-  // Timing and tap counter state for mobile touchscreens (850ms window)
+  // Timing and tap counter state for triple-tap verification (850ms window)
   const tapCountRef = useRef(0);
   const lastTapTimeRef = useRef(0);
   const tapTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) {
+        clearTimeout(tapTimerRef.current);
+        tapTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const triggerHaptic = () => {
     try {
@@ -54,16 +62,11 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleTap = (e?: React.SyntheticEvent) => {
-    if (e && 'preventDefault' in e && e.type.startsWith('touch')) {
-      e.preventDefault();
-    }
-
+  const handleTap = () => {
     const now = Date.now();
     const timeSinceLastTap = now - lastTapTimeRef.current;
     lastTapTimeRef.current = now;
 
-    // Clear any pending timeout reset
     if (tapTimerRef.current) {
       clearTimeout(tapTimerRef.current);
       tapTimerRef.current = null;
@@ -75,7 +78,6 @@ export const Header: React.FC<HeaderProps> = ({
       tapCountRef.current = 1;
     }
 
-    // Provide subtle haptic feedback on physical mobile devices
     triggerHaptic();
 
     if (tapCountRef.current === 3) {
@@ -83,7 +85,6 @@ export const Header: React.FC<HeaderProps> = ({
       lastTapTimeRef.current = 0;
       onTriggerAdminVerification();
     } else {
-      // Reset count to 0 if next tap does not arrive within 850ms
       tapTimerRef.current = setTimeout(() => {
         tapCountRef.current = 0;
         lastTapTimeRef.current = 0;
@@ -91,43 +92,15 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStartPosRef.current) return;
-    const touch = e.changedTouches[0];
-    const dx = Math.abs(touch.clientX - touchStartPosRef.current.x);
-    const dy = Math.abs(touch.clientY - touchStartPosRef.current.y);
-    touchStartPosRef.current = null;
-
-    // Reject scrolling, panning, or drag gestures (threshold: 10px)
-    if (dx > 10 || dy > 10) return;
-
-    handleTap(e);
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
-    // Prevent synthetic click from firing immediately after touchEnd (within 400ms)
-    if (Date.now() - lastTapTimeRef.current < 400 && lastTapTimeRef.current > 0) {
-      return;
-    }
-    handleTap(e);
-  };
-
   return (
     <header className="select-none w-full">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-0 flex flex-col">
         {/* Top Row: Three Equal-Sized Circles (MSE '24 left, Refresh + Theme right) */}
         <div className="flex items-center justify-between gap-3">
-          {/* MSE '24 Brand Mark Badge (Strict Triple-Tap Protected) */}
+          {/* MSE '24 Brand Mark Badge (Strict Triple-Tap Protected; native touch-action: manipulation rejects pans) */}
           <button
             type="button"
-            onClick={handleClick}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
+            onClick={handleTap}
             aria-label="MSE '24 Department Routine Badge"
             style={{ touchAction: 'manipulation' }}
             className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500 ${
@@ -335,4 +308,4 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
     </header>
   );
-};
+});

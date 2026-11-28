@@ -1,9 +1,6 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useEffect, useRef, useState } from 'react';
 import { generateSingleFileHtml } from '../utils/singleFileHtmlGenerator';
 import { Copy, Download, Check, FileCode } from 'lucide-react';
-import { BOTTOM_SHEET_SPRING } from './BottomSheetModal';
-import { VIEW_TRANSITION } from '../utils/springs';
 
 interface StandaloneHtmlExporterProps {
   isOpen: boolean;
@@ -18,12 +15,42 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
 }) => {
   const isDark = theme === 'dark';
   const [copied, setCopied] = useState(false);
-  const htmlContent = isOpen ? generateSingleFileHtml() : '';
+  const [htmlContent, setHtmlContent] = useState('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      setHtmlContent(generateSingleFileHtml());
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(htmlContent);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopied(false);
+    }, 2000);
   };
 
   const handleDownload = () => {
@@ -39,35 +66,25 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          key="standalone-exporter-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none pointer-events-auto"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            aria-hidden="true"
-            onClick={onClose}
-            className="fixed inset-0 z-0 pointer-events-auto"
-          />
-          <motion.div
-            key="standalone-exporter-dialog"
-            initial={{ opacity: 0, y: 20, scale: 0.955 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.96 }}
-            transition={{
-              opacity: VIEW_TRANSITION,
-              default: BOTTOM_SHEET_SPRING,
-            }}
-            className={`relative z-10 w-full max-w-2xl rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] border will-change-transform transform-gpu ${
-              isDark
-                ? 'bg-[#1E1D1C] border-transparent text-stone-100'
-                : 'bg-white border-stone-200 text-stone-900'
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
+    <dialog
+      ref={dialogRef}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) {
+          onClose();
+        }
+      }}
+      aria-labelledby="exporter-dialog-title"
+      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-2xl m-auto p-0 rounded-3xl shadow-2xl max-h-[90vh] border select-none overflow-hidden ${
+        isDark
+          ? 'bg-[#1E1D1C] border-transparent text-stone-100'
+          : 'bg-white border-stone-200 text-stone-900'
+      }`}
+    >
+      <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
         <div
           className={`flex items-center justify-between pb-3 mb-3.5 border-b transition-colors ${
             isDark ? 'border-stone-800' : 'border-stone-200'
@@ -83,6 +100,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
             </div>
             <div>
               <h3
+                id="exporter-dialog-title"
                 className={`text-sm sm:text-base font-bold uppercase font-mono leading-tight ${
                   isDark ? 'text-stone-100' : 'text-stone-900'
                 }`}
@@ -103,6 +121,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2 mb-3.5">
           <button
+            type="button"
             onClick={handleCopy}
             className={`h-9 px-3.5 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-1.5 transition-colors border ${
               isDark
@@ -124,6 +143,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={handleDownload}
             className={`h-9 px-3.5 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-1.5 transition-colors border ${
               isDark
@@ -146,7 +166,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         >
           <pre
             data-modal-scrollable="true"
-            className="overflow-y-auto no-scrollbar max-h-[240px] leading-relaxed select-all"
+            className="overflow-y-auto no-scrollbar overscroll-y-contain max-h-[240px] leading-relaxed select-all"
           >
             {htmlContent.slice(0, 2200)}
             {'\n... [REMAINDER OF COMPLETE SELF-CONTAINED STANDALONE AVIATION HTML PAYLOAD INCLUDED] ...'}
@@ -160,9 +180,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         >
           <span>Ready for hosting on GitHub Pages, Cloudflare, or local offline run</span>
         </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </dialog>
   );
 };

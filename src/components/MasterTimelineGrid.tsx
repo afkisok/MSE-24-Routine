@@ -135,7 +135,7 @@ const DayEventCountLabel: React.FC<{ count: number }> = ({ count }) => {
   );
 };
 
-export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
+export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(({
   days,
   events,
   todayName,
@@ -198,6 +198,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
   const [showRightFade, setShowRightFade] = useState<boolean>(false);
   const scrollAnimRef = useRef<{ stop: () => void } | null>(null);
   const scrollCleanupRef = useRef<(() => void) | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const maxScrollRef = useRef<number>(0);
 
   const stopScrollToStart = () => {
     if (scrollAnimRef.current) {
@@ -257,12 +259,26 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
   };
 
   useEffect(() => {
-    return () => stopScrollToStart();
+    return () => {
+      stopScrollToStart();
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
   }, []);
 
-  const syncScrollState = (el: HTMLDivElement | null) => {
+  const isNowVisible =
+    currentMinuteOffset !== null &&
+    currentMinuteOffset >= 0 &&
+    currentMinuteOffset <= safeTotalMinutes;
+
+  const syncScrollState = (el: HTMLDivElement | null, refreshBounds = false) => {
     if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (refreshBounds || maxScrollRef.current === 0) {
+      maxScrollRef.current = Math.max(0, el.scrollWidth - el.clientWidth);
+    }
+    const maxScroll = maxScrollRef.current;
     const leftOffset = el.scrollLeft;
     const rightRemaining = maxScroll - leftOffset;
 
@@ -281,6 +297,14 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
     });
   };
 
+  const handleTrackScroll = (el: HTMLDivElement) => {
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      syncScrollState(el, false);
+    });
+  };
+
   useEffect(() => {
     const el = headerAxisRef.current;
     const scrollEl = activeScrollRef.current;
@@ -290,14 +314,16 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
       if (el.clientWidth > 0) {
         setAxisWidthPx(el.clientWidth);
       }
-      syncScrollState(activeScrollRef.current);
+      syncScrollState(activeScrollRef.current, true);
     };
 
     updateWidth();
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(updateWidth);
       observer.observe(el);
-      if (scrollEl) observer.observe(scrollEl);
+      if (scrollEl) {
+        observer.observe(scrollEl);
+      }
       return () => observer.disconnect();
     }
 
@@ -305,10 +331,6 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
     return () => window.removeEventListener('resize', updateWidth);
   }, [minTrackWidthPx, activeScrollRef]);
 
-  const isNowVisible =
-    currentMinuteOffset !== null &&
-    currentMinuteOffset >= 0 &&
-    currentMinuteOffset <= safeTotalMinutes;
   const nowLeftPercent = isNowVisible ? (currentMinuteOffset / safeTotalMinutes) * 100 : null;
   const nowCenterX = nowLeftPercent !== null ? (nowLeftPercent / 100) * axisWidthPx : null;
 
@@ -318,7 +340,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
         initial={useStartupTiming ? { opacity: 0, y: 10, scale: 0.99 } : false}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={startupTextTransition(baseDelay)}
-        className={`relative rounded-[20px] overflow-hidden flex items-stretch select-none border transition-colors ${
+        className={`routine-matrix-shell relative rounded-[20px] overflow-hidden flex items-stretch select-none border transition-colors ${
           isDark
             ? 'bg-[#100F0E] border-transparent'
             : 'bg-[#EAE8E2] border-transparent'
@@ -342,12 +364,12 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
         }`}
       />
 
-      {/* 1. GPU-COMPOSITED OVERLAY DAY RAIL: Spring-driven collapse & expand with zero scroll reflow */}
+      {/* 1. GPU-COMPOSITED OVERLAY DAY RAIL: Strictly two-state binary spring collapse & expand */}
       <motion.div
         initial={false}
-        animate={{ width: isScrolled ? 48 : 108 }}
+        animate={{ x: isScrolled ? -60 : 0 }}
         transition={UNIFIED_SPRING}
-        className={`absolute top-0 bottom-0 left-0 flex flex-col z-20 will-change-transform transform-gpu ${
+        className={`absolute top-0 bottom-0 left-0 w-[108px] flex flex-col z-20 ${
           isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
         }`}
       >
@@ -359,7 +381,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
           }`}
         />
 
-        {/* Static Header Axis Box (h-11) — Day label fades out cleanly when scrolled */}
+        {/* Static Header Axis Box (h-11) — Day label slides & fades out cleanly when scrolled */}
         <div
           className={`h-11 flex items-center justify-center text-center text-xs font-bold tracking-tight leading-none transition-colors ${
             isDark
@@ -370,14 +392,13 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
           <motion.span
             initial={false}
             animate={{
+              x: isScrolled ? 30 : 0,
               opacity: isScrolled ? 0 : 1,
               scale: isScrolled ? 0.88 : 1,
             }}
             transition={UNIFIED_SPRING}
             aria-hidden={isScrolled || undefined}
-            className={`will-change-transform transform-gpu ${
-              isScrolled ? 'pointer-events-none' : ''
-            }`}
+            className={isScrolled ? 'pointer-events-none' : undefined}
           >
             <motion.span
               initial={{ opacity: 0, y: -3 }}
@@ -390,7 +411,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
           </motion.span>
         </div>
 
-        {/* Static Day Rows with Spring-Animated rounded-xl Pill (h-24) */}
+        {/* Static Day Rows with single-surface clip-path pill (h-24, 96px <-> 36px, zero slice seams) */}
         {days.map((day, dayIdx) => {
           const isToday = day.toLowerCase() === todayName.toLowerCase();
           const dayItems = eventsByDay.get(day.toLowerCase()) ?? [];
@@ -401,6 +422,22 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
             if (selectedGroup === 'Group B' && item.groupVariant === 'A') continue;
             dayEventsCount += 1;
           }
+
+          const surfaceBgClass = isToday
+            ? isDark
+              ? 'bg-stone-100'
+              : 'bg-stone-900'
+            : isDark
+            ? 'bg-[#1E1D1C] group-hover:bg-[#242321]'
+            : 'bg-white group-hover:bg-stone-50';
+
+          const textColorClass = isToday
+            ? isDark
+              ? 'text-stone-900'
+              : 'text-stone-50'
+            : isDark
+            ? 'text-stone-100'
+            : 'text-stone-900';
 
           return (
             <div
@@ -413,65 +450,77 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
                 transition={startupPopTransition(baseDelay + 0.02 + dayIdx * 0.035)}
                 className="h-full flex items-center justify-center"
               >
-              {/* Centered Day Card / Vertical Pill — synchronized spring physics */}
-              <motion.div
-                initial={false}
-                animate={{ width: isScrolled ? 36 : 96 }}
-                whileHover={isScrolled ? { scale: 1.06 } : undefined}
-                whileTap={isScrolled ? { scale: 0.94 } : undefined}
-                transition={UNIFIED_SPRING}
-                onClick={isScrolled ? scrollToStart : undefined}
-                role={isScrolled ? 'button' : undefined}
-                tabIndex={isScrolled ? 0 : undefined}
-                title={isScrolled ? 'Scroll to start of routine' : undefined}
-                aria-label={isScrolled ? `Scroll to start of ${day} routine` : undefined}
-                onKeyDown={
-                  isScrolled
-                    ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          scrollToStart();
-                        }
-                      }
-                    : undefined
-                }
-                className={`relative h-full rounded-xl flex flex-col items-center justify-center text-center border overflow-hidden will-change-transform transform-gpu ${
-                  isScrolled ? 'cursor-pointer' : ''
-                } ${
-                  isToday
-                    ? isDark
-                      ? 'bg-stone-100 border-transparent text-stone-900'
-                      : 'bg-stone-900 border-transparent text-stone-50'
-                    : isDark
-                    ? 'bg-[#1E1D1C] border-transparent text-stone-100 hover:bg-[#242321]'
-                    : 'bg-white border-transparent text-stone-900 hover:bg-stone-50'
-                }`}
-              >
-                <div className="flex items-center justify-center leading-none">
-                  <motion.span
-                    initial={false}
-                    animate={{
-                      y: isScrolled ? 0 : -7,
-                      rotate: isScrolled ? -90 : 0,
-                      scale: isScrolled ? 0.8 : 1,
-                    }}
-                    transition={UNIFIED_SPRING}
-                    className="inline-block font-bold text-base tracking-tight will-change-transform transform-gpu whitespace-nowrap"
-                  >
-                    {day.slice(0, 3)}
-                  </motion.span>
-                </div>
-                <div
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 top-[calc(50%+6px)] flex items-center justify-center text-[10px] tracking-normal leading-none whitespace-nowrap transition-opacity ease-out ${
-                    isScrolled
-                      ? 'opacity-0 duration-75 delay-0'
-                      : 'opacity-100 duration-150 delay-[70ms]'
-                  }`}
-                  aria-hidden={isScrolled || undefined}
+                {/* Position bridge keeping 36px interactive hitbox strictly inside 48px visible rail when scrolled */}
+                <motion.div
+                  initial={false}
+                  animate={{ x: isScrolled ? 30 : 0 }}
+                  transition={UNIFIED_SPRING}
+                  className="relative w-[36px] h-full flex items-center justify-center"
                 >
-                  <DayEventCountLabel count={dayEventsCount} />
-                </div>
-              </motion.div>
+                  {/* Interactive card wrapper with single seamless clip-path pill surface */}
+                  <motion.div
+                    initial={false}
+                    whileHover={isScrolled ? { scale: 1.06 } : undefined}
+                    whileTap={isScrolled ? { scale: 0.94 } : undefined}
+                    transition={UNIFIED_SPRING}
+                    onClick={isScrolled ? scrollToStart : undefined}
+                    role={isScrolled ? 'button' : undefined}
+                    tabIndex={isScrolled ? 0 : undefined}
+                    title={isScrolled ? 'Scroll to start of routine' : undefined}
+                    aria-label={isScrolled ? `Scroll to start of ${day} routine` : undefined}
+                    onKeyDown={
+                      isScrolled
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              scrollToStart();
+                            }
+                          }
+                        : undefined
+                    }
+                    className={`group relative w-full h-full flex flex-col items-center justify-center text-center overflow-visible ${
+                      isScrolled ? 'cursor-pointer' : ''
+                    } ${textColorClass}`}
+                  >
+                    {/* Single seamless pill surface (-inset-x-[30px] = 96px wide) clipped cleanly 96px <-> 36px */}
+                    <motion.span
+                      aria-hidden="true"
+                      initial={false}
+                      animate={{
+                        clipPath: isScrolled
+                          ? 'inset(0px 30px 0px 30px round 0.75rem)'
+                          : 'inset(0px 0px 0px 0px round 0.75rem)',
+                      }}
+                      transition={UNIFIED_SPRING}
+                      className={`pointer-events-none absolute inset-y-0 -inset-x-[30px] rounded-xl transition-colors duration-150 ${surfaceBgClass}`}
+                    />
+
+                    <div className="relative z-10 flex items-center justify-center leading-none">
+                      <motion.span
+                        initial={false}
+                        animate={{
+                          y: isScrolled ? 0 : -7,
+                          rotate: isScrolled ? -90 : 0,
+                          scale: isScrolled ? 0.8 : 1,
+                        }}
+                        transition={UNIFIED_SPRING}
+                        className="inline-block font-bold text-base tracking-tight whitespace-nowrap"
+                      >
+                        {day.slice(0, 3)}
+                      </motion.span>
+                    </div>
+                    <div
+                      className={`pointer-events-none z-0 absolute left-1/2 -translate-x-1/2 top-[calc(50%+6px)] flex items-center justify-center text-[10px] tracking-normal leading-none whitespace-nowrap transition-opacity ease-out ${
+                        isScrolled
+                          ? 'opacity-0 duration-75 delay-0'
+                          : 'opacity-100 duration-150 delay-[70ms]'
+                      }`}
+                      aria-hidden={isScrolled || undefined}
+                    >
+                      <DayEventCountLabel count={dayEventsCount} />
+                    </div>
+                  </motion.div>
+                </motion.div>
               </motion.div>
             </div>
           );
@@ -490,7 +539,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
 
         <div
           ref={activeScrollRef}
-          onScroll={(e) => syncScrollState(e.currentTarget)}
+          onScroll={(e) => handleTrackScroll(e.currentTarget)}
           className={`flex-1 overflow-x-auto timeline-touch-track transition-colors [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
             isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
           }`}
@@ -597,7 +646,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
                 key={`track-${day}`}
                 data-day={day.toLowerCase()}
                 className={`relative h-24 px-6 py-1 bg-transparent transition-colors ${
-                  hasHighlightedSlot ? 'z-[35]' : 'z-10'
+                  hasHighlightedSlot ? 'z-[35]' : 'routine-day-row z-10'
                 }`}
               >
                 <div className="relative w-full h-full">
@@ -664,4 +713,4 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = ({
       </motion.div>
   </div>
 );
-};
+});

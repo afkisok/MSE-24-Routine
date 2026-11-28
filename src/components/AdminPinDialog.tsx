@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { KeyRound, AlertCircle } from 'lucide-react';
-import { BOTTOM_SHEET_SPRING } from './BottomSheetModal';
-import { EASE_OUT_EXPO, VIEW_TRANSITION } from '../utils/springs';
+import { EASE_OUT_EXPO } from '../utils/springs';
 
 interface AdminPinDialogProps {
   isOpen: boolean;
@@ -23,32 +22,58 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const shakeTimerRef = useRef<number | null>(null);
+  const resetPinTimerRef = useRef<number | null>(null);
+
+  const clearTimers = () => {
+    if (shakeTimerRef.current !== null) {
+      window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = null;
+    }
+    if (resetPinTimerRef.current !== null) {
+      window.clearTimeout(resetPinTimerRef.current);
+      resetPinTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
+    return () => clearTimers();
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    clearTimers();
+
     if (isOpen) {
       setPin('');
       setError(false);
       setShake(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      inputRef.current?.focus({ preventScroll: true });
+    } else if (dialog.open) {
+      dialog.close();
     }
   }, [isOpen]);
 
-  // Body scroll lock is centrally managed by App.tsx via isAnyModalOpen
-
-  // Handle ESC key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  // Rendered inside AnimatePresence below for spring open/close physics
+  const triggerInvalidPinFeedback = () => {
+    if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    if (resetPinTimerRef.current !== null) window.clearTimeout(resetPinTimerRef.current);
+    setError(true);
+    setShake(true);
+    shakeTimerRef.current = window.setTimeout(() => {
+      shakeTimerRef.current = null;
+      setShake(false);
+    }, 500);
+    resetPinTimerRef.current = window.setTimeout(() => {
+      resetPinTimerRef.current = null;
+      setPin('');
+    }, 600);
+  };
 
   const handleInputChange = (val: string) => {
     const clean = val.replace(/\D/g, '').slice(0, 4);
@@ -60,10 +85,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         onSuccess();
         onClose();
       } else {
-        setError(true);
-        setShake(true);
-        setTimeout(() => setShake(false), 500);
-        setTimeout(() => setPin(''), 600);
+        triggerInvalidPinFeedback();
       }
     }
   };
@@ -74,50 +96,37 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
       onSuccess();
       onClose();
     } else {
-      setError(true);
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-      setTimeout(() => setPin(''), 600);
+      triggerInvalidPinFeedback();
     }
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          key="admin-pin-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none pointer-events-auto"
-        >
-          <div
-            aria-hidden="true"
-            onClick={onClose}
-            className="fixed inset-0 z-0 pointer-events-auto"
-          />
-          <motion.div
-            key="admin-pin-dialog"
-            initial={{ opacity: 0, y: 20, scale: 0.955 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.96 }}
-            transition={{
-              opacity: VIEW_TRANSITION,
-              default: BOTTOM_SHEET_SPRING,
-            }}
-            className={`relative z-10 w-full max-w-sm rounded-3xl shadow-2xl border p-5 sm:p-6 flex flex-col will-change-transform transform-gpu ${
-              shake ? 'animate-shake' : ''
-            } ${
-              isDark
-                ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-black/80'
-                : 'bg-white border-stone-200 text-stone-900 shadow-stone-300/50'
-            }`}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="pin-dialog-title"
-          >
+    <dialog
+      ref={dialogRef}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) {
+          onClose();
+        }
+      }}
+      aria-labelledby="pin-dialog-title"
+      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-sm m-auto p-0 rounded-3xl shadow-2xl border select-none overflow-hidden ${
+        shake ? 'animate-shake' : ''
+      } ${
+        isDark
+          ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-black/80'
+          : 'bg-white border-stone-200 text-stone-900 shadow-stone-300/50'
+      }`}
+    >
+      <div className="w-full p-5 sm:p-6 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <motion.div
+              key={isOpen ? 'pin-icon-open' : 'pin-icon-closed'}
               initial={{ rotate: -22, scale: 0.8 }}
               animate={{ rotate: shake ? [-10, 12, -8, 6, 0] : 0, scale: 1 }}
               transition={{
@@ -147,7 +156,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col items-center gap-3 mt-1">
           {/* Visual 4-Digit Display (auto-verifies on 4th digit) */}
           <div
-            onClick={() => inputRef.current?.focus()}
+            onClick={() => inputRef.current?.focus({ preventScroll: true })}
             className="flex items-center justify-center gap-3 py-2 cursor-text"
           >
             {[0, 1, 2, 3].map((idx) => {
@@ -228,9 +237,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
             </div>
           )}
         </form>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </dialog>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { RoutineEvent, TermFinalExam } from '../types/routine';
 import { timeToMinutes, formatTo12Hour } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
@@ -42,7 +42,7 @@ const DAY_TO_WEEKDAY: Record<string, number> = {
   Saturday: 6,
 };
 
-export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
+export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   events,
   onSelectEvent,
   theme = 'light',
@@ -55,6 +55,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
   onSelectTermFinal,
 }) => {
   const isDark = theme === 'dark';
+  const shouldReduceMotion = useReducedMotion();
   const effectiveNowMs = nowMs ?? Date.now();
   const now = new Date(effectiveNowMs);
   const todayDayNum = now.getDay();
@@ -128,18 +129,20 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
           >
             {assignmentsCount > 0 && (
               <>
-                <motion.span
-                  aria-hidden="true"
-                  initial={{ scale: 1, opacity: 0.55 }}
-                  animate={{ scale: [1, 2.3], opacity: [0.55, 0] }}
-                  transition={{
-                    duration: 2.1,
-                    repeat: Infinity,
-                    repeatDelay: 2.2,
-                    ease: EASE_OUT_EXPO,
-                  }}
-                  className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full pointer-events-none bg-[#9E2C2C]"
-                />
+                {!shouldReduceMotion && (
+                  <motion.span
+                    aria-hidden="true"
+                    initial={{ scale: 1, opacity: 0.55 }}
+                    animate={{ scale: [1, 2.3], opacity: [0.55, 0] }}
+                    transition={{
+                      duration: 2.1,
+                      repeat: Infinity,
+                      repeatDelay: 2.2,
+                      ease: EASE_OUT_EXPO,
+                    }}
+                    className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full pointer-events-none bg-[#9E2C2C]"
+                  />
+                )}
                 <span
                   className={`absolute top-0 right-0 w-2.5 h-2.5 rounded-full ring-2 pointer-events-none bg-[#9E2C2C] ${
                     isDark ? 'ring-[#161514]' : 'ring-[#F4F3EF]'
@@ -203,11 +206,15 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
   };
 
   // TERM FINAL MODE: UPCOMING EXAMS BODY
-  const upcomingFinals = isTermFinalMode
-    ? sortTermFinalsChronologically(termFinals).filter((exam) =>
-        isTermFinalUpcoming(exam, effectiveNowMs)
-      )
-    : [];
+  const upcomingFinals = useMemo(
+    () =>
+      isTermFinalMode
+        ? sortTermFinalsChronologically(termFinals).filter((exam) =>
+            isTermFinalUpcoming(exam, effectiveNowMs)
+          )
+        : [],
+    [isTermFinalMode, termFinals, effectiveNowMs]
+  );
   const heroExam = upcomingFinals[0] || null;
   const remainingExams = upcomingFinals.slice(1);
 
@@ -270,7 +277,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
                       onSelectTermFinal?.(heroExam);
                     }
                   }}
-                  className={`relative overflow-hidden rounded-[20px] p-4 sm:p-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border will-change-transform ${
+                  className={`relative overflow-hidden rounded-[20px] p-4 sm:p-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
                     isDark
                       ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_10px_24px_-6px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#242321] hover:shadow-[0_3px_8px_rgba(0,0,0,0.34),0_14px_28px_-6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]'
                       : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_6px_18px_-4px_rgba(28,25,23,0.08)] hover:bg-stone-50/70 hover:shadow-[0_2px_4px_rgba(28,25,23,0.05),0_10px_24px_-6px_rgba(28,25,23,0.11)]'
@@ -384,17 +391,19 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
                           isDark ? 'bg-[#C94A4A]' : 'bg-[#9E2C2C]'
                         }`}
                       >
-                        <motion.span
-                          initial={{ x: '-120%' }}
-                          animate={{ x: '260%' }}
-                          transition={{
-                            duration: 2.6,
-                            repeat: Infinity,
-                            repeatDelay: 1.5,
-                            ease: 'easeInOut',
-                          }}
-                          className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
-                        />
+                        {!shouldReduceMotion && (
+                          <motion.span
+                            initial={{ x: '-120%' }}
+                            animate={{ x: '260%' }}
+                            transition={{
+                              duration: 2.6,
+                              repeat: Infinity,
+                              repeatDelay: 1.5,
+                              ease: 'easeInOut',
+                            }}
+                            className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                          />
+                        )}
                       </motion.div>
                     </div>
                   )}
@@ -480,7 +489,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
   );
 
   // STANDARD WEEKLY MODE: UPCOMING CLASSES
-  const getUpcomingEvents = (): { event: RoutineEvent; relativeLabel: string }[] => {
+  const upcomingList = useMemo((): { event: RoutineEvent; relativeLabel: string }[] => {
+    if (isTermFinalMode) return [];
     // Filter active classes and respect section/group filter
     const activeEvents = events.filter((e) => {
       if (e.status === 'Cancelled') return false;
@@ -536,9 +546,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
 
     upcoming.sort((a, b) => a.sortScore - b.sortScore);
     return upcoming.slice(0, 3).map((u) => ({ event: u.event, relativeLabel: u.relativeLabel }));
-  };
-
-  const upcomingList = getUpcomingEvents();
+  }, [isTermFinalMode, events, selectedGroup, todayDayNum, currentMins]);
 
   const splitSubject = (subject: string): { code: string; title: string } => {
     if (!subject) return { code: '', title: '' };
@@ -667,7 +675,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
                     onSelectEvent(event);
                   }
                 }}
-                className={`relative overflow-hidden rounded-[20px] p-4 sm:p-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border will-change-transform ${
+                className={`relative overflow-hidden rounded-[20px] p-4 sm:p-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
                   isDark
                     ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_10px_24px_-6px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#242321] hover:shadow-[0_3px_8px_rgba(0,0,0,0.34),0_14px_28px_-6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]'
                     : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_6px_18px_-4px_rgba(28,25,23,0.08)] hover:bg-stone-50/70 hover:shadow-[0_2px_4px_rgba(28,25,23,0.05),0_10px_24px_-6px_rgba(28,25,23,0.11)]'
@@ -803,17 +811,19 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
                         isDark ? 'bg-[#C94A4A]' : 'bg-[#9E2C2C]'
                       }`}
                     >
-                      <motion.span
-                        initial={{ x: '-120%' }}
-                        animate={{ x: '260%' }}
-                        transition={{
-                          duration: 2.6,
-                          repeat: Infinity,
-                          repeatDelay: 1.5,
-                          ease: 'easeInOut',
-                        }}
-                        className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
-                      />
+                      {!shouldReduceMotion && (
+                        <motion.span
+                          initial={{ x: '-120%' }}
+                          animate={{ x: '260%' }}
+                          transition={{
+                            duration: 2.6,
+                            repeat: Infinity,
+                            repeatDelay: 1.5,
+                            ease: 'easeInOut',
+                          }}
+                          className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                        />
+                      )}
                     </motion.div>
                   </div>
                 )}
@@ -914,4 +924,4 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = ({
       </AnimatePresence>
     </section>
   );
-};
+});

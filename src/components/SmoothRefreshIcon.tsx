@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { Check, RefreshCw } from 'lucide-react';
-import { CARD_INTERACTION_SPRING } from '../utils/springs';
+import { CARD_INTERACTION_SPRING, EASE_OUT_EXPO } from '../utils/springs';
 
 interface SmoothRefreshIconProps {
   isSyncing: boolean;
@@ -23,6 +23,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
   showSuccessCheck = false,
   successClassName = 'text-emerald-600 dark:text-emerald-400',
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const [showCheck, setShowCheck] = useState(false);
   const rotate = useMotionValue(0);
   const animControlsRef = useRef<ReturnType<typeof animate> | null>(null);
@@ -46,6 +47,11 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
       animTokenRef.current += 1;
       animControlsRef.current?.stop();
 
+      if (shouldReduceMotion) {
+        rotate.set(0);
+        return;
+      }
+
       const startAngle = ((rotate.get() % 360) + 360) % 360;
       rotate.set(startAngle);
       spinStartedAtRef.current = performance.now();
@@ -62,9 +68,23 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
     if (wasSyncingRef.current) {
       wasSyncingRef.current = false;
       const token = ++animTokenRef.current;
+      animControlsRef.current?.stop();
+
+      if (shouldReduceMotion) {
+        rotate.set(0);
+        if (showSuccessCheck && syncStatus === 'success') {
+          setShowCheck(true);
+          clearCheckTimer();
+          checkTimerRef.current = setTimeout(() => {
+            if (animTokenRef.current !== token) return;
+            setShowCheck(false);
+          }, 1150);
+        }
+        return;
+      }
+
       const elapsed = performance.now() - spinStartedAtRef.current;
       const currentRaw = rotate.get();
-      animControlsRef.current?.stop();
 
       const normalized = ((currentRaw % 360) + 360) % 360;
       rotate.set(normalized);
@@ -102,7 +122,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
         }
       });
     }
-  }, [isSyncing, syncStatus, showSuccessCheck, rotate]);
+  }, [isSyncing, syncStatus, showSuccessCheck, rotate, shouldReduceMotion]);
 
   useEffect(() => {
     return () => {
@@ -122,7 +142,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
           initial={{ scale: 0.55, rotate: -30, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           exit={{ scale: 0.65, rotate: 20, opacity: 0 }}
-          transition={CARD_INTERACTION_SPRING}
+          transition={shouldReduceMotion ? { duration: 0.14, ease: EASE_OUT_EXPO } : CARD_INTERACTION_SPRING}
           className={`inline-flex items-center justify-center leading-none ${successClassName}`}
         >
           <Check className={className} strokeWidth={2.4} />
@@ -133,9 +153,11 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
           initial={{ scale: 0.75, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.65, opacity: 0 }}
-          transition={CARD_INTERACTION_SPRING}
-          style={{ rotate }}
-          className="inline-flex items-center justify-center leading-none will-change-transform"
+          transition={shouldReduceMotion ? { duration: 0.14, ease: EASE_OUT_EXPO } : CARD_INTERACTION_SPRING}
+          style={shouldReduceMotion ? undefined : { rotate }}
+          className={`inline-flex items-center justify-center leading-none ${
+            isSyncing && !shouldReduceMotion ? 'will-change-transform' : ''
+          }`}
         >
           <RefreshCw className={className} />
         </motion.span>

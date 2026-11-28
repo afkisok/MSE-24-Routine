@@ -28,7 +28,7 @@ interface TermFinalDateGroup {
   exams: TermFinalExam[];
 }
 
-export const TermFinalsList: React.FC<TermFinalsListProps> = ({
+export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
   termFinals,
   nowMs,
   theme = 'light',
@@ -115,7 +115,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = ({
                 onHoverEnd={() => {
                   setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
                 }}
-                className={`w-20 shrink-0 rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-150 ease-out border will-change-transform ${
+                className={`w-20 shrink-0 rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-150 ease-out border ${
                   isNextDate
                     ? isDark
                       ? 'bg-stone-100 border-transparent text-stone-900 group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
@@ -174,7 +174,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = ({
                           onSelectExam(exam);
                         }
                       }}
-                      className={`group/exam w-full rounded-xl p-4 sm:px-5 sm:py-3.5 border transition-[background-color,border-color,box-shadow,color] duration-150 ease-out cursor-pointer will-change-transform focus-visible:outline-none focus-visible:ring-1 ${
+                      className={`group/exam w-full rounded-xl p-4 sm:px-5 sm:py-3.5 border transition-[background-color,border-color,box-shadow,color] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-1 ${
                         isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
                       } ${
                         isCancelled
@@ -263,4 +263,4 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = ({
       </div>
     </motion.div>
   );
-};
+});

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { RoutineEvent, RoutineAssignment, TermFinalExam, DEFAULT_ROUTINE_CSV_URL } from './types/routine';
@@ -43,6 +43,11 @@ import {
   TIMELINE_SCROLL_SPRING,
   VIEW_TRANSITION,
 } from './utils/springs';
+
+const SUPPORTS_SCROLL_TIMELINE =
+  typeof CSS !== 'undefined' &&
+  typeof CSS.supports === 'function' &&
+  CSS.supports('animation-timeline', 'scroll()');
 import { Clock, ArrowRight } from 'lucide-react';
 
 const GROUP_PILL_SPRING = {
@@ -298,11 +303,21 @@ export default function App() {
     }
   );
 
-  // Drive dialogDepthProgress smoothly for centered non-sheet dialogs (PIN & HTML Exporter)
+  const shouldReduceMotion = useReducedMotion();
+  const [backdropLayerMounted, setBackdropLayerMounted] = useState(isAnyModalOpen);
+  const [sheetBackdropMounted, setSheetBackdropMounted] = useState(isBottomSheetOpen);
+  const isBackdropLayerActive = isAnyModalOpen || backdropLayerMounted;
+  const isBottomSheetBackdropActive = isBottomSheetOpen || sheetBackdropMounted;
+
+  // Drive dialogDepthProgress smoothly for background depth scale when centered native <dialog>s open
   useEffect(() => {
-    const controls = animate(dialogDepthProgress, isNonSheetModalOpen ? 1 : 0, BOTTOM_SHEET_SPRING);
+    const controls = animate(
+      dialogDepthProgress,
+      isNonSheetModalOpen ? 1 : 0,
+      shouldReduceMotion ? { duration: 0.14, ease: EASE_OUT_EXPO } : BOTTOM_SHEET_SPRING
+    );
     return () => controls.stop();
-  }, [isNonSheetModalOpen, dialogDepthProgress]);
+  }, [isNonSheetModalOpen, dialogDepthProgress, shouldReduceMotion]);
 
   // Unified clamped background focus progress p ∈ [0, 1]
   const depthProgress = useTransform(
@@ -310,15 +325,44 @@ export default function App() {
     ([sp, dp]: number[]) => Math.max(0, Math.min(1, Math.max(sp, dp)))
   );
 
+  useEffect(() => {
+    if (isAnyModalOpen) {
+      setBackdropLayerMounted(true);
+      return;
+    }
+    if (!backdropLayerMounted) return;
+    if (depthProgress.get() <= 0.002) {
+      setBackdropLayerMounted(false);
+      return;
+    }
+    const unsubscribe = depthProgress.on('change', (v) => {
+      if (v <= 0.002) {
+        setBackdropLayerMounted(false);
+      }
+    });
+    return () => unsubscribe();
+  }, [isAnyModalOpen, backdropLayerMounted, depthProgress]);
+
+  useEffect(() => {
+    if (isBottomSheetOpen) {
+      setSheetBackdropMounted(true);
+      return;
+    }
+    if (!sheetBackdropMounted) return;
+    if (sheetDepthProgress.get() <= 0.002) {
+      setSheetBackdropMounted(false);
+      return;
+    }
+    const unsubscribe = sheetDepthProgress.on('change', (v) => {
+      if (v <= 0.002) {
+        setSheetBackdropMounted(false);
+      }
+    });
+    return () => unsubscribe();
+  }, [isBottomSheetOpen, sheetBackdropMounted, sheetDepthProgress]);
+
   const backgroundScale = useTransform(depthProgress, [0, 1], [1, 0.94], { clamp: true });
-  const backgroundRadius = useTransform(depthProgress, [0, 1], [0, 20], { clamp: true });
-  const backdropOpacity = useTransform(depthProgress, [0, 1], [0, 1], { clamp: true });
-  const backdropBlur = useTransform(depthProgress, (v) =>
-    v <= 0.004 ? 'blur(0px)' : `blur(${(v * 12).toFixed(2)}px)`
-  );
-  const backdropVisibility = useTransform(depthProgress, (v) =>
-    v > 0.002 ? 'visible' : 'hidden'
-  );
+  const backdropOpacity = useTransform(sheetDepthProgress, [0, 1], [0, 1], { clamp: true });
 
   const sheetMotionContextValue = useMemo(
     () => ({ sheetY, sheetHeight }),
@@ -328,8 +372,12 @@ export default function App() {
   const topScrimOpacity = useMotionValue(0);
   const [jumpIconAnimId, setJumpIconAnimId] = useState(0);
 
+  // Fallback JS scroll-linked top edge scrim only on browsers without CSS scroll-timeline
   useEffect(() => {
-    const updateTopScrimOpacity = () => {
+    if (SUPPORTS_SCROLL_TIMELINE) return;
+    let rafId: number | null = null;
+    const applyTopScrimOpacity = () => {
+      rafId = null;
       const scrollTop = Math.max(
         window.scrollY || 0,
         document.documentElement.scrollTop || 0,
@@ -337,12 +385,27 @@ export default function App() {
       );
       topScrimOpacity.set(Math.min(Math.max(scrollTop / 24, 0), 1));
     };
-    updateTopScrimOpacity();
-    window.addEventListener('scroll', updateTopScrimOpacity, { passive: true });
-    document.addEventListener('scroll', updateTopScrimOpacity, { passive: true, capture: true });
+    const handleScroll = (e?: Event) => {
+      if (
+        e?.target &&
+        e.target !== document &&
+        e.target !== document.documentElement &&
+        e.target !== document.body &&
+        e.target !== window
+      ) {
+        return;
+      }
+      if (rafId === null) {
+        rafId = requestAnimationFrame(applyTopScrimOpacity);
+      }
+    };
+    applyTopScrimOpacity();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
     return () => {
-      window.removeEventListener('scroll', updateTopScrimOpacity);
-      document.removeEventListener('scroll', updateTopScrimOpacity, { capture: true });
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('scroll', handleScroll, { capture: true });
     };
   }, [topScrimOpacity]);
 
@@ -354,76 +417,15 @@ export default function App() {
     setIsExportModalOpen(false);
   };
 
-  // Bulletproof background scroll lock tied strictly to modal visibility (locks html + body + wheel + touchmove)
+  // Native CSS scroll lock for BottomSheetModal (native <dialog> modals lock via html:has(dialog[open]))
   useEffect(() => {
-    if (!isAnyModalOpen) return;
+    if (!isBottomSheetOpen) return;
     const html = document.documentElement;
-    const body = document.body;
-
-    const prevHtmlOverflow = html.style.overflow;
-    const prevHtmlOverscroll = html.style.overscrollBehavior;
-    const prevBodyOverflow = body.style.overflow;
-    const prevBodyOverscroll = body.style.overscrollBehavior;
-    const prevBodyTouchAction = body.style.touchAction;
-
-    html.style.overflow = 'hidden';
-    html.style.overscrollBehavior = 'none';
-    body.style.overflow = 'hidden';
-    body.style.overscrollBehavior = 'none';
-    body.style.touchAction = 'none';
-
-    const findScrollableModalAncestor = (target: EventTarget | null): HTMLElement | null => {
-      let node: Element | null = target instanceof Element ? target : null;
-      while (node) {
-        if (node instanceof HTMLElement && node.dataset.modalScrollable === 'true') {
-          const overflowY = window.getComputedStyle(node).overflowY;
-          if (
-            (overflowY === 'auto' || overflowY === 'scroll') &&
-            node.scrollHeight > node.clientHeight + 1
-          ) {
-            return node;
-          }
-        }
-        node = node.parentElement;
-      }
-      return null;
-    };
-
-    const handleWheel = (e: WheelEvent) => {
-      const scrollable = findScrollableModalAncestor(e.target);
-      if (!scrollable) {
-        e.preventDefault();
-        return;
-      }
-      const atTop = scrollable.scrollTop <= 0 && e.deltaY < 0;
-      const atBottom =
-        scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 &&
-        e.deltaY > 0;
-      if (atTop || atBottom) {
-        e.preventDefault();
-      }
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      const scrollable = findScrollableModalAncestor(e.target);
-      if (!scrollable) {
-        e.preventDefault();
-      }
-    };
-
-    window.addEventListener('wheel', handleWheel, { passive: false });
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-
+    html.classList.add('modal-scroll-locked');
     return () => {
-      window.removeEventListener('wheel', handleWheel);
-      window.removeEventListener('touchmove', handleTouchMove);
-      html.style.overflow = prevHtmlOverflow;
-      html.style.overscrollBehavior = prevHtmlOverscroll;
-      body.style.overflow = prevBodyOverflow;
-      body.style.overscrollBehavior = prevBodyOverscroll;
-      body.style.touchAction = prevBodyTouchAction;
+      html.classList.remove('modal-scroll-locked');
     };
-  }, [isAnyModalOpen]);
+  }, [isBottomSheetOpen]);
 
   // Capture viewport-centered transformOrigin synchronously on modal open (no extra re-render mid-spring)
   const prevModalOpenRef = useRef(false);
@@ -748,7 +750,6 @@ export default function App() {
   }, [hasUpcomingFinals, viewOverride]);
 
   // Sliding pill measurement for Group Toggle (unscaled local layout coordinates)
-  const shouldReduceMotion = useReducedMotion();
   const groupTrackRef = useRef<HTMLDivElement | null>(null);
   const groupTabRefs = useRef<Record<'All' | 'Group A' | 'Group B', HTMLButtonElement | null>>({
     All: null,
@@ -771,23 +772,14 @@ export default function App() {
   const groupPillLeft = useSpring(0, GROUP_PILL_SPRING);
   const groupPillRight = useSpring(0, GROUP_PILL_SPRING);
 
-  const clampedGroupPillX = useTransform(
+  const groupPillClipPath = useTransform(
     [groupPillLeft, groupPillRight, groupTrackWidthMV],
     ([l, r, tw]: number[]) => {
-      if (tw <= 0) return 0;
+      if (tw <= 0) return 'inset(0px 100% 0px 0px round 9999px)';
       const safeLeft = Math.max(0, Math.min(l, tw));
-      const safeRight = Math.max(0, Math.min(r, tw));
-      return Math.min(safeLeft, safeRight);
-    }
-  );
-
-  const clampedGroupPillWidth = useTransform(
-    [groupPillLeft, groupPillRight, groupTrackWidthMV],
-    ([l, r, tw]: number[]) => {
-      if (tw <= 0) return 0;
-      const safeLeft = Math.max(0, Math.min(l, tw));
-      const safeRight = Math.max(0, Math.min(r, tw));
-      return Math.max(0, safeRight - safeLeft);
+      const safeRight = Math.max(safeLeft, Math.min(r, tw));
+      const rightInset = Math.max(0, tw - safeRight);
+      return `inset(0px ${rightInset.toFixed(2)}px 0px ${safeLeft.toFixed(2)}px round 9999px)`;
     }
   );
 
@@ -1420,7 +1412,7 @@ export default function App() {
   }, [dynamicDayEndMinutes]);
 
   // Determine whether any slot is currently in progress OR still remaining later today
-  const hasActiveOrRemainingSlotToday = (() => {
+  const hasActiveOrRemainingSlotToday = useMemo(() => {
     if (!todayName) return false;
     const nowDate = new Date(nowMs);
     const nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
@@ -1437,13 +1429,13 @@ export default function App() {
       const effectiveEnd = end > start ? end : start + 50;
       return nowMins <= effectiveEnd;
     });
-  })();
+  }, [events, selectedGroup, todayName, nowMs]);
 
   // Out-of-the-ordinary detection across all active routine events (respecting selected group):
   // - hasSaturday: any active event scheduled on Saturday
   // - hasLateEvent: any active event with start time >= 5:00 PM (17 * 60)
   //   (regular periods ending at 5:00 PM like 4:10 PM – 5:00 PM do NOT trigger this)
-  const outOfOrdinaryNotice = (() => {
+  const outOfOrdinaryNotice = useMemo(() => {
     interface OffRoutineEntry {
       evt: RoutineEvent;
       key: string;
@@ -1576,7 +1568,7 @@ export default function App() {
       label,
       primaryTarget: { evt: primaryTarget.evt, key: primaryTarget.key },
     };
-  })();
+  }, [events, operationalDays, selectedGroup, nowMs]);
 
   const MAX_HIGHLIGHT_DWELL_MS = 800;
   const MIN_HIGHLIGHT_DWELL_MS = 160;
@@ -1823,6 +1815,28 @@ export default function App() {
     [events, termFinals, selectedGroup, nowMs, mastheadRoll]
   );
 
+  const handleManualSync = useCallback(() => {
+    fetchAndSyncRef.current();
+  }, []);
+
+  const handleTriggerAdminVerification = useCallback(() => {
+    setIsPinDialogOpen(true);
+  }, []);
+
+  const handleOpenAssignments = useCallback(() => {
+    setIsAssignmentsModalOpen(true);
+  }, []);
+
+  const handleSelectTermFinal = useCallback((exam: TermFinalExam) => {
+    setSelectedEvent(termFinalToRoutineEvent(exam));
+  }, []);
+
+  const handleToggleThemeRef = useRef(handleToggleTheme);
+  handleToggleThemeRef.current = handleToggleTheme;
+  const stableToggleTheme = useCallback((e?: React.MouseEvent<HTMLButtonElement>) => {
+    handleToggleThemeRef.current(e);
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
     <div
@@ -1830,15 +1844,20 @@ export default function App() {
         isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
       }`}
     >
-      {/* Unified background dashboard layer: scales & rounds 1:1 with live sheetY motion value (zero CSS transition lag) */}
+      {/* Unified background dashboard layer: GPU-composited scale strictly while modal is active */}
       <motion.div
-        style={{
-          scale: backgroundScale,
-          borderRadius: backgroundRadius,
-          transformOrigin: `50% ${canvasOriginYRef.current}px`,
-          isolation: 'isolate',
-        }}
-        className={`relative min-h-dvh flex flex-col w-full max-w-full overflow-hidden font-sans will-change-transform transform-gpu ${
+        style={
+          isBackdropLayerActive && !shouldReduceMotion
+            ? {
+                scale: backgroundScale,
+                transformOrigin: `50% ${canvasOriginYRef.current}px`,
+                willChange: 'transform',
+              }
+            : undefined
+        }
+        className={`relative min-h-dvh flex flex-col w-full max-w-full overflow-x-clip font-sans ${
+          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[20px] overflow-hidden' : ''
+        } ${
           isDark
             ? 'text-stone-100 selection:bg-stone-800 selection:text-stone-100'
             : 'text-stone-900 selection:bg-stone-200 selection:text-stone-900'
@@ -1851,11 +1870,11 @@ export default function App() {
         >
         {/* Aviation Operations Header with MSE '24 Hidden Admin Door and Discreet Refresh */}
         <Header
-          onManualSync={() => fetchAndSync()}
+          onManualSync={handleManualSync}
           syncStatus={syncStatus}
           theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onTriggerAdminVerification={() => setIsPinDialogOpen(true)}
+          onToggleTheme={stableToggleTheme}
+          onTriggerAdminVerification={handleTriggerAdminVerification}
           mastheadLines={mastheadLines}
         />
 
@@ -1863,15 +1882,15 @@ export default function App() {
         {/* 'UP NEXT' UPCOMING SESSIONS DEPARTURES WIDGET */}
         <AtAGlanceWidget
           events={events}
-          onSelectEvent={(evt) => setSelectedEvent(evt)}
+          onSelectEvent={setSelectedEvent}
           theme={theme}
           selectedGroup={selectedGroup}
           assignmentsCount={assignments.length}
-          onOpenAssignments={() => setIsAssignmentsModalOpen(true)}
+          onOpenAssignments={handleOpenAssignments}
           isTermFinalMode={isAutoTermFinalWindow || isTermFinalView}
           termFinals={termFinals}
           nowMs={nowMs}
-          onSelectTermFinal={(exam) => setSelectedEvent(termFinalToRoutineEvent(exam))}
+          onSelectTermFinal={handleSelectTermFinal}
         />
 
         {/* UNIFIED SCHEDULE MATRIX / TERM FINALS FULL-WIDTH VIEW */}
@@ -2006,15 +2025,15 @@ export default function App() {
                     onPointerLeave={() => setHoveredGroup(null)}
                     className="relative h-full inline-flex items-center rounded-full overflow-hidden"
                   >
-                    {/* Sliding Active Indicator Pill (concentric & clipped inside uniform p-1 outer track) */}
-                    <motion.div
+                    {/* Single Solid Sliding Active Indicator Pill (clip-path inset = zero slice seams) */}
+                    <motion.span
                       aria-hidden="true"
                       style={{
-                        x: clampedGroupPillX,
-                        width: clampedGroupPillWidth,
                         opacity: isGroupPillReady ? 1 : 0,
+                        clipPath: groupPillClipPath,
+                        WebkitClipPath: groupPillClipPath,
                       }}
-                      className={`absolute inset-y-0 left-0 rounded-full pointer-events-none will-change-transform transform-gpu ${
+                      className={`absolute inset-0 pointer-events-none rounded-full ${
                         isDark ? 'bg-stone-100' : 'bg-stone-900'
                       }`}
                     />
@@ -2153,7 +2172,7 @@ export default function App() {
                   termFinals={termFinals}
                   nowMs={nowMs}
                   theme={theme}
-                  onSelectExam={(exam) => setSelectedEvent(termFinalToRoutineEvent(exam))}
+                  onSelectExam={handleSelectTermFinal}
                   isInitialStartup={isColdScheduleStartup}
                 />
               </motion.div>
@@ -2170,7 +2189,7 @@ export default function App() {
                   events={events}
                   todayName={todayName}
                   currentMinuteOffset={currentMinuteOffset}
-                  onSelectEvent={(evt) => setSelectedEvent(evt)}
+                  onSelectEvent={setSelectedEvent}
                   scrollRef={scrollContainerRef}
                   theme={theme}
                   selectedGroup={selectedGroup}
@@ -2188,29 +2207,37 @@ export default function App() {
         </div>
       </motion.div>
 
-      {/* Scroll-linked top edge theme-colored gradient scrim (strictly below z-40 modal backdrop) */}
-      <motion.div
-        aria-hidden="true"
-        style={{ opacity: topScrimOpacity }}
-        className="top-edge-scrim fixed top-0 left-0 right-0 pointer-events-none z-30"
-      />
+      {/* Scroll-linked top edge theme-colored gradient scrim (native CSS scroll-timeline with JS fallback) */}
+      {SUPPORTS_SCROLL_TIMELINE ? (
+        <div
+          aria-hidden="true"
+          className="top-edge-scrim fixed top-0 left-0 right-0 pointer-events-none z-30"
+        />
+      ) : (
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: topScrimOpacity }}
+          className="top-edge-scrim fixed top-0 left-0 right-0 pointer-events-none z-30"
+        />
+      )}
 
-      {/* Full-viewport gesture-linked dimmed + blurred modal backdrop (tracks sheetY 1:1 with zero CSS transition lag) */}
-      <motion.div
-        aria-hidden="true"
-        style={{
-          opacity: backdropOpacity,
-          backdropFilter: backdropBlur,
-          WebkitBackdropFilter: backdropBlur,
-          visibility: backdropVisibility,
-          pointerEvents: isAnyModalOpen ? 'auto' : 'none',
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          closeAllModals();
-        }}
-        className="fixed inset-0 z-40 bg-black/45 will-change-[opacity,backdrop-filter]"
-      />
+      {/* Full-viewport gesture-linked dimmed + blurred modal backdrop for BottomSheetModal (native <dialog> uses ::backdrop) */}
+      {isBottomSheetBackdropActive && (
+        <motion.div
+          aria-hidden="true"
+          style={{
+            opacity: backdropOpacity,
+            backdropFilter: shouldReduceMotion ? 'none' : 'blur(12px)',
+            WebkitBackdropFilter: shouldReduceMotion ? 'none' : 'blur(12px)',
+            pointerEvents: isBottomSheetOpen ? 'auto' : 'none',
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            closeAllModals();
+          }}
+          className="fixed inset-0 z-40 bg-black/45 touch-none overscroll-none will-change-[opacity]"
+        />
+      )}
 
       {/* Bottom Sheet Modals sharing single sheetY MotionValue source of truth */}
       <BottomSheetMotionContext.Provider value={sheetMotionContextValue}>
