@@ -57,7 +57,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
       spinStartedAtRef.current = performance.now();
 
       animControlsRef.current = animate(rotate, startAngle + 360, {
-        duration: 0.72,
+        duration: 0.85,
         ease: 'linear',
         repeat: Infinity,
         repeatType: 'loop',
@@ -102,7 +102,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
         stiffness: 120,
         damping: 24,
         mass: 0.9,
-        velocity: 500, // Matches 360deg / 0.72s angular speed seamlessly
+        velocity: 424, // Matches 360deg / 0.85s angular speed seamlessly
         restDelta: 0.5,
         restSpeed: 2,
       });
@@ -142,7 +142,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
           initial={{ scale: 0.55, rotate: -30, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           exit={{ scale: 0.65, rotate: 20, opacity: 0 }}
-          transition={shouldReduceMotion ? { duration: 0.14, ease: EASE_OUT_EXPO } : CARD_INTERACTION_SPRING}
+          transition={shouldReduceMotion ? { duration: 0.2, ease: EASE_OUT_EXPO } : CARD_INTERACTION_SPRING}
           className={`inline-flex items-center justify-center leading-none ${successClassName}`}
         >
           <Check className={className} strokeWidth={2.4} />
@@ -153,7 +153,7 @@ export const SmoothRefreshIcon: React.FC<SmoothRefreshIconProps> = ({
           initial={{ scale: 0.75, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.65, opacity: 0 }}
-          transition={shouldReduceMotion ? { duration: 0.14, ease: EASE_OUT_EXPO } : CARD_INTERACTION_SPRING}
+          transition={shouldReduceMotion ? { duration: 0.2, ease: EASE_OUT_EXPO } : CARD_INTERACTION_SPRING}
           style={shouldReduceMotion ? undefined : { rotate }}
           className={`inline-flex items-center justify-center leading-none ${
             isSyncing && !shouldReduceMotion ? 'will-change-transform' : ''

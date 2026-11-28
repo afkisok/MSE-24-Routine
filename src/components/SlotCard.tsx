@@ -15,30 +15,30 @@ import {
 
 const TILE_LIFT_SPRING = {
   type: 'spring' as const,
-  stiffness: 420,
+  stiffness: 280,
   damping: 16,
-  mass: 0.78,
+  mass: 0.85,
 };
 
 const TILE_SHADOW_LIFT_SPRING = {
   type: 'spring' as const,
-  stiffness: 400,
+  stiffness: 260,
   damping: 20,
-  mass: 0.8,
+  mass: 0.88,
 };
 
 const TILE_DROP_SPRING = {
   type: 'spring' as const,
-  stiffness: 340,
+  stiffness: 230,
   damping: 18,
-  mass: 0.85,
+  mass: 0.92,
 };
 
 const TILE_SHADOW_DROP_SPRING = {
   type: 'spring' as const,
-  stiffness: 340,
-  damping: 24,
-  mass: 0.85,
+  stiffness: 230,
+  damping: 22,
+  mass: 0.92,
 };
 
 interface SlotCardProps {
@@ -248,13 +248,13 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     if (hasEntered) return;
     const timer = window.setTimeout(() => {
       setHasEntered(true);
-    }, Math.round(startupDelay * 1000) + 420);
+    }, Math.round(startupDelay * 1000) + 580);
     return () => window.clearTimeout(timer);
   }, [hasEntered, startupDelay]);
 
   const entryTransition = hasEntered
     ? CARD_INTERACTION_SPRING
-    : startupPopTransition(startupDelay, 0.2);
+    : startupPopTransition(startupDelay, 0.28);
 
   const courseCode = extractCourseCode(event.subject);
   const stackedCourseCode = splitCourseCodeLines(courseCode);
@@ -320,7 +320,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={`Canceled: ${event.subject}`}
-        className={`absolute top-1 bottom-1 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-150 ease-out flex flex-col justify-between h-[calc(100%-8px)] p-2.5 focus-visible:outline-none focus-visible:ring-1 ${
+        className={`absolute top-1 bottom-1 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between h-[calc(100%-8px)] p-2.5 focus-visible:outline-none focus-visible:ring-1 ${
           isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
         } ${getThemeClasses()}`}
       >
@@ -390,7 +390,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         title={`CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
         className={`absolute top-1 bottom-1 select-none cursor-pointer rounded-xl h-[calc(100%-8px)] overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
           isDark ? 'focus-visible:ring-stone-900' : 'focus-visible:ring-stone-50'
-        } ${isHighlighted || isLifting ? 'z-20' : 'z-10'}`}
+        } ${isHighlightActive ? 'z-[35]' : 'z-10'}`}
       >
         <motion.div
           style={
@@ -398,7 +398,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               ? { y: liftY, scale: liftScale }
               : undefined
           }
-          className={`relative w-full h-full rounded-xl border transition-colors duration-150 ease-out flex flex-col justify-between items-center text-center p-1.5 overflow-visible ${
+          className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between items-center text-center p-1.5 overflow-visible ${
             isHighlightActive ? 'will-change-transform' : ''
           } ${getThemeClasses()}`}
         >
@@ -493,7 +493,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           : isDark
           ? 'focus-visible:ring-stone-100'
           : 'focus-visible:ring-stone-900'
-      } ${isHighlighted || isLifting ? 'z-20' : 'z-10'}`}
+      } ${isHighlightActive ? 'z-[35]' : 'z-10'}`}
     >
       <motion.div
         style={
@@ -501,7 +501,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             ? { y: liftY, scale: liftScale }
             : undefined
         }
-        className={`relative w-full h-full rounded-xl border transition-colors duration-150 ease-out group flex flex-col justify-between p-2.5 ${
+        className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out group flex flex-col justify-between p-2.5 ${
           isHighlightActive ? 'will-change-transform' : ''
         } ${getThemeClasses()}`}
       >

@@ -314,7 +314,7 @@ export default function App() {
     const controls = animate(
       dialogDepthProgress,
       isNonSheetModalOpen ? 1 : 0,
-      shouldReduceMotion ? { duration: 0.14, ease: EASE_OUT_EXPO } : BOTTOM_SHEET_SPRING
+      shouldReduceMotion ? { duration: 0.2, ease: EASE_OUT_EXPO } : BOTTOM_SHEET_SPRING
     );
     return () => controls.stop();
   }, [isNonSheetModalOpen, dialogDepthProgress, shouldReduceMotion]);
@@ -1920,7 +1920,7 @@ export default function App() {
                     }}
                     whileTap={{ scale: 0.985 }}
                     transition={MICRO_FADE_TRANSITION}
-                    className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 rounded-md ${
+                    className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight transition-colors duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 rounded-md ${
                       isDark
                         ? 'text-stone-100 hover:text-stone-300 focus-visible:ring-stone-100'
                         : 'text-stone-900 hover:text-black focus-visible:ring-stone-900'
@@ -1940,7 +1940,7 @@ export default function App() {
                     }}
                     whileTap={{ scale: 0.985 }}
                     transition={MICRO_FADE_TRANSITION}
-                    className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 rounded-md ${
+                    className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight transition-colors duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 rounded-md ${
                       isDark
                         ? 'text-stone-100 hover:text-stone-300 focus-visible:ring-stone-100'
                         : 'text-stone-900 hover:text-black focus-visible:ring-stone-900'
@@ -1994,7 +1994,7 @@ export default function App() {
                       transition={CARD_INTERACTION_SPRING}
                       onClick={() => handleScrollToOffRoutineSlot(outOfOrdinaryNotice.primaryTarget)}
                       title={`Jump to ${outOfOrdinaryNotice.label}`}
-                      className={`p-0 m-0 border-0 bg-transparent text-left text-sm leading-5 font-sans font-normal tabular-nums cursor-pointer select-none transition-colors duration-150 self-start max-w-full ${
+                      className={`p-0 m-0 border-0 bg-transparent text-left text-sm leading-5 font-sans font-normal tabular-nums cursor-pointer select-none transition-colors duration-200 self-start max-w-full ${
                         isDark
                           ? 'text-neutral-400 hover:text-neutral-200'
                           : 'text-neutral-500 hover:text-neutral-800'
@@ -2071,7 +2071,7 @@ export default function App() {
                           }}
                           whileTap={{ scale: 0.96 }}
                           transition={TACTILE_SPRING}
-                          className={`relative z-10 h-full px-3.5 text-xs font-medium rounded-full transition-colors duration-150 cursor-pointer select-none flex items-center justify-center whitespace-nowrap ${
+                          className={`relative z-10 h-full px-3.5 text-xs font-medium rounded-full transition-colors duration-200 cursor-pointer select-none flex items-center justify-center whitespace-nowrap ${
                             isSelected
                               ? isDark
                                 ? 'text-stone-900'
@@ -2084,7 +2084,7 @@ export default function App() {
                           <motion.span
                             initial={isColdScheduleStartup ? { opacity: 0, y: 3 } : false}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={startupTextTransition(0.32 + groupIdx * 0.02, 0.2)}
+                            transition={startupTextTransition(0.32 + groupIdx * 0.02, 0.28)}
                             className="inline-block"
                           >
                             {groupOption}
@@ -2117,7 +2117,7 @@ export default function App() {
                       ? 'Jump view to current operating hour'
                       : 'Jump view to next scheduled class'
                   }
-                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors duration-150 border select-none shrink-0 whitespace-nowrap ${
+                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 border select-none shrink-0 whitespace-nowrap ${
                     isDark
                       ? 'bg-[#1E1D1C] hover:bg-[#262523] text-stone-100 border-transparent'
                       : 'bg-white hover:bg-stone-50 text-stone-900 border-transparent shadow-[0_1px_2px_0_rgba(0,0,0,0.04)]'
@@ -2129,7 +2129,7 @@ export default function App() {
                         key={`jump-clock-${jumpIconAnimId}`}
                         initial={{ rotate: 0 }}
                         animate={jumpIconAnimId > 0 ? { rotate: [0, -18, 14, -6, 0] } : { rotate: 0 }}
-                        transition={{ duration: 0.44, ease: EASE_OUT_EXPO }}
+                        transition={{ duration: 0.52, ease: EASE_OUT_EXPO }}
                         className="inline-flex items-center justify-center shrink-0"
                       >
                         <Clock className="w-3.5 h-3.5 shrink-0 text-[#9E2C2C]" />
@@ -2142,7 +2142,7 @@ export default function App() {
                         key={`jump-arrow-${jumpIconAnimId}`}
                         initial={{ x: 0 }}
                         animate={jumpIconAnimId > 0 ? { x: [0, 3.5, 0] } : { x: 0 }}
-                        transition={{ duration: 0.38, ease: EASE_OUT_EXPO }}
+                        transition={{ duration: 0.46, ease: EASE_OUT_EXPO }}
                         className="inline-flex items-center justify-center shrink-0"
                       >
                         <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#9E2C2C]" />

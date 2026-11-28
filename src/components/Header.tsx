@@ -157,7 +157,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     : 'Refresh routine schedule'
                 }
                 aria-label="Refresh routine schedule"
-                className={`relative overflow-hidden w-10 h-10 p-0 rounded-full inline-flex items-center justify-center leading-none cursor-pointer transition-[background-color,color,box-shadow] duration-150 border select-none disabled:cursor-default ${
+                className={`relative overflow-hidden w-10 h-10 p-0 rounded-full inline-flex items-center justify-center leading-none cursor-pointer transition-[background-color,color,box-shadow] duration-200 border select-none disabled:cursor-default ${
                   isDark
                     ? 'bg-[#1E1D1C] border-transparent text-stone-300 hover:text-stone-100 hover:bg-[#262523]'
                     : 'bg-white border-transparent text-stone-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50 hover:text-stone-900 hover:shadow-[0_2px_6px_0_rgba(0,0,0,0.08)]'
@@ -171,7 +171,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       initial={{ scale: 0.45, opacity: isDark ? 0.28 : 0.16 }}
                       animate={{ scale: 1.55, opacity: 0 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: 0.52, ease: EASE_OUT_EXPO }}
+                      transition={{ duration: 0.62, ease: EASE_OUT_EXPO }}
                       className={`pointer-events-none absolute inset-0 rounded-full ${
                         isDark ? 'bg-stone-200' : 'bg-stone-900'
                       }`}
@@ -216,7 +216,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 type="button"
                 title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className={`w-10 h-10 p-0 rounded-full inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-150 border select-none overflow-hidden ${
+                className={`w-10 h-10 p-0 rounded-full inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 border select-none overflow-hidden ${
                   isDark
                     ? 'bg-[#1E1D1C] border-transparent text-stone-300 hover:bg-[#262523] hover:text-stone-100'
                     : 'bg-white border-transparent text-stone-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50 hover:text-stone-900'

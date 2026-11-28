@@ -46,7 +46,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
     if (hasEntered) return;
     const timer = window.setTimeout(() => {
       setHasEntered(true);
-    }, 680);
+    }, 820);
     return () => window.clearTimeout(timer);
   }, [hasEntered]);
 
@@ -115,7 +115,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                 onHoverEnd={() => {
                   setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
                 }}
-                className={`w-20 shrink-0 rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-150 ease-out border ${
+                className={`w-20 shrink-0 rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-200 ease-out border ${
                   isNextDate
                     ? isDark
                       ? 'bg-stone-100 border-transparent text-stone-900 group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
@@ -174,7 +174,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                           onSelectExam(exam);
                         }
                       }}
-                      className={`group/exam w-full rounded-xl p-4 sm:px-5 sm:py-3.5 border transition-[background-color,border-color,box-shadow,color] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-1 ${
+                      className={`group/exam w-full rounded-xl p-4 sm:px-5 sm:py-3.5 border transition-[background-color,border-color,box-shadow,color] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-1 ${
                         isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
                       } ${
                         isCancelled
@@ -189,7 +189,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                       {/* 1. Top Metadata Line: Time Window */}
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`text-xs font-medium font-sans tabular-nums transition-colors duration-150 ${
+                          className={`text-xs font-medium font-sans tabular-nums transition-colors duration-200 ${
                             isCancelled
                               ? isDark
                                 ? 'text-stone-500 group-hover/exam:text-stone-400'
@@ -228,7 +228,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                         </div>
                         {exam.courseTitle && (
                           <div
-                            className={`mt-0.5 text-sm font-medium leading-snug transition-colors duration-150 ${
+                            className={`mt-0.5 text-sm font-medium leading-snug transition-colors duration-200 ${
                               isCancelled
                                 ? 'line-through opacity-80'
                                 : isDark
@@ -244,7 +244,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                       {/* 3. Bottom Location Line: Room Assignment */}
                       {!isCancelled && (
                         <div
-                          className={`mt-3 pt-2.5 border-t text-xs font-medium font-sans tabular-nums transition-colors duration-150 ${
+                          className={`mt-3 pt-2.5 border-t text-xs font-medium font-sans tabular-nums transition-colors duration-200 ${
                             isDark
                               ? 'border-white/[0.06] text-stone-400 group-hover/exam:border-white/[0.1] group-hover/exam:text-stone-300'
                               : 'border-stone-200 text-stone-600 group-hover/exam:border-stone-300/80 group-hover/exam:text-stone-700'

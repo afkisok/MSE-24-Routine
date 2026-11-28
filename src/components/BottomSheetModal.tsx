@@ -48,8 +48,8 @@ export const BOTTOM_SHEET_SPRING: Transition = {
  */
 const BOTTOM_SHEET_EXIT_SPRING: Transition = {
   type: 'spring',
-  stiffness: 440,
-  damping: 40,
+  stiffness: 360,
+  damping: 36,
   mass: 0.9,
   restDelta: 0.5,
   restSpeed: 5,
@@ -104,7 +104,7 @@ const GrabHandle: React.FC<GrabHandleProps> = ({ isDark, setterRef, onGrabPointe
             scaleY: isGrabbed ? 1.18 : 1,
           }}
           transition={TACTILE_SPRING}
-          className={`w-12 h-1.5 rounded-full origin-center transition-colors duration-150 ${
+          className={`w-12 h-1.5 rounded-full origin-center transition-colors duration-200 ${
             isGrabbed
               ? isDark
                 ? 'bg-stone-500'
@@ -329,7 +329,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     activeAnimRef.current?.stop();
     if (shouldReduceMotion) {
       activeAnimRef.current = animate(sheetY, 0, {
-        duration: 0.14,
+        duration: 0.2,
         ease: EASE_OUT_EXPO,
       });
     } else {

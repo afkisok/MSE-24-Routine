@@ -74,7 +74,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       })
     : null;
 
-  const secondaryBtnClass = `h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer select-none transition-colors duration-150 disabled:opacity-55 ${
+  const secondaryBtnClass = `h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
     isDark
       ? 'bg-[#262523] text-stone-200 hover:bg-[#2F2D2A] hover:text-stone-100'
       : 'bg-[#F4F3EF] text-stone-700 hover:bg-[#EAE8E2] hover:text-stone-900'
@@ -204,7 +204,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={`h-9 px-3.5 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer select-none transition-colors duration-150 disabled:opacity-55 ${
+              className={`h-9 px-3.5 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 hover:bg-stone-200'
                   : 'bg-stone-900 text-stone-50 hover:bg-stone-800'

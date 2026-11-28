@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { KeyRound, AlertCircle } from 'lucide-react';
-import { EASE_OUT_EXPO } from '../utils/springs';
+import { CARD_INTERACTION_SPRING, EASE_OUT_EXPO, TACTILE_SPRING } from '../utils/springs';
 
 interface AdminPinDialogProps {
   isOpen: boolean;
@@ -131,9 +131,9 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
               animate={{ rotate: shake ? [-10, 12, -8, 6, 0] : 0, scale: 1 }}
               transition={{
                 rotate: shake
-                  ? { duration: 0.38, ease: EASE_OUT_EXPO }
-                  : { type: 'spring', stiffness: 420, damping: 18, mass: 0.7 },
-                scale: { type: 'spring', stiffness: 420, damping: 18, mass: 0.7 },
+                  ? { duration: 0.46, ease: EASE_OUT_EXPO }
+                  : CARD_INTERACTION_SPRING,
+                scale: CARD_INTERACTION_SPRING,
               }}
               className={`w-8 h-8 rounded-full flex items-center justify-center ${
                 isDark ? 'bg-[#262523] text-stone-200' : 'bg-stone-100 text-stone-800'
@@ -171,8 +171,8 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                   }}
                   transition={
                     isFilled
-                      ? { duration: 0.24, ease: EASE_OUT_EXPO }
-                      : { type: 'spring', stiffness: 520, damping: 20, mass: 0.65 }
+                      ? { duration: 0.28, ease: EASE_OUT_EXPO }
+                      : TACTILE_SPRING
                   }
                   className={`w-11 h-12 rounded-xl flex items-center justify-center text-lg font-semibold tabular-nums border transition-colors ${
                     isFilled
@@ -201,7 +201,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                         initial={{ scale: 0.2, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.3, opacity: 0 }}
-                        transition={{ type: 'spring', stiffness: 560, damping: 18, mass: 0.6 }}
+                        transition={TACTILE_SPRING}
                         className="inline-block leading-none"
                       >
                         •

@@ -21,6 +21,7 @@ interface BurstEffect {
   id: number;
   stage: 1 | 2 | 3;
   particles: BurstParticle[];
+  subtle?: boolean;
 }
 
 interface MastheadInteractiveDotProps {
@@ -31,10 +32,9 @@ interface MastheadInteractiveDotProps {
   textTransition: Transition;
 }
 
-const MAGNETIC_SPRING = { stiffness: 360, damping: 22, mass: 0.45 } as const;
-const PRESS_SPRING: Transition = { type: 'spring', stiffness: 680, damping: 26, mass: 0.55 };
-const SETTLE_SPRING: Transition = { type: 'spring', stiffness: 460, damping: 24, mass: 0.65 };
-const STARTUP_SPRING: Transition = { type: 'spring', stiffness: 400, damping: 21, mass: 0.72 };
+const MAGNETIC_SPRING = { stiffness: 220, damping: 20, mass: 0.65 } as const;
+const PRESS_SPRING: Transition = { type: 'spring', stiffness: 340, damping: 22, mass: 0.75 };
+const SETTLE_SPRING: Transition = { type: 'spring', stiffness: 260, damping: 21, mass: 0.82 };
 
 function createBurstParticles(burstId: number, stage: 1 | 2 | 3): BurstParticle[] {
   if (stage === 1) return [];
@@ -70,19 +70,23 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const isPressedRef = useRef(false);
   const isAnimatingTapRef = useRef(false);
   const hasInteractedRef = useRef(false);
+  const hasPlayedStartupRef = useRef(false);
   const comboRef = useRef(0);
   const comboResetTimerRef = useRef<number | null>(null);
+  const startupRippleTimerRef = useRef<number | null>(null);
   const burstTimersRef = useRef<Set<number>>(new Set());
   const burstCounterRef = useRef(0);
   const flightIdRef = useRef(0);
   const animControlsRef = useRef<Array<{ stop: () => void }>>([]);
 
+  const initialDropY = variant === 'period' ? -26 : -14;
+
   // Core dot motion values (never remounted, always interruptible)
   const dotOpacity = useMotionValue(shouldReduceMotion ? 1 : 0);
   const dotX = useMotionValue(0);
-  const dotY = useMotionValue(shouldReduceMotion ? 0 : -10);
-  const dotScaleX = useMotionValue(shouldReduceMotion ? 1 : 0.56);
-  const dotScaleY = useMotionValue(shouldReduceMotion ? 1 : 0.56);
+  const dotY = useMotionValue(shouldReduceMotion ? 0 : initialDropY);
+  const dotScaleX = useMotionValue(shouldReduceMotion ? 1 : 0.74);
+  const dotScaleY = useMotionValue(shouldReduceMotion ? 1 : 1.3);
   const dotRotate = useMotionValue(0);
 
   // Magnetic pointer offset (additive via useTransform so hover never fights bounce)
@@ -105,6 +109,10 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const hookScale = useMotionValue(1);
 
   const stopDotAnimations = useCallback(() => {
+    if (startupRippleTimerRef.current !== null) {
+      window.clearTimeout(startupRippleTimerRef.current);
+      startupRippleTimerRef.current = null;
+    }
     animControlsRef.current.forEach((ctrl) => ctrl.stop());
     animControlsRef.current = [];
   }, []);
@@ -113,41 +121,131 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     animControlsRef.current.push(...controls);
   };
 
-  // Cold startup drop-in (skipped once user interacts or prefers reduced motion)
+  const spawnBurst = useCallback((stage: 1 | 2 | 3, subtle = false) => {
+    const id = ++burstCounterRef.current;
+    const particles = subtle ? [] : createBurstParticles(id, stage);
+    setBursts((prev) => [...prev.slice(-3), { id, stage, particles, subtle }]);
+    const timerId = window.setTimeout(() => {
+      burstTimersRef.current.delete(timerId);
+      setBursts((prev) => prev.filter((item) => item.id !== id));
+    }, 720);
+    burstTimersRef.current.add(timerId);
+  }, []);
+
+  // Playful cold startup drop-in with elastic baseline squash, cheerful double-hop settle, and soft ripple
   useLayoutEffect(() => {
     if (shouldReduceMotion) {
       dotOpacity.jump(1);
       dotY.jump(0);
       dotScaleX.jump(1);
       dotScaleY.jump(1);
+      dotRotate.jump(0);
+      hookY.jump(0);
+      hookRotate.jump(0);
       return;
     }
 
-    if (hasInteractedRef.current) return;
+    if (hasInteractedRef.current || hasPlayedStartupRef.current) return;
+
+    let cancelled = false;
+    const isPeriod = variant === 'period';
+    const dropFromY = isPeriod ? -26 : -14;
+    const hop1Y = isPeriod ? -11 : -6.5;
+    const hop2Y = isPeriod ? -3.2 : -1.8;
+    const totalDuration = 0.88;
+    const impactTimeSec = startupDelay + totalDuration * 0.28;
 
     dotOpacity.jump(0);
-    dotY.jump(-10);
-    dotScaleX.jump(0.56);
-    dotScaleY.jump(0.56);
+    dotY.jump(dropFromY);
+    dotScaleX.jump(0.74);
+    dotScaleY.jump(1.3);
+    dotRotate.jump(-10);
 
     const cOpacity = animate(dotOpacity, 1, {
-      duration: 0.18,
+      duration: 0.22,
       delay: startupDelay,
       ease: [0.22, 1, 0.36, 1],
     });
-    const cY = animate(dotY, 0, { ...STARTUP_SPRING, delay: startupDelay });
-    const cSx = animate(dotScaleX, 1, { ...STARTUP_SPRING, delay: startupDelay });
-    const cSy = animate(dotScaleY, 1, { ...STARTUP_SPRING, delay: startupDelay });
+    const cY = animate(dotY, [dropFromY, 0.9, hop1Y, 0.3, hop2Y, 0], {
+      duration: totalDuration,
+      delay: startupDelay,
+      times: [0, 0.28, 0.52, 0.72, 0.86, 1],
+      ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'],
+    });
+    const cSx = animate(dotScaleX, [0.74, 1.34, 0.84, 1.15, 0.95, 1], {
+      duration: totalDuration,
+      delay: startupDelay,
+      times: [0, 0.28, 0.52, 0.72, 0.86, 1],
+      ease: 'easeInOut',
+    });
+    const cSy = animate(dotScaleY, [1.3, 0.68, 1.22, 0.86, 1.07, 1], {
+      duration: totalDuration,
+      delay: startupDelay,
+      times: [0, 0.28, 0.52, 0.72, 0.86, 1],
+      ease: 'easeInOut',
+    });
+    const cRot = animate(dotRotate, [-10, 7, -5, 2.5, 0], {
+      duration: totalDuration,
+      delay: startupDelay,
+      times: [0, 0.28, 0.56, 0.8, 1],
+      ease: 'easeInOut',
+    });
 
-    pushControls(cOpacity, cY, cSx, cSy);
+    const controls: Array<{ stop: () => void }> = [cOpacity, cY, cSx, cSy, cRot];
+
+    // Subtle sympathetic perk-up on the `?` upper hook right as the dot lands beneath it
+    if (!isPeriod) {
+      const cHookY = animate(hookY, [0, -2.4, 0.4, 0], {
+        duration: 0.44,
+        delay: impactTimeSec,
+        times: [0, 0.34, 0.72, 1],
+        ease: 'easeInOut',
+      });
+      const cHookRot = animate(hookRotate, [0, 4.5, -1.6, 0], {
+        duration: 0.46,
+        delay: impactTimeSec,
+        times: [0, 0.36, 0.74, 1],
+        ease: 'easeInOut',
+      });
+      controls.push(cHookY, cHookRot);
+    }
+
+    pushControls(...controls);
+    cY.then(() => {
+      if (!cancelled) {
+        hasPlayedStartupRef.current = true;
+      }
+    });
+
+    // Whisper-soft crimson ripple timed cleanly to the first baseline landing
+    startupRippleTimerRef.current = window.setTimeout(() => {
+      startupRippleTimerRef.current = null;
+      if (!cancelled && !hasInteractedRef.current) {
+        spawnBurst(1, true);
+      }
+    }, Math.round(impactTimeSec * 1000));
 
     return () => {
-      cOpacity.stop();
-      cY.stop();
-      cSx.stop();
-      cSy.stop();
+      cancelled = true;
+      if (startupRippleTimerRef.current !== null) {
+        window.clearTimeout(startupRippleTimerRef.current);
+        startupRippleTimerRef.current = null;
+      }
+      controls.forEach((ctrl) => ctrl.stop());
     };
-  }, [dotOpacity, dotScaleX, dotScaleY, dotY, shouldReduceMotion, startupDelay]);
+  }, [
+    dotOpacity,
+    dotRotate,
+    dotScaleX,
+    dotScaleY,
+    dotY,
+    hookRotate,
+    hookY,
+    shouldReduceMotion,
+    spawnBurst,
+    startupDelay,
+    variant,
+  ]);
 
   useEffect(() => {
     const burstTimers = burstTimersRef.current;
@@ -160,17 +258,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       burstTimers.clear();
     };
   }, [stopDotAnimations]);
-
-  const spawnBurst = useCallback((stage: 1 | 2 | 3) => {
-    const id = ++burstCounterRef.current;
-    const particles = createBurstParticles(id, stage);
-    setBursts((prev) => [...prev.slice(-3), { id, stage, particles }]);
-    const timerId = window.setTimeout(() => {
-      burstTimersRef.current.delete(timerId);
-      setBursts((prev) => prev.filter((item) => item.id !== id));
-    }, 620);
-    burstTimersRef.current.add(timerId);
-  }, []);
 
   const triggerPlayfulLaunch = useCallback(() => {
     hasInteractedRef.current = true;
@@ -202,8 +289,8 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     if (shouldReduceMotion) {
       const targetScale = isHoveredRef.current ? 1.14 : 1;
       pushControls(
-        animate(dotScaleX, [1.22, targetScale], { duration: 0.22, ease: [0.22, 1, 0.36, 1] }),
-        animate(dotScaleY, [0.82, targetScale], { duration: 0.22, ease: [0.22, 1, 0.36, 1] })
+        animate(dotScaleX, [1.22, targetScale], { duration: 0.26, ease: [0.22, 1, 0.36, 1] }),
+        animate(dotScaleY, [0.82, targetScale], { duration: 0.26, ease: [0.22, 1, 0.36, 1] })
       );
       return;
     }
@@ -235,7 +322,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       // Stage 1: Crisp superball single-rebound bounce with baseline impact squash
       const peakY = isPeriod ? -15 : -9.5;
       const reboundY = isPeriod ? -3.8 : -2.2;
-      const duration = 0.5;
+      const duration = 0.58;
 
       const cY = animate(dotY, [Math.max(startY, 1.5), peakY, 0, reboundY, 0], {
         duration,
@@ -273,7 +360,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       // Stage 2: High playful lateral double-boing arc
       const peakY = isPeriod ? -21 : -12.5;
       const reboundY = isPeriod ? -6.5 : -3.8;
-      const duration = 0.62;
+      const duration = 0.72;
 
       const cY = animate(dotY, [Math.max(startY, 1.8), peakY, 0, reboundY, 0], {
         duration,
@@ -315,7 +402,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       // Stage 3: Full 360-degree celebratory flip + twin bounce + ink burst
       const peakY = isPeriod ? -25 : -14.5;
       const reboundY = isPeriod ? -8 : -4.5;
-      const duration = 0.7;
+      const duration = 0.82;
 
       const cY = animate(dotY, [Math.max(startY, 2), peakY, 0, reboundY, 0], {
         duration,
@@ -346,7 +433,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
         }
       );
       const cRot = animate(dotRotate, [normalizedRot, dir * 360], {
-        duration: 0.56,
+        duration: 0.66,
         ease: [0.22, 1, 0.36, 1],
       });
       cRot.then(() => {
@@ -364,17 +451,17 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       const tiltDeg = (stage === 3 ? 9 : stage === 2 ? 6.5 : 4.5) * dir;
       pushControls(
         animate(hookY, [0, bumpY, 0.6, 0], {
-          duration: 0.42,
+          duration: 0.5,
           times: [0, 0.32, 0.72, 1],
           ease: 'easeInOut',
         }),
         animate(hookRotate, [0, tiltDeg, -tiltDeg * 0.35, 0], {
-          duration: 0.44,
+          duration: 0.52,
           times: [0, 0.34, 0.74, 1],
           ease: 'easeInOut',
         }),
         animate(hookScale, [1, 1.05, 0.98, 1], {
-          duration: 0.38,
+          duration: 0.46,
           times: [0, 0.32, 0.72, 1],
           ease: 'easeInOut',
         })
@@ -410,17 +497,17 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     const hopPeak = variant === 'period' ? -4.5 : -3;
     pushControls(
       animate(dotY, [0, hopPeak, 0], {
-        duration: 0.28,
+        duration: 0.34,
         times: [0, 0.45, 1],
         ease: ['easeOut', 'easeIn'],
       }),
       animate(dotScaleX, [1, 0.9, 1.18], {
-        duration: 0.28,
+        duration: 0.34,
         times: [0, 0.42, 1],
         ease: 'easeOut',
       }),
       animate(dotScaleY, [1, 1.16, 1.18], {
-        duration: 0.28,
+        duration: 0.34,
         times: [0, 0.42, 1],
         ease: 'easeOut',
       })
@@ -545,12 +632,27 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
         {bursts.map((burst) => (
           <React.Fragment key={burst.id}>
             <motion.span
-              initial={{ scale: 0.35, opacity: isDark ? 0.72 : 0.56 }}
+              initial={{
+                scale: burst.subtle ? 0.42 : 0.35,
+                opacity: burst.subtle
+                  ? isDark
+                    ? 0.44
+                    : 0.34
+                  : isDark
+                  ? 0.72
+                  : 0.56,
+              }}
               animate={{
-                scale: burst.stage === 3 ? 3.1 : burst.stage === 2 ? 2.6 : 2.1,
+                scale: burst.subtle
+                  ? 1.95
+                  : burst.stage === 3
+                  ? 3.1
+                  : burst.stage === 2
+                  ? 2.6
+                  : 2.1,
                 opacity: 0,
               }}
-              transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.56, ease: [0.22, 1, 0.36, 1] }}
               style={{
                 borderColor: accentHex,
               }}
@@ -571,7 +673,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                     opacity: 0,
                   }}
                   transition={{
-                    duration: 0.48,
+                    duration: 0.58,
                     delay: particle.delay,
                     ease: [0.16, 1, 0.3, 1],
                   }}
@@ -595,7 +697,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
             scale: isHovered ? 1 : 0.4,
             opacity: isHovered ? (isDark ? 0.24 : 0.14) : 0,
           }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
+          transition={{ duration: 0.24, ease: 'easeOut' }}
           style={{ backgroundColor: accentHex }}
           className="absolute -left-2.5 -top-2.5 w-5 h-5 rounded-full blur-[4px]"
         />

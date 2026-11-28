@@ -72,7 +72,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
     setHasSwitchedMode(true);
     const timer = window.setTimeout(() => {
       setHasHeroEntered(true);
-    }, 620);
+    }, 780);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -83,7 +83,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   }, [isTermFinalMode]);
 
   const heroEntryTransition =
-    hasHeroEntered || !isColdStartup ? CARD_INTERACTION_SPRING : startupPopTransition(0.18, 0.22);
+    hasHeroEntered || !isColdStartup ? CARD_INTERACTION_SPRING : startupPopTransition(0.18, 0.28);
 
   const renderHeader = (title: string) => (
     <div className="flex items-end justify-between gap-2 mb-3 px-1">
@@ -121,7 +121,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             whileHover={{ y: -1.5, scale: 1.025 }}
             whileTap={{ scale: 0.94 }}
             transition={TACTILE_SPRING}
-            className={`relative h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-colors duration-150 cursor-pointer select-none ${
+            className={`relative h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-colors duration-200 cursor-pointer select-none ${
               isDark
                 ? 'bg-[#1E1D1C] border-transparent text-stone-100 hover:bg-[#262523]'
                 : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50'
@@ -449,7 +449,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                             onSelectTermFinal?.(exam);
                           }
                         }}
-                        className={`py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-150 ease-out ${
+                        className={`py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-200 ease-out ${
                           isDark ? 'hover:bg-[#1C1A18]' : 'hover:bg-stone-100'
                         }`}
                       >
@@ -874,7 +874,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           onSelectEvent(event);
                         }
                       }}
-                      className={`py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-150 ease-out ${
+                      className={`py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-200 ease-out ${
                         isDark ? 'hover:bg-[#1C1A18]' : 'hover:bg-stone-100'
                       }`}
                     >
