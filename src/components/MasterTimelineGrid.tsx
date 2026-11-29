@@ -402,7 +402,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
       <div
         ref={dayRailRef}
         data-collapsed={isCollapsedRef.current ? 'true' : 'false'}
-        className={`day-rail absolute top-0 bottom-0 left-[-12px] w-[120px] pl-[12px] flex flex-col z-20 ${
+        className={`day-rail absolute top-0 bottom-0 left-[-12px] w-[calc(108px+1rem)] pl-[12px] flex flex-col z-20 ${
           isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
         }`}
       >
@@ -478,7 +478,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           return (
             <div
               key={`static-${day}`}
-              className="h-24 py-2 px-[6px] flex items-center justify-center bg-transparent"
+              className="h-24 p-2 flex items-center justify-center bg-transparent"
             >
               <motion.div
                 initial={{ opacity: 0, x: -6, scale: 0.95 }}
@@ -550,8 +550,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           }`}
         >
           <div
-            className="pl-[108px]"
-            style={{ minWidth: `${minTrackWidthPx + 108}px` }}
+            className="pl-[calc(96px+1rem)]"
+            style={{ minWidth: `calc(${minTrackWidthPx}px + 96px + 1rem)` }}
           >
           <div className="relative flex flex-col w-full">
           {/* Floating vertical time-column guides behind class rows (below header & inset from bottom) */}
