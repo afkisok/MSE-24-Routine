@@ -1,11 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import {
   animate,
   AnimatePresence,
   motion,
   useReducedMotion,
-  useSpring,
-  useTransform,
   type Variants,
 } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
@@ -14,9 +12,7 @@ import {
   EASE_OUT_EXPO,
   startupPopTransition,
   startupTextTransition,
-  TACTILE_SPRING,
   TIMELINE_SCROLL_SPRING,
-  UNIFIED_SPRING,
 } from '../utils/springs';
 import {
   DAY_START_MINUTES,
@@ -197,51 +193,22 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
     return grouped;
   }, [events]);
 
-  const shouldReduceMotion = useReducedMotion();
   const minTrackWidthPx = Math.round((safeTotalMinutes / TOTAL_DAY_MINUTES) * 1145) + 48;
   const internalScrollRef = useRef<HTMLDivElement | null>(null);
   const activeScrollRef = scrollRef ?? internalScrollRef;
   const headerAxisRef = useRef<HTMLDivElement | null>(null);
+  const dayRailRef = useRef<HTMLDivElement | null>(null);
+  const leftFadeRef = useRef<HTMLDivElement | null>(null);
+  const rightFadeRef = useRef<HTMLDivElement | null>(null);
+  const isCollapsedRef = useRef<boolean>(false);
+  const showLeftFadeRef = useRef<boolean>(false);
+  const showRightFadeRef = useRef<boolean>(false);
   const [axisWidthPx, setAxisWidthPx] = useState<number>(minTrackWidthPx - 48);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
-  const [showLeftFade, setShowLeftFade] = useState<boolean>(false);
-  const [showRightFade, setShowRightFade] = useState<boolean>(false);
   const scrollAnimRef = useRef<{ stop: () => void } | null>(null);
   const scrollCleanupRef = useRef<(() => void) | null>(null);
   const scrollRafRef = useRef<number | null>(null);
   const maxScrollRef = useRef<number>(0);
-
-  // Single unitless spring driver (0 = expanded, 1 = collapsed) locking rail, clip-path, rotation & fades 1:1
-  const collapseProgress = useSpring(0, {
-    ...UNIFIED_SPRING,
-    restDelta: 0.0005,
-    restSpeed: 0.005,
-  });
-
-  useEffect(() => {
-    const target = isScrolled ? 1 : 0;
-    if (shouldReduceMotion) {
-      collapseProgress.jump(target);
-    } else {
-      collapseProgress.set(target);
-    }
-  }, [isScrolled, shouldReduceMotion, collapseProgress]);
-
-  const railX = useTransform(collapseProgress, [0, 1], [0, -60], { clamp: false });
-  const headerDayX = useTransform(collapseProgress, [0, 0.55], [0, 14], { clamp: true });
-  const headerDayOpacity = useTransform(collapseProgress, [0, 0.42], [1, 0], { clamp: true });
-  const headerDayScale = useTransform(collapseProgress, [0, 0.55], [1, 0.88], { clamp: true });
-  const cardBridgeX = useTransform(collapseProgress, [0, 1], [0, 30], { clamp: false });
-  const cardPillClipPath = useTransform(collapseProgress, (p) => {
-    const insetX = Math.max(0, 8 + p * 30);
-    return `inset(0px ${insetX.toFixed(2)}px 0px ${insetX.toFixed(2)}px round 0.75rem)`;
-  });
-  const dayTitleY = useTransform(collapseProgress, [0, 1], [-7, 0], { clamp: false });
-  const dayTitleRotate = useTransform(collapseProgress, [0, 1], [0, -90], { clamp: false });
-  const dayTitleScale = useTransform(collapseProgress, [0, 1], [1, 0.8], { clamp: false });
-  const countOpacity = useTransform(collapseProgress, [0, 0.32], [1, 0], { clamp: true });
-  const countY = useTransform(collapseProgress, [0, 0.36], [0, 5], { clamp: true });
-  const countScale = useTransform(collapseProgress, [0, 0.36], [1, 0.88], { clamp: true });
 
   const stopScrollToStart = () => {
     if (scrollAnimRef.current) {
@@ -327,16 +294,41 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
     const nextShowLeft = maxScroll > 16 && leftOffset > 16;
     const nextShowRight = maxScroll > 16 && rightRemaining > 16;
 
-    setShowLeftFade((prev) => (prev === nextShowLeft ? prev : nextShowLeft));
-    setShowRightFade((prev) => (prev === nextShowRight ? prev : nextShowRight));
+    // Mutate edge-fade opacities directly on DOM to avoid mid-swipe React re-renders
+    if (showLeftFadeRef.current !== nextShowLeft) {
+      showLeftFadeRef.current = nextShowLeft;
+      if (leftFadeRef.current) {
+        leftFadeRef.current.style.opacity = nextShowLeft ? '1' : '0';
+      }
+    }
+    if (showRightFadeRef.current !== nextShowRight) {
+      showRightFadeRef.current = nextShowRight;
+      if (rightFadeRef.current) {
+        rightFadeRef.current.style.opacity = nextShowRight ? '1' : '0';
+      }
+    }
 
-    setIsScrolled((prev) => {
-      const hasEnoughOverflow = maxScroll > 32;
-      if (!hasEnoughOverflow) return false;
-      if (!prev && leftOffset > 32) return true;
-      if (prev && leftOffset < 12) return false;
-      return prev;
-    });
+    const prevCollapsed = isCollapsedRef.current;
+    const hasEnoughOverflow = maxScroll > 32;
+    let nextCollapsed = prevCollapsed;
+    if (!hasEnoughOverflow) {
+      nextCollapsed = false;
+    } else if (!prevCollapsed && leftOffset > 32) {
+      nextCollapsed = true;
+    } else if (prevCollapsed && leftOffset < 12) {
+      nextCollapsed = false;
+    }
+
+    if (nextCollapsed !== prevCollapsed) {
+      isCollapsedRef.current = nextCollapsed;
+      // Launch compositor-thread CSS spring on the exact scroll frame before React reconciles
+      if (dayRailRef.current) {
+        dayRailRef.current.dataset.collapsed = nextCollapsed ? 'true' : 'false';
+      }
+      startTransition(() => {
+        setIsScrolled(nextCollapsed);
+      });
+    }
   };
 
   const handleTrackScroll = (el: HTMLDivElement) => {
@@ -407,18 +399,19 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
       />
 
       {/* 1. GPU-COMPOSITED OVERLAY DAY RAIL: Strictly two-state binary spring collapse & expand */}
-      <motion.div
-        style={{ x: railX }}
-        className={`absolute top-0 bottom-0 left-[-12px] w-[120px] pl-[12px] flex flex-col z-20 ${
+      <div
+        ref={dayRailRef}
+        data-collapsed={isCollapsedRef.current ? 'true' : 'false'}
+        className={`day-rail absolute top-0 bottom-0 left-[-12px] w-[120px] pl-[12px] flex flex-col z-20 ${
           isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
         }`}
       >
         {/* Full-height left-edge stacked scrim fog glued to the rail's right edge */}
         <div
+          ref={leftFadeRef}
           aria-hidden="true"
-          className={`timeline-fade-left pointer-events-none absolute top-0 bottom-0 left-full w-14 transition-opacity duration-200 ease-out ${
-            showLeftFade ? 'opacity-100' : 'opacity-0'
-          }`}
+          style={{ opacity: showLeftFadeRef.current ? 1 : 0 }}
+          className="timeline-fade-left pointer-events-none absolute top-0 bottom-0 left-full w-14 transition-opacity duration-200 ease-out"
         />
 
         {/* Static Header Axis Box (h-11) — Day label recedes smoothly before rail narrows */}
@@ -429,14 +422,11 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               : 'bg-[#EAE8E2] text-stone-900'
           }`}
         >
-          <motion.span
-            style={{
-              x: headerDayX,
-              opacity: headerDayOpacity,
-              scale: headerDayScale,
-            }}
+          <span
             aria-hidden={isScrolled || undefined}
-            className={isScrolled ? 'pointer-events-none' : undefined}
+            className={`day-rail-header-label inline-block ${
+              isScrolled ? 'pointer-events-none' : ''
+            }`}
           >
             <motion.span
               initial={{ opacity: 0, y: -3 }}
@@ -446,10 +436,10 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
             >
               Day
             </motion.span>
-          </motion.span>
+          </span>
         </div>
 
-        {/* Static Day Rows with single-surface bleed-protected clip-path pill (96px <-> 36px, pinned 6px left margin) */}
+        {/* Static Day Rows with GPU Sliding-Window Rounded Pill (96px <-> 36px, zero clip-path, zero seams) */}
         {days.map((day, dayIdx) => {
           const isToday = day.toLowerCase() === todayName.toLowerCase();
           const dayItems = eventsByDay.get(day.toLowerCase()) ?? [];
@@ -488,97 +478,68 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           return (
             <div
               key={`static-${day}`}
-              className="h-24 py-2 flex items-center justify-center bg-transparent"
+              className="h-24 py-2 px-[6px] flex items-center justify-center bg-transparent"
             >
               <motion.div
                 initial={{ opacity: 0, x: -6, scale: 0.95 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 transition={startupPopTransition(baseDelay + 0.02 + dayIdx * 0.035)}
-                className="h-full flex items-center justify-center"
+                className="w-[96px] h-full"
               >
-                {/* Position bridge keeping 36px interactive hitbox strictly inside 48px visible rail when scrolled */}
-                <motion.div
-                  style={{ x: cardBridgeX }}
-                  className="relative w-[36px] h-full flex items-center justify-center"
-                >
-                  {/* Interactive card wrapper with single seamless clip-path pill surface */}
-                  <motion.div
-                    initial={false}
-                    whileHover={isScrolled ? { scale: 1.05 } : undefined}
-                    whileTap={isScrolled ? { scale: 0.94 } : undefined}
-                    transition={TACTILE_SPRING}
-                    onClick={isScrolled ? scrollToStart : undefined}
-                    role={isScrolled ? 'button' : undefined}
-                    tabIndex={isScrolled ? 0 : undefined}
-                    title={isScrolled ? 'Scroll to start of routine' : undefined}
-                    aria-label={isScrolled ? `Scroll to start of ${day} routine` : undefined}
-                    onKeyDown={
-                      isScrolled
-                        ? (e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              scrollToStart();
-                            }
-                          }
-                        : undefined
-                    }
-                    className={`group relative w-full h-full flex flex-col items-center justify-center text-center overflow-visible focus-visible:outline-none focus-visible:ring-1 rounded-xl ${
-                      isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
-                    } ${isScrolled ? 'cursor-pointer' : ''} ${textColorClass}`}
-                  >
-                    {/* Single seamless pill surface (-inset-x-[38px] = 112px wide with 8px overshoot bleed) */}
-                    <motion.span
+                <div className="day-pill-tactile group relative w-full h-full">
+                  {/* Static rounded outer mask (moves with rail); inner surface counter-translates in exact lockstep */}
+                  <div className="day-pill-mask relative w-full h-full rounded-xl">
+                    <span
                       aria-hidden="true"
-                      style={{
-                        clipPath: cardPillClipPath,
-                        WebkitClipPath: cardPillClipPath,
-                      }}
-                      className={`pointer-events-none absolute inset-y-0 -inset-x-[38px] rounded-xl transition-colors duration-200 ${surfaceBgClass}`}
+                      className={`day-pill-surface pointer-events-none absolute inset-0 w-full h-full rounded-xl ${surfaceBgClass}`}
                     />
 
-                    <div className="relative z-10 flex items-center justify-center leading-none">
-                      <motion.span
-                        style={{
-                          y: dayTitleY,
-                          rotate: dayTitleRotate,
-                          scale: dayTitleScale,
-                        }}
-                        className="inline-block font-bold text-base tracking-tight whitespace-nowrap"
-                      >
-                        {day.slice(0, 3)}
-                      </motion.span>
-                    </div>
                     <div
-                      className="pointer-events-none z-0 absolute inset-x-0 top-[calc(50%+6px)] flex items-center justify-center"
-                      aria-hidden={isScrolled || undefined}
+                      className={`day-pill-content pointer-events-none relative z-10 w-full h-full flex flex-col items-center justify-center text-center ${textColorClass}`}
                     >
-                      <motion.div
-                        style={{
-                          opacity: countOpacity,
-                          y: countY,
-                          scale: countScale,
-                        }}
-                        className="flex items-center justify-center text-[10px] tracking-normal leading-none whitespace-nowrap"
+                      <div className="relative z-10 flex items-center justify-center leading-none">
+                        <span className="day-pill-title inline-block font-bold text-base tracking-tight whitespace-nowrap">
+                          {day.slice(0, 3)}
+                        </span>
+                      </div>
+                      <div
+                        className="pointer-events-none z-0 absolute inset-x-0 top-[calc(50%+6px)] flex items-center justify-center"
+                        aria-hidden={isScrolled || undefined}
                       >
-                        <DayEventCountLabel count={dayEventsCount} />
-                      </motion.div>
+                        <div className="day-pill-count flex items-center justify-center text-[10px] tracking-normal leading-none whitespace-nowrap">
+                          <DayEventCountLabel count={dayEventsCount} />
+                        </div>
+                      </div>
                     </div>
-                  </motion.div>
-                </motion.div>
+
+                    {/* Interactive hitbox strictly matching the visible 36px collapsed pill [60px..96px] */}
+                    {isScrolled && (
+                      <button
+                        type="button"
+                        onClick={scrollToStart}
+                        title="Scroll to start of routine"
+                        aria-label={`Scroll to start of ${day} routine`}
+                        className={`absolute right-0 inset-y-0 w-[36px] z-20 rounded-xl cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset ${
+                          isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
+                        }`}
+                      />
+                    )}
+                  </div>
+                </div>
               </motion.div>
             </div>
           );
         })}
-      </motion.div>
+      </div>
 
       {/* 2. FULL-WIDTH TIMELINE TRACK CONTAINER (CONSTANT clientWidth — ZERO LAYOUT THRASH ON SCROLL) */}
       <div className="relative flex-1 min-w-0 overflow-hidden flex flex-col">
         {/* Full-height right edge-fade stacked scrim overlay (top-0 bottom-0, z-20 beneath z-30 divider) */}
         <div
+          ref={rightFadeRef}
           aria-hidden="true"
-          className={`timeline-fade-right pointer-events-none absolute top-0 bottom-0 right-0 w-14 z-20 transition-opacity duration-200 ease-out ${
-            showRightFade ? 'opacity-100' : 'opacity-0'
-          }`}
+          style={{ opacity: showRightFadeRef.current ? 1 : 0 }}
+          className="timeline-fade-right pointer-events-none absolute top-0 bottom-0 right-0 w-14 z-20 transition-opacity duration-200 ease-out"
         />
 
         <div
@@ -647,29 +608,23 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
 
               {/* Inline Live Current-Time Crimson Pill centered vertically over timestamps */}
               {isNowVisible && nowLeftPercent !== null && currentMinuteOffset !== null && (
-                <>
-                  {/* 1.5px vertical stem extending downward from bottom center of pill */}
+                <div
+                  style={{ left: `${nowLeftPercent}%` }}
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none"
+                >
                   <motion.div
-                    initial={{ scaleY: 0, opacity: 0 }}
-                    animate={{ scaleY: 1, opacity: 1 }}
-                    transition={startupTextTransition(baseDelay + 0.09, 0.28)}
-                    style={{ left: `${nowLeftPercent}%`, transformOrigin: 'top center' }}
-                    className="absolute top-[calc(50%+11px)] bottom-0 -translate-x-1/2 w-[1.5px] z-10 pointer-events-none bg-[#9E2C2C]"
-                  />
-                  <div
-                    style={{ left: `${nowLeftPercent}%` }}
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none"
+                    initial={{ opacity: 0, scale: 0.82, y: -3 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={startupPopTransition(baseDelay + 0.11, 0.26)}
+                    className={`h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap bg-[#9E2C2C] text-white ${
+                      isDark
+                        ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
+                        : 'shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
+                    }`}
                   >
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.82, y: -3 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      transition={startupPopTransition(baseDelay + 0.11, 0.26)}
-                      className="h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap shadow-sm bg-[#9E2C2C] text-white"
-                    >
-                      {formatMinutesTo12Hour(DAY_START_MINUTES + currentMinuteOffset)}
-                    </motion.div>
-                  </div>
-                </>
+                    {formatMinutesTo12Hour(DAY_START_MINUTES + currentMinuteOffset)}
+                  </motion.div>
+                </div>
               )}
             </div>
           </div>
@@ -686,18 +641,22 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                 className="routine-day-row relative h-24 px-6 py-1 bg-transparent transition-colors"
               >
                 <div className="relative w-full h-full">
-                  {/* Live Current Time Vertical Line for Today (above normal z-10 tiles, below z-20 edge fogs & z-[35] highlighted tile) */}
+                  {/* Live Current Time Vertical Indicator for Today only (slightly taller than top-1/bottom-1 tiles, above z-10 tiles, below z-20 fogs & z-[35] lifted tile) */}
                   {isToday && isNowVisible && nowLeftPercent !== null && (
                     <motion.div
                       initial={{ scaleY: 0, opacity: 0 }}
-                      animate={{ scaleY: 1, opacity: isDark ? 0.9 : 0.85 }}
+                      animate={{ scaleY: 1, opacity: 1 }}
                       transition={{
                         duration: 0.44,
                         delay: baseDelay + 0.1,
                         ease: EASE_OUT_EXPO,
                       }}
-                      style={{ left: `${nowLeftPercent}%`, transformOrigin: 'top center' }}
-                      className="absolute -top-1 -bottom-1 -translate-x-1/2 w-[1.5px] z-[15] pointer-events-none bg-[#9E2C2C]"
+                      style={{ left: `${nowLeftPercent}%`, transformOrigin: 'center center' }}
+                      className={`absolute top-0 bottom-0 -translate-x-1/2 w-[2.5px] rounded-full z-[15] pointer-events-none bg-[#9E2C2C] ${
+                        isDark
+                          ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
+                          : 'shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
+                      }`}
                     />
                   )}
 

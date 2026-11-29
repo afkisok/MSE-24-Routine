@@ -1411,25 +1411,12 @@ export default function App() {
     };
   }, [dynamicDayEndMinutes]);
 
-  // Determine whether any slot is currently in progress OR still remaining later today
-  const hasActiveOrRemainingSlotToday = useMemo(() => {
-    if (!todayName) return false;
-    const nowDate = new Date(nowMs);
-    const nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
-
-    return events.some((evt) => {
-      if (evt.day.toLowerCase() !== todayName.toLowerCase()) return false;
-      const status = (evt.status || '').trim().toLowerCase();
-      if (status === 'cancelled' || status === 'canceled') return false;
-      const meta = parseAlternatingSchedule(evt.type, evt.subject, evt.syllabus);
-      if (selectedGroup === 'Group A' && meta.groupVariant === 'B') return false;
-      if (selectedGroup === 'Group B' && meta.groupVariant === 'A') return false;
-      const start = timeToMinutes(evt.startTime);
-      const end = timeToMinutes(evt.endTime);
-      const effectiveEnd = end > start ? end : start + 50;
-      return nowMins <= effectiveEnd;
-    });
-  }, [events, selectedGroup, todayName, nowMs]);
+  // Determine whether the jump button should be in "Now" mode (live timeline operating window)
+  // vs "Next" mode (before 8:00 AM, past the week's dynamic end time incl. extraordinary classes past 5 PM, or non-operational days)
+  const isNowMode = useMemo(() => {
+    if (!todayName || currentMinuteOffset === null) return false;
+    return operationalDays.some((d) => d.toLowerCase() === todayName.toLowerCase());
+  }, [operationalDays, todayName, currentMinuteOffset]);
 
   // Out-of-the-ordinary detection across all active routine events (respecting selected group):
   // - hasSaturday: any active event scheduled on Saturday
@@ -1713,8 +1700,11 @@ export default function App() {
       return normalized === 'cancelled' || normalized === 'canceled';
     };
 
-    // Locate the active or next upcoming matching slot for brief arrival pulse
-    let targetSlot: { evt: RoutineEvent; key: string } | null = null;
+    // Keep currently ongoing slot strictly separate from next upcoming slot:
+    // - In "Now" mode, only lift/highlight a tile if a matching class is actively ongoing right now.
+    // - In "Next" mode, scroll to and lift the next upcoming matching class.
+    let ongoingSlot: { evt: RoutineEvent; key: string } | null = null;
+    let nextUpcomingSlot: { evt: RoutineEvent; key: string } | null = null;
     const todayOperational = operationalDays.find(
       (d) => d.toLowerCase() === todayName.toLowerCase()
     );
@@ -1724,24 +1714,33 @@ export default function App() {
         (e) => e.day.toLowerCase() === todayOperational.toLowerCase()
       );
       const candidates = dayEvents
-        .map((evt, idx) => ({
-          evt,
-          key: evt.id || `${todayOperational}-${evt.startTime}-${idx}`,
-          start: timeToMinutes(evt.startTime),
-          end: timeToMinutes(evt.endTime),
-        }))
+        .map((evt, idx) => {
+          const start = timeToMinutes(evt.startTime);
+          const end = timeToMinutes(evt.endTime);
+          return {
+            evt,
+            key: evt.id || `${todayOperational}-${evt.startTime}-${idx}`,
+            start,
+            effectiveEnd: end > start ? end : start + 50,
+          };
+        })
         .filter((item) => !isCancelledEvent(item.evt) && matchesSelectedGroup(item.evt))
         .sort((a, b) => a.start - b.start);
 
-      const inProgress = candidates.find((c) => nowMinutes >= c.start && nowMinutes <= c.end);
+      const inProgress = candidates.find(
+        (c) => nowMinutes >= c.start && nowMinutes < c.effectiveEnd
+      );
+      if (inProgress) {
+        ongoingSlot = { evt: inProgress.evt, key: inProgress.key };
+      }
+
       const nextToday = candidates.find((c) => c.start > nowMinutes);
-      const chosen = inProgress || nextToday || null;
-      if (chosen) {
-        targetSlot = { evt: chosen.evt, key: chosen.key };
+      if (nextToday) {
+        nextUpcomingSlot = { evt: nextToday.evt, key: nextToday.key };
       }
     }
 
-    if (!targetSlot) {
+    if (!nextUpcomingSlot) {
       const weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const currentDayIdx = now.getDay();
       for (let offset = 1; offset <= 7; offset++) {
@@ -1760,7 +1759,7 @@ export default function App() {
           .sort((a, b) => a.start - b.start);
 
         if (candidates.length > 0) {
-          targetSlot = { evt: candidates[0].evt, key: candidates[0].key };
+          nextUpcomingSlot = { evt: candidates[0].evt, key: candidates[0].key };
           break;
         }
       }
@@ -1771,35 +1770,38 @@ export default function App() {
       const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
       const referenceSpanPx = Math.max(maxScroll, container.clientWidth * 0.85, 360);
 
-      if (hasActiveOrRemainingSlotToday && currentMinuteOffset !== null) {
+      if (isNowMode && currentMinuteOffset !== null) {
         const focusX = (currentMinuteOffset / dynamicTotalDayMinutes) * container.scrollWidth;
         const targetScroll = Math.max(0, Math.min(maxScroll, focusX - container.clientWidth / 2));
         const deltaX = Math.abs(targetScroll - container.scrollLeft);
         const dwellMs = computeHighlightDwellMs(deltaX, referenceSpanPx);
-        const markViewportArrived = targetSlot
-          ? beginSlotHighlight(targetSlot.key, dwellMs)
+        const markViewportArrived = ongoingSlot
+          ? beginSlotHighlight(ongoingSlot.key, dwellMs)
           : undefined;
         springScrollTimeline(container, targetScroll, markViewportArrived);
-      } else if (targetSlot) {
+      } else if (nextUpcomingSlot) {
         const slotStartOffset = Math.max(
           0,
           Math.min(
             dynamicTotalDayMinutes,
-            timeToMinutes(targetSlot.evt.startTime) - DAY_START_MINUTES
+            timeToMinutes(nextUpcomingSlot.evt.startTime) - DAY_START_MINUTES
           )
         );
         const focusX = (slotStartOffset / dynamicTotalDayMinutes) * container.scrollWidth;
         const targetScroll = Math.max(0, Math.min(maxScroll, focusX - container.clientWidth / 3));
         const deltaX = Math.abs(targetScroll - container.scrollLeft);
         const dwellMs = computeHighlightDwellMs(deltaX, referenceSpanPx);
-        const markViewportArrived = beginSlotHighlight(targetSlot.key, dwellMs);
+        const markViewportArrived = beginSlotHighlight(nextUpcomingSlot.key, dwellMs);
         springScrollTimeline(container, targetScroll, markViewportArrived);
       } else {
         springScrollTimeline(container, Math.min(240, maxScroll));
       }
-    } else if (targetSlot) {
-      const markViewportArrived = beginSlotHighlight(targetSlot.key, MAX_HIGHLIGHT_DWELL_MS);
-      markViewportArrived();
+    } else {
+      const fallbackSlot = isNowMode ? ongoingSlot : nextUpcomingSlot;
+      if (fallbackSlot) {
+        const markViewportArrived = beginSlotHighlight(fallbackSlot.key, MAX_HIGHLIGHT_DWELL_MS);
+        markViewportArrived();
+      }
     }
   };
 
@@ -2113,7 +2115,7 @@ export default function App() {
                   whileTap={{ scale: 0.93 }}
                   transition={TACTILE_SPRING}
                   title={
-                    hasActiveOrRemainingSlotToday
+                    isNowMode
                       ? 'Jump view to current operating hour'
                       : 'Jump view to next scheduled class'
                   }
@@ -2123,7 +2125,7 @@ export default function App() {
                       : 'bg-white hover:bg-stone-50 text-stone-900 border-transparent shadow-[0_1px_2px_0_rgba(0,0,0,0.04)]'
                   }`}
                 >
-                  {hasActiveOrRemainingSlotToday ? (
+                  {isNowMode ? (
                     <>
                       <motion.span
                         key={`jump-clock-${jumpIconAnimId}`}

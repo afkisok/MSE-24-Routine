@@ -115,9 +115,13 @@ export function computeDynamicDayEndMinutes(
     const end = timeToMinutes(evt.endTime);
     const effectiveEnd = end > start ? end : start + 50;
 
-    if (start >= DAY_END_MINUTES) {
+    if (start >= DAY_END_MINUTES || effectiveEnd > DAY_END_MINUTES) {
       hasLateEvent = true;
-      latestEnd = Math.max(latestEnd, 18 * 60, effectiveEnd);
+      latestEnd = Math.max(
+        latestEnd,
+        start >= DAY_END_MINUTES ? 18 * 60 : DAY_END_MINUTES,
+        effectiveEnd
+      );
     }
   }
 

@@ -151,6 +151,152 @@ html.dark .aviation-btn-secondary:hover {
   contain: style;
 }
 
+/* ============================================================================
+   GPU-COMPOSITED DAY RAIL & SLIDING-WINDOW ROUNDED PILL
+   Runs 100% on the browser compositor thread (transform + opacity only; zero
+   per-frame JS RAF / clip-path rasterization during mobile touch scrolling).
+   ============================================================================ */
+:root {
+  --day-rail-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --day-rail-spring-title: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* Near-critically damped spring (zeta ~0.915, 440ms) so left pill boundary stays rock-solid */
+    --day-rail-spring: linear(
+      0,
+      0.051 5%,
+      0.164 10%,
+      0.328 16%,
+      0.534 24%,
+      0.732 34%,
+      0.876 46%,
+      0.957 60%,
+      0.99 75%,
+      0.998 88%,
+      1
+    );
+    /* Lively damped spring (zeta ~0.79, 480ms, ~1.7% overshoot) for rotating Day title */
+    --day-rail-spring-title: linear(
+      0,
+      0.079 6%,
+      0.31 14%,
+      0.608 24%,
+      0.853 36%,
+      0.982 50%,
+      1.017 66%,
+      1.013 82%,
+      1.007 92%,
+      1
+    );
+  }
+}
+
+.day-rail {
+  transform: translate3d(0px, 0, 0);
+  transition: transform 440ms var(--day-rail-spring);
+  will-change: transform;
+}
+
+.day-rail[data-collapsed='true'] {
+  transform: translate3d(-60px, 0, 0);
+}
+
+.day-rail-header-label {
+  opacity: 1;
+  transform: translate3d(0px, 0, 0) scale(1);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) 90ms,
+    transform 320ms var(--day-rail-spring) 40ms;
+}
+
+.day-rail[data-collapsed='true'] .day-rail-header-label {
+  opacity: 0;
+  transform: translate3d(14px, 0, 0) scale(0.88);
+  transition:
+    opacity 150ms ease-out 0ms,
+    transform 220ms ease-out 0ms;
+}
+
+/* Tactile hover/press scale centered on the visible 36px collapsed pill [60px..96px -> center 78px] */
+.day-pill-tactile {
+  transform: scale(1);
+  transform-origin: 78px 50%;
+  transition: transform 260ms var(--day-rail-spring-title);
+}
+
+@media (hover: hover) {
+  .day-rail[data-collapsed='true'] .day-pill-tactile:hover {
+    transform: scale(1.05);
+  }
+}
+
+.day-rail[data-collapsed='true'] .day-pill-tactile:active {
+  transform: scale(0.94);
+  transition-duration: 140ms;
+}
+
+/* Static rounded outer mask — never animates clip-path; isolation + translateZ fixes iOS Safari rounded overflow */
+.day-pill-mask {
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
+/* Single unbroken inner pill surface counter-translating in exact lockstep with .day-rail */
+.day-pill-surface {
+  transform: translate3d(0px, 0, 0);
+  transition:
+    transform 440ms var(--day-rail-spring),
+    background-color 200ms ease;
+  will-change: transform;
+}
+
+.day-rail[data-collapsed='true'] .day-pill-surface {
+  transform: translate3d(60px, 0, 0);
+}
+
+/* Content wrapper gliding 30px right to center inside the visible 36px collapsed slice */
+.day-pill-content {
+  transform: translate3d(0px, 0, 0);
+  transition: transform 440ms var(--day-rail-spring);
+  will-change: transform;
+}
+
+.day-rail[data-collapsed='true'] .day-pill-content {
+  transform: translate3d(30px, 0, 0);
+}
+
+/* Day abbreviation rotating smoothly to vertical with subtle spring settle */
+.day-pill-title {
+  transform: translate3d(0px, -7px, 0) rotate(0deg) scale(1);
+  transition: transform 480ms var(--day-rail-spring-title);
+  will-change: transform;
+}
+
+.day-rail[data-collapsed='true'] .day-pill-title {
+  transform: translate3d(0px, 0px, 0) rotate(-90deg) scale(0.8);
+}
+
+/* Event count subtitle dissolving swiftly on collapse and gliding back on expand */
+.day-pill-count {
+  opacity: 1;
+  transform: translate3d(0px, 0px, 0) scale(1);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) 110ms,
+    transform 300ms var(--day-rail-spring) 60ms;
+}
+
+.day-rail[data-collapsed='true'] .day-pill-count {
+  opacity: 0;
+  transform: translate3d(0px, 5px, 0) scale(0.88);
+  transition:
+    opacity 130ms ease-out 0ms,
+    transform 180ms ease-out 0ms;
+}
+
 .assignment-row-contain {
   content-visibility: auto;
   contain-intrinsic-size: auto 84px;
