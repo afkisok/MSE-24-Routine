@@ -14,7 +14,6 @@ import {
 } from '../utils/springs';
 import {
   getTermFinalRelativeLabel,
-  getTermFinalTimestamps,
   isTermFinalUpcoming,
   sortTermFinalsChronologically,
 } from '../utils/termFinalUtils';
@@ -168,12 +167,36 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
     return parts.length > 0 ? parts : ['TBA'];
   };
 
-  const formatRemainingDuration = (remainingMs: number): string => {
-    const remainingMins = Math.max(1, Math.ceil(remainingMs / 60000));
-    if (remainingMins < 60) return `${remainingMins}m left`;
-    const hrs = Math.floor(remainingMins / 60);
-    const mins = remainingMins % 60;
-    return mins === 0 ? `${hrs}h left` : `${hrs}h ${mins}m left`;
+  const extractFacultyName = (rawTeacher?: string): string => {
+    const trimmed = (rawTeacher || '').trim();
+    if (!trimmed) return '';
+    const lower = trimmed.toLowerCase();
+    if (lower === 'tba' || lower === 'n/a' || lower === 'not designated' || lower === '-') {
+      return '';
+    }
+
+    // Handle "Initials - Full Name" (e.g., "AH - Arman Hossain")
+    const hyphenMatch = trimmed.match(/^([A-Z0-9\s&/.,]{1,14})\s*[-–—]\s*(.+)$/);
+    if (hyphenMatch && /[a-z]/.test(hyphenMatch[2])) {
+      return hyphenMatch[2].trim();
+    }
+
+    // Handle "Initials (Full Name)" or "Full Name (Initials)"
+    const parenMatch = trimmed.match(/^(.+?)\s*\(([^)]+)\)$/);
+    if (parenMatch) {
+      const prefix = parenMatch[1].trim();
+      const inner = parenMatch[2].trim();
+      const prefixIsCode = /^[A-Z0-9\s&/.,-]+$/.test(prefix);
+      const innerIsCode = /^[A-Z0-9\s&/.,-]+$/.test(inner);
+      if (prefixIsCode && /[a-z]/.test(inner)) {
+        return inner;
+      }
+      if (innerIsCode && /[a-z]/.test(prefix)) {
+        return prefix;
+      }
+    }
+
+    return trimmed;
   };
 
   const renderHeroRoomBlock = (rawRoom?: string) => {
@@ -233,19 +256,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
           <div className="flex flex-col">
             {heroExam && (() => {
               const relativeLabel = getTermFinalRelativeLabel(heroExam, effectiveNowMs);
-              const { startMs, endMs } = getTermFinalTimestamps(heroExam);
-              const isLiveNow = effectiveNowMs >= startMs && effectiveNowMs < endMs;
-              const liveProgressPercent = isLiveNow
-                ? Math.max(
-                    0,
-                    Math.min(100, ((effectiveNowMs - startMs) / Math.max(60000, endMs - startMs)) * 100)
-                  )
-                : 0;
-              const remainingLabel = isLiveNow ? formatRemainingDuration(endMs - effectiveNowMs) : '';
 
               const datePrefix =
                 relativeLabel === 'Active Now'
-                  ? heroExam.displayDate
+                  ? `Now, today, ${heroExam.displayDate}`
                   : relativeLabel
                   ? `${relativeLabel}, ${heroExam.displayDate}`
                   : `${heroExam.weekdayShort}, ${heroExam.displayDate}`;
@@ -314,12 +328,25 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           {heroExam.courseTitle}
                         </div>
                       )}
+                      {(() => {
+                        const facultyName = extractFacultyName(heroExam.teacher);
+                        if (!facultyName) return null;
+                        return (
+                          <div
+                            className={`mt-1 text-xs font-medium leading-snug ${
+                              isDark ? 'text-stone-400' : 'text-stone-500'
+                            }`}
+                          >
+                            {facultyName}
+                          </div>
+                        );
+                      })()}
                     </motion.div>
 
                     {renderHeroRoomBlock(heroExam.room)}
                   </div>
 
-                  {/* Bottom Row: Live Status Tracker or High-Contrast Day & Time Range */}
+                  {/* Bottom Row: High-Contrast Day & Time Range */}
                   <motion.div
                     initial={isColdStartup ? { opacity: 0, y: 4 } : false}
                     animate={{ opacity: 1, y: 0 }}
@@ -328,85 +355,14 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       isDark ? 'border-white/[0.06]' : 'border-black/5'
                     }`}
                   >
-                    {isLiveNow ? (
-                      <>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span
-                            className="w-1.5 h-1.5 rounded-full bg-[#9E2C2C] animate-pulse shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="text-[14px] sm:text-[15px] font-semibold leading-snug text-[#9E2C2C] shrink-0">
-                            Happening now
-                          </span>
-                          <span
-                            className={isDark ? 'text-neutral-600' : 'text-neutral-300'}
-                            aria-hidden="true"
-                          >
-                            ·
-                          </span>
-                          <span
-                            className={`text-[14px] sm:text-[15px] font-semibold font-sans tabular-nums leading-snug truncate ${
-                              isDark ? 'text-stone-100' : 'text-stone-900'
-                            }`}
-                          >
-                            {remainingLabel}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-xs font-medium font-sans tabular-nums shrink-0 ${
-                            isDark ? 'text-neutral-400' : 'text-neutral-500'
-                          }`}
-                        >
-                          until {formatTo12Hour(heroExam.endTime)}
-                        </span>
-                      </>
-                    ) : (
-                      <span
-                        className={`text-[15px] font-semibold font-sans tabular-nums leading-snug ${
-                          isDark ? 'text-stone-100' : 'text-stone-900'
-                        }`}
-                      >
-                        {datePrefix} · {timeRange}
-                      </span>
-                    )}
-                  </motion.div>
-
-                  {/* Flush 2.5px bottom progress bar when exam is currently in session */}
-                  {isLiveNow && (
-                    <div
-                      aria-hidden="true"
-                      className={`absolute inset-x-0 bottom-0 h-[2.5px] pointer-events-none ${
-                        isDark ? 'bg-white/[0.08]' : 'bg-black/[0.06]'
+                    <span
+                      className={`text-[15px] font-semibold font-sans tabular-nums leading-snug ${
+                        isDark ? 'text-stone-100' : 'text-stone-900'
                       }`}
                     >
-                      <motion.div
-                        initial={{ width: '0%' }}
-                        animate={{ width: `${liveProgressPercent}%` }}
-                        transition={{
-                          duration: 0.72,
-                          delay: isColdStartup ? 0.28 : 0.06,
-                          ease: EASE_OUT_EXPO,
-                        }}
-                        className={`relative overflow-hidden h-full ${
-                          isDark ? 'bg-[#C94A4A]' : 'bg-[#9E2C2C]'
-                        }`}
-                      >
-                        {!shouldReduceMotion && (
-                          <motion.span
-                            initial={{ x: '-120%' }}
-                            animate={{ x: '260%' }}
-                            transition={{
-                              duration: 2.6,
-                              repeat: Infinity,
-                              repeatDelay: 1.5,
-                              ease: 'easeInOut',
-                            }}
-                            className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
-                          />
-                        )}
-                      </motion.div>
-                    </div>
-                  )}
+                      {datePrefix} · {timeRange}
+                    </span>
+                  </motion.div>
                 </motion.div>
               );
             })()}
@@ -420,10 +376,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
               >
                 {remainingExams.map((exam, idx) => {
                   const relativeLabel = getTermFinalRelativeLabel(exam, effectiveNowMs);
-                  const dateTimeCompact =
-                    relativeLabel === 'Active Now'
-                      ? `${exam.displayDate}, ${formatTo12Hour(exam.startTime)}`
-                      : `${relativeLabel || exam.displayDate}, ${formatTo12Hour(exam.startTime)}`;
+                  const normalizedRelative = relativeLabel === 'Active Now' ? 'Today' : relativeLabel;
+                  const dateTimeCompact = `${normalizedRelative || exam.displayDate}, ${formatTo12Hour(exam.startTime)}`;
 
                   return (
                     <motion.div
@@ -562,10 +516,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
   const formatInlineDayTime = (event: RoutineEvent, relativeLabel: string, includeEnd = false) => {
     const start = formatTo12Hour(event.startTime);
-    if (relativeLabel === 'Active Now') {
-      return includeEnd ? `${start} – ${formatTo12Hour(event.endTime)}` : start;
-    }
-    const dayPrefix = relativeLabel || event.day;
+    const dayPrefix =
+      relativeLabel === 'Active Now' ? 'Now' : relativeLabel || event.day;
     if (includeEnd) {
       return `${dayPrefix}, ${start} – ${formatTo12Hour(event.endTime)}`;
     }
@@ -618,36 +570,6 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             const isExam =
               alternating.category === 'EXAM' ||
               /\b(exam|ct|quiz|term\s*finals?|tf)\b/.test(heroTypeStatus);
-
-            const isLiveNow = relativeLabel === 'Active Now';
-            const startMins = timeToMinutes(event.startTime);
-            const rawEndMins = timeToMinutes(event.endTime);
-            const endMins = rawEndMins > startMins ? rawEndMins : startMins + 50;
-            const startMs = new Date(
-              now.getFullYear(),
-              now.getMonth(),
-              now.getDate(),
-              Math.floor(startMins / 60),
-              startMins % 60,
-              0,
-              0
-            ).getTime();
-            const endMs = new Date(
-              now.getFullYear(),
-              now.getMonth(),
-              now.getDate(),
-              Math.floor(endMins / 60),
-              endMins % 60,
-              0,
-              0
-            ).getTime();
-            const liveProgressPercent = isLiveNow
-              ? Math.max(
-                  0,
-                  Math.min(100, ((effectiveNowMs - startMs) / Math.max(60000, endMs - startMs)) * 100)
-                )
-              : 0;
-            const remainingLabel = isLiveNow ? formatRemainingDuration(endMs - effectiveNowMs) : '';
 
             return (
               <motion.div
@@ -714,12 +636,25 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                         {title}
                       </div>
                     )}
+                    {(() => {
+                      const facultyName = extractFacultyName(event.teacher);
+                      if (!facultyName) return null;
+                      return (
+                        <div
+                          className={`mt-1 text-xs font-medium leading-snug ${
+                            isDark ? 'text-stone-400' : 'text-stone-500'
+                          }`}
+                        >
+                          {facultyName}
+                        </div>
+                      );
+                    })()}
                   </motion.div>
 
                   {renderHeroRoomBlock(event.room)}
                 </div>
 
-                {/* Bottom Row: Live Status Tracker or High-Contrast Day & Time Range */}
+                {/* Bottom Row: High-Contrast Day & Time Range */}
                 <motion.div
                   initial={isColdStartup ? { opacity: 0, y: 4 } : false}
                   animate={{ opacity: 1, y: 0 }}
@@ -728,105 +663,28 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     isDark ? 'border-white/[0.06]' : 'border-black/5'
                   }`}
                 >
-                  {isLiveNow ? (
-                    <>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#9E2C2C] animate-pulse shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span className="text-[14px] sm:text-[15px] font-semibold leading-snug text-[#9E2C2C] shrink-0">
-                          Happening now
-                        </span>
-                        <span
-                          className={isDark ? 'text-neutral-600' : 'text-neutral-300'}
-                          aria-hidden="true"
-                        >
-                          ·
-                        </span>
-                        <span
-                          className={`text-[14px] sm:text-[15px] font-semibold font-sans tabular-nums leading-snug truncate ${
-                            isDark ? 'text-stone-100' : 'text-stone-900'
-                          }`}
-                        >
-                          {remainingLabel}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`text-xs font-medium font-sans tabular-nums ${
-                            isDark ? 'text-neutral-400' : 'text-neutral-500'
-                          }`}
-                        >
-                          until {formatTo12Hour(event.endTime)}
-                        </span>
-                        {!isExam && alternating.groupVariant && (
-                          <span className="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-neutral-400">
-                            {alternating.groupVariant}
-                          </span>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        className={`text-[15px] font-semibold font-sans tabular-nums leading-snug ${
-                          isDark ? 'text-stone-100' : 'text-stone-900'
-                        }`}
-                      >
-                        {(() => {
-                          const timeRange = `${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}`;
-                          if (relativeLabel.startsWith('in ')) {
-                            return `Today at ${timeRange} (${relativeLabel})`;
-                          }
-                          return `${relativeLabel || event.day} at ${timeRange}`;
-                        })()}
-                      </span>
-                      {!isExam && alternating.groupVariant && (
-                        <span className="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-neutral-400">
-                          {alternating.groupVariant}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </motion.div>
-
-                {/* Flush 2.5px bottom progress bar when session is currently active */}
-                {isLiveNow && (
-                  <div
-                    aria-hidden="true"
-                    className={`absolute inset-x-0 bottom-0 h-[2.5px] pointer-events-none ${
-                      isDark ? 'bg-white/[0.08]' : 'bg-black/[0.06]'
+                  <span
+                    className={`text-[15px] font-semibold font-sans tabular-nums leading-snug ${
+                      isDark ? 'text-stone-100' : 'text-stone-900'
                     }`}
                   >
-                    <motion.div
-                      initial={{ width: '0%' }}
-                      animate={{ width: `${liveProgressPercent}%` }}
-                      transition={{
-                        duration: 0.72,
-                        delay: isColdStartup ? 0.28 : 0.06,
-                        ease: EASE_OUT_EXPO,
-                      }}
-                      className={`relative overflow-hidden h-full ${
-                        isDark ? 'bg-[#C94A4A]' : 'bg-[#9E2C2C]'
-                      }`}
-                    >
-                      {!shouldReduceMotion && (
-                        <motion.span
-                          initial={{ x: '-120%' }}
-                          animate={{ x: '260%' }}
-                          transition={{
-                            duration: 2.6,
-                            repeat: Infinity,
-                            repeatDelay: 1.5,
-                            ease: 'easeInOut',
-                          }}
-                          className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
-                        />
-                      )}
-                    </motion.div>
-                  </div>
-                )}
+                    {(() => {
+                      const timeRange = `${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}`;
+                      if (relativeLabel === 'Active Now') {
+                        return `Now, today at ${timeRange}`;
+                      }
+                      if (relativeLabel.startsWith('in ')) {
+                        return `Today at ${timeRange} (${relativeLabel})`;
+                      }
+                      return `${relativeLabel || event.day} at ${timeRange}`;
+                    })()}
+                  </span>
+                  {!isExam && alternating.groupVariant && (
+                    <span className="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-neutral-400">
+                      {alternating.groupVariant}
+                    </span>
+                  )}
+                </motion.div>
               </motion.div>
             );
           })()}

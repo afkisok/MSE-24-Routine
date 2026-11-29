@@ -17,6 +17,7 @@ import {
 import {
   DAY_START_MINUTES,
   TOTAL_DAY_MINUTES,
+  calculateSlotGeometry,
   getAcademicPeriodMarkers,
   PeriodMarker,
   formatTo12Hour,
@@ -193,6 +194,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
     return grouped;
   }, [events]);
 
+  const shouldReduceMotion = useReducedMotion();
   const minTrackWidthPx = Math.round((safeTotalMinutes / TOTAL_DAY_MINUTES) * 1145) + 48;
   const internalScrollRef = useRef<HTMLDivElement | null>(null);
   const activeScrollRef = scrollRef ?? internalScrollRef;
@@ -633,6 +635,30 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           {days.map((day, dayIdx) => {
             const isToday = day.toLowerCase() === todayName.toLowerCase();
             const dayItems = eventsByDay.get(day.toLowerCase()) ?? [];
+            const isHighlightedOverlappingNow =
+              isToday &&
+              isNowVisible &&
+              nowLeftPercent !== null &&
+              highlightedEventKey !== null &&
+              highlightPhase !== null &&
+              dayItems.some(({ event: evt }, idx) => {
+                const eventKey = evt.id || `${day}-${evt.startTime}-${idx}`;
+                if (eventKey !== highlightedEventKey) return false;
+                const { leftPercent, widthPercent } = calculateSlotGeometry(
+                  evt.startTime,
+                  evt.endTime,
+                  safeTotalMinutes
+                );
+                return (
+                  nowLeftPercent >= leftPercent - 0.5 &&
+                  nowLeftPercent <= leftPercent + widthPercent + 0.5
+                );
+              });
+            const isHighlightedLiftedOverNow =
+              isHighlightedOverlappingNow && highlightPhase === 'lifted';
+            const nowLineShadowClass = isDark
+              ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
+              : 'shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]';
 
             return (
               <div
@@ -643,21 +669,76 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                 <div className="relative w-full h-full">
                   {/* Live Current Time Vertical Indicator for Today only (slightly taller than top-1/bottom-1 tiles, above z-10 tiles, below z-20 fogs & z-[35] lifted tile) */}
                   {isToday && isNowVisible && nowLeftPercent !== null && (
-                    <motion.div
-                      initial={{ scaleY: 0, opacity: 0 }}
-                      animate={{ scaleY: 1, opacity: 1 }}
-                      transition={{
-                        duration: 0.44,
-                        delay: baseDelay + 0.1,
-                        ease: EASE_OUT_EXPO,
-                      }}
-                      style={{ left: `${nowLeftPercent}%`, transformOrigin: 'center center' }}
-                      className={`absolute top-0 bottom-0 -translate-x-1/2 w-[2.5px] rounded-full z-[15] pointer-events-none bg-[#9E2C2C] ${
-                        isDark
-                          ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
-                          : 'shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
-                      }`}
-                    />
+                    <>
+                      <motion.div
+                        initial={{ scaleY: 0, opacity: 0 }}
+                        animate={{ scaleY: 1, opacity: 1 }}
+                        transition={{
+                          duration: 0.44,
+                          delay: baseDelay + 0.1,
+                          ease: EASE_OUT_EXPO,
+                        }}
+                        style={{
+                          left: `${nowLeftPercent}%`,
+                          marginLeft: '-1.25px',
+                          transformOrigin: 'center center',
+                        }}
+                        className="absolute top-0 bottom-0 w-[2.5px] z-[15] pointer-events-none"
+                      >
+                        <motion.span
+                          aria-hidden="true"
+                          initial={false}
+                          animate={{ opacity: isHighlightedLiftedOverNow ? 0.55 : 1 }}
+                          transition={{
+                            duration: isHighlightedLiftedOverNow ? 0.24 : 0.3,
+                            delay: isHighlightedLiftedOverNow ? 0 : 0.12,
+                            ease: EASE_OUT_EXPO,
+                          }}
+                          className={`block w-full h-full rounded-full bg-[#9E2C2C] ${nowLineShadowClass}`}
+                        />
+                      </motion.div>
+
+                      {/* Smooth foreground depth-pass overlay sharing identical top-0 bottom-0 geometry so the rising tile clips cleanly ahead of the Now line */}
+                      {isHighlightedOverlappingNow && (
+                        <motion.div
+                          key="now-line-passthrough"
+                          aria-hidden="true"
+                          initial={
+                            shouldReduceMotion
+                              ? { opacity: 1 }
+                              : { scaleY: 1, opacity: 1 }
+                          }
+                          animate={
+                            isHighlightedLiftedOverNow
+                              ? shouldReduceMotion
+                                ? { opacity: 0 }
+                                : { scaleY: 0, opacity: 0 }
+                              : shouldReduceMotion
+                              ? { opacity: 1 }
+                              : { scaleY: 1, opacity: 1 }
+                          }
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0.16, ease: EASE_OUT_EXPO }
+                              : isHighlightedLiftedOverNow
+                              ? {
+                                  scaleY: { duration: 0.24, ease: EASE_OUT_EXPO },
+                                  opacity: { duration: 0.2, ease: EASE_OUT_EXPO },
+                                }
+                              : {
+                                  scaleY: { duration: 0.28, delay: 0.12, ease: EASE_OUT_EXPO },
+                                  opacity: { duration: 0.24, delay: 0.12, ease: EASE_OUT_EXPO },
+                                }
+                          }
+                          style={{
+                            left: `${nowLeftPercent}%`,
+                            marginLeft: '-1.25px',
+                            transformOrigin: 'top center',
+                          }}
+                          className={`absolute top-0 bottom-0 w-[2.5px] rounded-full z-[36] pointer-events-none bg-[#9E2C2C] ${nowLineShadowClass}`}
+                        />
+                      )}
+                    </>
                   )}
 
                   {/* Scheduled Flight / Class Slots */}
