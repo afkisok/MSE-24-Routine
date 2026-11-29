@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { RoutineEvent, TermFinalExam } from '../types/routine';
 import { timeToMinutes, formatTo12Hour } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
+import { formatFacultyInitials } from '../utils/facultyUtils';
 import {
   CARD_INTERACTION_SPRING,
   EASE_OUT_EXPO,
@@ -167,38 +168,6 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
     return parts.length > 0 ? parts : ['TBA'];
   };
 
-  const extractFacultyName = (rawTeacher?: string): string => {
-    const trimmed = (rawTeacher || '').trim();
-    if (!trimmed) return '';
-    const lower = trimmed.toLowerCase();
-    if (lower === 'tba' || lower === 'n/a' || lower === 'not designated' || lower === '-') {
-      return '';
-    }
-
-    // Handle "Initials - Full Name" (e.g., "AH - Arman Hossain")
-    const hyphenMatch = trimmed.match(/^([A-Z0-9\s&/.,]{1,14})\s*[-–—]\s*(.+)$/);
-    if (hyphenMatch && /[a-z]/.test(hyphenMatch[2])) {
-      return hyphenMatch[2].trim();
-    }
-
-    // Handle "Initials (Full Name)" or "Full Name (Initials)"
-    const parenMatch = trimmed.match(/^(.+?)\s*\(([^)]+)\)$/);
-    if (parenMatch) {
-      const prefix = parenMatch[1].trim();
-      const inner = parenMatch[2].trim();
-      const prefixIsCode = /^[A-Z0-9\s&/.,-]+$/.test(prefix);
-      const innerIsCode = /^[A-Z0-9\s&/.,-]+$/.test(inner);
-      if (prefixIsCode && /[a-z]/.test(inner)) {
-        return inner;
-      }
-      if (innerIsCode && /[a-z]/.test(prefix)) {
-        return prefix;
-      }
-    }
-
-    return trimmed;
-  };
-
   const renderHeroRoomBlock = (rawRoom?: string) => {
     const rooms = parseHeroRooms(rawRoom);
     const isMultiRoom = rooms.length > 1;
@@ -329,15 +298,15 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                         </div>
                       )}
                       {(() => {
-                        const facultyName = extractFacultyName(heroExam.teacher);
-                        if (!facultyName) return null;
+                        const facultyInitials = formatFacultyInitials(heroExam.teacher);
+                        if (!facultyInitials) return null;
                         return (
                           <div
                             className={`mt-1 text-xs font-medium leading-snug ${
                               isDark ? 'text-stone-400' : 'text-stone-500'
                             }`}
                           >
-                            {facultyName}
+                            {facultyInitials}
                           </div>
                         );
                       })()}
@@ -637,15 +606,15 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       </div>
                     )}
                     {(() => {
-                      const facultyName = extractFacultyName(event.teacher);
-                      if (!facultyName) return null;
+                      const facultyInitials = formatFacultyInitials(event.teacher);
+                      if (!facultyInitials) return null;
                       return (
                         <div
                           className={`mt-1 text-xs font-medium leading-snug ${
                             isDark ? 'text-stone-400' : 'text-stone-500'
                           }`}
                         >
-                          {facultyName}
+                          {facultyInitials}
                         </div>
                       );
                     })()}

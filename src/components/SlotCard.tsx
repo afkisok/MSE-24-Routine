@@ -7,6 +7,7 @@ import {
   TOTAL_DAY_MINUTES,
 } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
+import { formatFacultyInitials } from '../utils/facultyUtils';
 import {
   CARD_INTERACTION_SPRING,
   startupPopTransition,
@@ -54,6 +55,44 @@ interface SlotCardProps {
 }
 
 /**
+ * Bold, gently curved geometric crimson exclamation mark for Exam / CT tile corners.
+ */
+const GeometricExamExclamationMark: React.FC<{
+  className?: string;
+  outlineColor: string;
+}> = ({ className, outlineColor }) => (
+  <svg
+    viewBox="0 0 15 26"
+    fill="none"
+    aria-hidden="true"
+    className={`overflow-visible ${className ?? ''}`}
+  >
+    <path
+      d="M7.5 2.8 Q7.6 1.2 9.3 1.7 L11.7 2.4 Q13.4 2.9 12.9 4.6 Q11.5 9.6 8.9 14.9 Q8.2 16.3 6.7 15.9 L5.8 15.65 Q4.2 15.2 4.8 13.8 Q7.0 8.5 7.5 2.8 Z"
+      fill="#9E2A2B"
+      stroke={outlineColor}
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      paintOrder="stroke"
+    />
+    <rect
+      x="2.2"
+      y="18.5"
+      width="5.2"
+      height="5.2"
+      rx="1.6"
+      transform="rotate(14 4.8 21.1)"
+      fill="#9E2A2B"
+      stroke={outlineColor}
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      paintOrder="stroke"
+    />
+  </svg>
+);
+
+/**
  * Extracts clean course code before colon (e.g. "Math 2127: Numerical Analysis" -> "Math 2127")
  */
 function extractCourseCode(subject: string): string {
@@ -99,25 +138,6 @@ function formatCompactStartTime(timeStr: string): string {
   return formatTo12Hour(timeStr).replace(/\s*(am|pm)$/i, '').trim();
 }
 
-/**
- * Extracts faculty initials before hyphen or parentheses (e.g. "AH - Arman Hossain" -> "AH", "MSM & AIK (MSE)" -> "MSM & AIK")
- */
-function extractFacultyInitials(teacher: string): string {
-  if (!teacher) return '';
-  let clean = teacher.trim();
-  // Strip parentheses
-  const parenIndex = clean.indexOf('(');
-  if (parenIndex !== -1) {
-    clean = clean.slice(0, parenIndex).trim();
-  }
-  // Strip hyphen if it's "Initials - Full Name"
-  const hyphenIndex = clean.indexOf('-');
-  if (hyphenIndex !== -1) {
-    clean = clean.slice(0, hyphenIndex).trim();
-  }
-  return clean || teacher.trim();
-}
-
 export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   event,
   onSelect,
@@ -155,11 +175,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
   const isHighlightActive = isHighlighted || isLifting;
   const highlightBoxShadow = isDark
-    ? isExam
-      ? '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.22)'
-      : '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.09)'
-    : isExam
-    ? '0 3px 8px rgba(28, 25, 23, 0.14), 0 13px 26px -4px rgba(28, 25, 23, 0.26), 0 0 0 1px rgba(28, 25, 23, 0.12)'
+    ? '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.09)'
     : '0 3px 8px rgba(28, 25, 23, 0.08), 0 13px 26px -4px rgba(28, 25, 23, 0.18), 0 0 0 1px rgba(28, 25, 23, 0.06)';
 
   const highlightControlsRef = useRef<Array<{ stop: () => void }>>([]);
@@ -258,7 +274,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
   const courseCode = extractCourseCode(event.subject);
   const stackedCourseCode = splitCourseCodeLines(courseCode);
-  const facultyInitials = extractFacultyInitials(event.teacher);
+  const facultyInitials = formatFacultyInitials(event.teacher);
   const formattedStartTime = formatTo12Hour(event.startTime);
   const compactStartTime = formatCompactStartTime(event.startTime);
 
@@ -273,14 +289,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         : 'bg-transparent border-transparent text-stone-900 hover:bg-black/[0.025]';
     }
 
-    // Inverted High-Contrast Warm-Stone CT / Exam Surface
-    if (isExam) {
-      return isDark
-        ? 'bg-stone-100 border-transparent text-stone-900 hover:bg-stone-200'
-        : 'bg-stone-900 border-transparent text-stone-50 hover:bg-stone-800';
-    }
-
-    // Active Classes (Theory & Lab unified crisp stone surface)
+    // Active Classes & Exams (unified crisp stone surface)
     return isDark
       ? 'bg-[#1E1D1C] border-transparent text-stone-100 hover:bg-[#242321]'
       : 'bg-white border-transparent text-stone-900 hover:bg-stone-50';
@@ -389,8 +398,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         }}
         title={`CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
         className={`absolute top-1 bottom-1 select-none cursor-pointer rounded-xl h-[calc(100%-8px)] overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
-          isDark ? 'focus-visible:ring-stone-900' : 'focus-visible:ring-stone-50'
-        } ${isHighlightActive ? 'z-[35]' : 'z-10'}`}
+          isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
+        } ${isHighlightActive ? 'z-[35]' : 'z-[12]'}`}
       >
         <motion.div
           style={
@@ -409,16 +418,20 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
             />
           )}
+          <GeometricExamExclamationMark
+            outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+            className="pointer-events-none absolute -top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px] z-20 shrink-0"
+          />
           <div
             className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
-              isDark ? 'text-stone-600' : 'text-stone-300'
+              isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
             {wideExamPillLabel}
           </div>
           <div
             className={`flex flex-col items-center justify-center font-sans font-bold text-[11px] sm:text-xs tracking-tight leading-[1.08] ${
-              isDark ? 'text-stone-900' : 'text-stone-50'
+              isDark ? 'text-stone-100' : 'text-stone-900'
             }`}
           >
             <span className="whitespace-nowrap">{stackedCourseCode.line1}</span>
@@ -428,7 +441,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           </div>
           <div
             className={`text-[9px] font-sans font-medium tabular-nums whitespace-nowrap shrink-0 leading-none ${
-              isDark ? 'text-stone-600' : 'text-stone-300'
+              isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
             {compactStartTime}
@@ -485,15 +498,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         }
       }}
       title={`${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-      className={`absolute top-1 bottom-1 select-none cursor-pointer rounded-xl h-[calc(100%-8px)] focus-visible:outline-none focus-visible:ring-1 ${
-        isExam
-          ? isDark
-            ? 'focus-visible:ring-stone-900'
-            : 'focus-visible:ring-stone-50'
-          : isDark
-          ? 'focus-visible:ring-stone-100'
-          : 'focus-visible:ring-stone-900'
-      } ${isHighlightActive ? 'z-[35]' : 'z-10'}`}
+      className={`absolute top-1 bottom-1 select-none cursor-pointer rounded-xl h-[calc(100%-8px)] overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+        isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
+      } ${isHighlightActive ? 'z-[35]' : isExam ? 'z-[12]' : 'z-10'}`}
     >
       <motion.div
         style={
@@ -501,7 +508,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             ? { y: liftY, scale: liftScale }
             : undefined
         }
-        className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out group flex flex-col justify-between p-2.5 ${
+        className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out group flex flex-col justify-between p-2.5 overflow-visible ${
           isHighlightActive ? 'will-change-transform' : ''
         } ${getThemeClasses()}`}
       >
@@ -512,16 +519,18 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
           />
         )}
+        {isExam && (
+          <GeometricExamExclamationMark
+            outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+            className="pointer-events-none absolute -top-[8px] -right-[2px] w-[17px] h-[29px] z-20 shrink-0"
+          />
+        )}
         {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}
         <div
           className={`flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums ${
-            isExam
-              ? isDark
-                ? 'text-stone-600'
-                : 'text-stone-300'
-              : isDark
-              ? 'text-stone-400'
-              : 'text-stone-500'
+            isExam ? 'pr-4' : ''
+          } ${
+            isDark ? 'text-stone-400' : 'text-stone-500'
           }`}
         >
           <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
@@ -529,7 +538,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             <>
               <span
                 className={`shrink-0 leading-none ${
-                  isDark ? 'text-stone-400' : 'text-stone-500'
+                  isDark ? 'text-stone-600' : 'text-stone-400'
                 }`}
               >
                 ·
@@ -558,13 +567,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         <div className="my-auto w-full overflow-visible">
           <div
             className={`font-bold text-sm font-sans tracking-tight leading-tight whitespace-nowrap overflow-visible ${
-              isExam
-                ? isDark
-                  ? 'text-stone-900'
-                  : 'text-stone-50'
-                : isDark
-                ? 'text-stone-100'
-                : 'text-stone-900'
+              isDark ? 'text-stone-100' : 'text-stone-900'
             }`}
           >
             {courseCode}
@@ -574,13 +577,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         {/* BOTTOM ROW: Room and Faculty initials together (e.g. "MSE 312 · SA") */}
         <div
           className={`text-[11px] font-sans tabular-nums shrink-0 min-w-0 flex items-center gap-1 leading-none overflow-hidden ${
-            isExam
-              ? isDark
-                ? 'text-stone-600'
-                : 'text-stone-300'
-              : isDark
-              ? 'text-stone-400'
-              : 'text-stone-500'
+            isDark ? 'text-stone-400' : 'text-stone-500'
           }`}
         >
           <span className="font-medium shrink-0 whitespace-nowrap">{event.room || 'TBA'}</span>
@@ -588,13 +585,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             <>
               <span
                 className={`shrink-0 ${
-                  isExam
-                    ? isDark
-                      ? 'text-stone-400'
-                      : 'text-stone-500'
-                    : isDark
-                    ? 'text-stone-600'
-                    : 'text-stone-400'
+                  isDark ? 'text-stone-600' : 'text-stone-400'
                 }`}
               >
                 ·

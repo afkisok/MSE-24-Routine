@@ -489,15 +489,15 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                 className="w-[96px] h-full"
               >
                 <div className="day-pill-tactile group relative w-full h-full">
-                  {/* Static rounded outer mask (moves with rail); inner surface counter-translates in exact lockstep */}
-                  <div className="day-pill-mask relative w-full h-full rounded-xl">
+                  {/* Overshoot-safe rounded outer mask (6px left bleed lets expand spring breathe past 96px without clipping left edge) */}
+                  <div className="day-pill-mask absolute inset-y-0 left-[-6px] w-[102px] rounded-xl">
                     <span
                       aria-hidden="true"
-                      className={`day-pill-surface pointer-events-none absolute inset-0 w-full h-full rounded-xl ${surfaceBgClass}`}
+                      className={`day-pill-surface pointer-events-none absolute inset-y-0 left-[6px] w-[102px] rounded-xl ${surfaceBgClass}`}
                     />
 
                     <div
-                      className={`day-pill-content pointer-events-none relative z-10 w-full h-full flex flex-col items-center justify-center text-center ${textColorClass}`}
+                      className={`day-pill-content pointer-events-none absolute inset-y-0 left-[6px] w-[96px] z-10 flex flex-col items-center justify-center text-center ${textColorClass}`}
                     >
                       <div className="relative z-10 flex items-center justify-center leading-none">
                         <span className="day-pill-title inline-block font-bold text-base tracking-tight whitespace-nowrap">
@@ -514,7 +514,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                       </div>
                     </div>
 
-                    {/* Interactive hitbox strictly matching the visible 36px collapsed pill [60px..96px] */}
+                    {/* Interactive hitbox strictly matching the visible 36px collapsed pill */}
                     {isScrolled && (
                       <button
                         type="button"

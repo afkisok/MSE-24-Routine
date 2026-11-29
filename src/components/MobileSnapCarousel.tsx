@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { RoutineEvent, AssignmentItem } from '../types/routine';
 import { formatTimeTo12Hour } from '../utils/timeCalculations';
+import { formatFacultyInitials } from '../utils/facultyUtils';
 
 interface MobileSnapCarouselProps {
   days: Array<'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday'>;
@@ -206,7 +207,7 @@ export const MobileSnapCarousel: React.FC<MobileSnapCarouselProps> = ({
                         >
                           <span className="truncate">{evt.room || 'TBA'}</span>
                           <span className="font-bold shrink-0 ml-2">
-                            {evt.teacher.split('(')[0].trim()}
+                            {formatFacultyInitials(evt.teacher)}
                           </span>
                         </div>
 

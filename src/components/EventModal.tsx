@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
 import { formatTo12Hour } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
+import { joinFacultyLabels, parseFacultyList } from '../utils/facultyUtils';
 import { BottomSheetModal } from './BottomSheetModal';
 import { VIEW_TRANSITION } from '../utils/springs';
 
@@ -22,6 +23,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
   const isExam = alternating.category === 'EXAM' || isTermFinal;
   const isLab = alternating.category === 'LAB';
   const isCancelled = event.status === 'Cancelled';
+  const facultyMembers = parseFacultyList(event.teacher);
 
   // Raw syllabus string retained across all event types
   const rawSyllabus = (event.syllabus || '').trim();
@@ -183,7 +185,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
         </motion.div>
 
         {/* FACULTY (omitted on Term Finals when not provided) */}
-        {(!isTermFinal || Boolean((event.teacher || '').trim())) && (
+        {(!isTermFinal || facultyMembers.length > 0) && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -195,11 +197,27 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
-              Faculty
+              {facultyMembers.length > 1 ? 'Attending Faculty' : 'Faculty'}
             </div>
-            <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
-              {event.teacher || 'Not designated'}
-            </div>
+            {facultyMembers.length === 0 ? (
+              <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+                Not designated
+              </div>
+            ) : facultyMembers.length === 1 ? (
+              <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+                {facultyMembers[0].display}
+              </div>
+            ) : facultyMembers.every((m) => !m.fullName) ? (
+              <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+                {joinFacultyLabels(facultyMembers.map((m) => m.display))}
+              </div>
+            ) : (
+              <div className={`text-sm font-semibold mt-1 space-y-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+                {facultyMembers.map((member, idx) => (
+                  <p key={`${member.initials}-${idx}`}>{member.display}</p>
+                ))}
+              </div>
+            )}
           </motion.div>
         )}
       </div>

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { RoutineAssignment } from '../types/routine';
 import { BottomSheetModal } from './BottomSheetModal';
 import { VIEW_TRANSITION } from '../utils/springs';
+import { formatFacultyInline } from '../utils/facultyUtils';
 
 interface AssignmentsModalProps {
   assignments: RoutineAssignment[];
@@ -81,7 +82,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
                 .map((s) => s.replace(/^[•\-\*▸]\s*/, '').trim())
                 .filter((s) => s.length > 0);
 
-              const teacher = cleanValue(item.teacher);
+              const teacher = formatFacultyInline(item.teacher);
               const dueParts = Array.from(
                 new Set([cleanValue(item.room), cleanValue(item.endTime)].filter(Boolean))
               );

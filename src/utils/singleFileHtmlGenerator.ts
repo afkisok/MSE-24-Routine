@@ -876,6 +876,54 @@ export function generateSingleFileHtml(): string {
       return m > 0 ? h + 'H ' + m + 'M' : h + 'H';
     }
 
+    function splitFacultyTopLevel(input) {
+      const parts = [];
+      let current = '';
+      let depth = 0;
+      for (let i = 0; i < input.length; i++) {
+        const ch = input[i];
+        if (ch === '(') { depth++; current += ch; }
+        else if (ch === ')') { depth = Math.max(0, depth - 1); current += ch; }
+        else if (depth === 0 && (ch === '/' || ch === '&')) {
+          if (current.trim()) parts.push(current.trim());
+          current = '';
+        } else { current += ch; }
+      }
+      if (current.trim()) parts.push(current.trim());
+      return parts;
+    }
+
+    function joinFacultyWithAmp(items) {
+      if (items.length === 0) return '';
+      if (items.length === 1) return items[0];
+      if (items.length === 2) return items[0] + ' & ' + items[1];
+      return items.slice(0, -1).join(', ') + ' & ' + items[items.length - 1];
+    }
+
+    function formatExportFaculty(raw, initialsOnly) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      const firstOpen = trimmed.indexOf('(');
+      const lastClose = trimmed.lastIndexOf(')');
+      if (firstOpen > 0 && lastClose === trimmed.length - 1 && trimmed.indexOf('(', firstOpen + 1) === -1) {
+        const prefixParts = splitFacultyTopLevel(trimmed.slice(0, firstOpen).trim());
+        const innerParts = splitFacultyTopLevel(trimmed.slice(firstOpen + 1, lastClose).trim());
+        if (prefixParts.length > 0 && prefixParts.length === innerParts.length) {
+          return joinFacultyWithAmp(prefixParts.map((p, idx) => initialsOnly ? p : p + ' (' + innerParts[idx] + ')'));
+        }
+      }
+      const chunks = splitFacultyTopLevel(trimmed);
+      const formatted = chunks.map(c => {
+        if (!initialsOnly) return c;
+        const pIdx = c.indexOf('(');
+        if (pIdx > 0) return c.slice(0, pIdx).trim();
+        const dIdx = c.indexOf(' - ');
+        if (dIdx > 0) return c.slice(0, dIdx).trim();
+        return c;
+      });
+      return joinFacultyWithAmp(formatted);
+    }
+
     // 4. RENDER 'DEPARTURES & UP NEXT' QUEUE
     function renderAtAGlance() {
       const listEl = document.getElementById('at-a-glance-list');
@@ -963,7 +1011,7 @@ export function generateSingleFileHtml(): string {
               '<div class="text-[11px] font-mono flex items-center gap-2 mt-0.5 flex-wrap ' + (isDark ? 'text-slate-400' : 'text-slate-500') + '">' +
                 '<span class="font-medium ' + (isDark ? 'text-slate-200' : 'text-slate-700') + '">Room ' + (evt.room || 'TBA') + '</span>' +
                 '<span class="' + (isDark ? 'text-slate-600' : 'text-slate-300') + '">/</span>' +
-                '<span class="truncate ' + (isDark ? 'text-slate-300' : 'text-slate-600') + '">' + evt.teacher.split('(')[0].trim() + '</span>' +
+                '<span class="truncate ' + (isDark ? 'text-slate-300' : 'text-slate-600') + '">' + formatExportFaculty(evt.teacher, true) + '</span>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -1172,7 +1220,7 @@ export function generateSingleFileHtml(): string {
               (isExam ? (isDark ? 'text-amber-200/80' : 'text-amber-900/80') : (isDark ? 'text-slate-300' : 'text-slate-600')) + ' ' + (isCancelled ? 'line-through opacity-70' : '') + '">';
             html += '<span class="truncate font-medium ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-200' : 'text-slate-700')) + '">Room ' + (evt.room || 'TBA') + '</span>';
             html += '<span class="' + (isExam ? 'text-amber-500/50' : (isDark ? 'text-slate-600' : 'text-slate-300')) + '">/</span>';
-            html += '<span class="truncate ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-300' : 'text-slate-700')) + '">' + evt.teacher.split('(')[0].trim() + '</span>';
+            html += '<span class="truncate ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-300' : 'text-slate-700')) + '">' + formatExportFaculty(evt.teacher, true) + '</span>';
             html += '</div>';
           }
           html += '</div>';
@@ -1350,7 +1398,7 @@ export function generateSingleFileHtml(): string {
 
       timeWindow.textContent = evt.startTime + ' – ' + evt.endTime;
       roomNumber.textContent = evt.room || 'GATE TBA';
-      teacherName.textContent = evt.teacher || 'Not designated';
+      teacherName.textContent = formatExportFaculty(evt.teacher, false) || 'Not designated';
 
       // Prominent Lab Group Designation Card
       const groupBox = document.getElementById('modal-group-box');
