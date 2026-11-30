@@ -6,6 +6,7 @@ import {
   CARD_INTERACTION_SPRING,
   startupPopTransition,
   startupTextTransition,
+  startupTileTransition,
 } from '../utils/springs';
 import {
   isTermFinalPast,
@@ -75,7 +76,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
 
   return (
     <motion.div
-      initial={useStartupTiming ? { opacity: 0, y: 10, scale: 0.99 } : false}
+      initial={useStartupTiming ? { opacity: 0, y: 16, scale: 0.975 } : false}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={startupTextTransition(baseDelay)}
       className={`rounded-[20px] p-2 border select-none transition-colors ${
@@ -91,7 +92,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
             (exam) => exam.status !== 'Cancelled' && isTermFinalPast(exam, nowMs)
           );
           const isRowHovered = hoveredDateISO === group.dateISO;
-          const rowDelay = baseDelay + 0.02 + Math.min(groupIdx * 0.035, 0.18);
+          const rowDelay = baseDelay + 0.03 + Math.min(groupIdx * 0.042, 0.22);
 
           return (
             <div
@@ -100,7 +101,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
             >
               {/* Left Date Badge Tile (Fixed compact w-20, centered vertically) */}
               <motion.div
-                initial={{ opacity: 0, x: -6, scale: 0.95 }}
+                initial={{ opacity: 0, x: -12, scale: 0.86 }}
                 animate={{
                   opacity: isEntireDatePast ? (isRowHovered ? 0.8 : 0.45) : 1,
                   x: 0,
@@ -141,12 +142,12 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                   const timeWindow = `${formatTo12Hour(exam.startTime)} – ${formatTo12Hour(exam.endTime)}`;
                   const tileTransition = hasEntered
                     ? CARD_INTERACTION_SPRING
-                    : startupTextTransition(rowDelay + 0.025 + examIdx * 0.025);
+                    : startupTileTransition(rowDelay + 0.03 + examIdx * 0.03);
 
                   return (
                     <motion.div
                       key={exam.id}
-                      initial={{ opacity: 0, y: 7, scale: 0.985 }}
+                      initial={{ opacity: 0, y: 13, scale: 0.94 }}
                       animate={{ opacity: isPast ? 0.45 : 1, y: 0, scale: 1 }}
                       whileHover={
                         isCancelled

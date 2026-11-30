@@ -1899,9 +1899,9 @@ export default function App() {
         <div>
           <div className="flex flex-col mb-3 px-1">
             <motion.div
-              initial={{ opacity: 0, y: 7 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={startupTextTransition(0.25)}
+              transition={startupTextTransition(0.26)}
               className="flex items-center justify-between sm:justify-start w-full mb-0"
             >
               {hasUpcomingFinals ? (
@@ -1975,9 +1975,9 @@ export default function App() {
                   <div className="pb-0.5">
                 {/* Plain borderless muted-gray status line with optically balanced spacing above and below */}
                 <motion.div
-                  initial={isColdScheduleStartup ? { opacity: 0, y: 5 } : false}
+                  initial={isColdScheduleStartup ? { opacity: 0, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={startupTextTransition(0.28)}
+                  transition={startupTextTransition(0.3)}
                   className="mt-1.5 mb-3 flex flex-col gap-0.5 min-w-0"
                 >
                   {!outOfOrdinaryNotice ? (
@@ -2011,9 +2011,9 @@ export default function App() {
                 <div className="flex items-center gap-2 flex-nowrap self-start">
                 {/* One UI-style segmented pill selector with spring-animated sliding indicator (h-9) */}
                 <motion.div
-                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.95, y: 5 } : false}
+                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.88, y: 9 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={startupPopTransition(0.3)}
+                  transition={startupPopTransition(0.32)}
                   className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden border border-transparent transition-colors box-border shrink-0 ${
                     isDark
                       ? 'bg-[#100F0E] shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
@@ -2084,9 +2084,9 @@ export default function App() {
                           }`}
                         >
                           <motion.span
-                            initial={isColdScheduleStartup ? { opacity: 0, y: 3 } : false}
+                            initial={isColdScheduleStartup ? { opacity: 0, y: 5 } : false}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={startupTextTransition(0.32 + groupIdx * 0.02, 0.28)}
+                            transition={startupTextTransition(0.34 + groupIdx * 0.028, 0.24)}
                             className="inline-block"
                           >
                             {groupOption}
@@ -2099,9 +2099,9 @@ export default function App() {
 
                 {/* Compact Tactile Micro-Pill "Now" / "Next" Jump Button (Harmonized h-9) */}
                 <motion.div
-                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.92, y: 5 } : false}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={startupPopTransition(0.34)}
+                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.82, y: 9, rotate: -2 } : false}
+                  animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+                  transition={startupPopTransition(0.36)}
                   className="shrink-0"
                 >
                 <motion.button

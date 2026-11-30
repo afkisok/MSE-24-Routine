@@ -10,7 +10,9 @@ import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
 import { formatFacultyInitials } from '../utils/facultyUtils';
 import {
   CARD_INTERACTION_SPRING,
-  startupPopTransition,
+  EASE_OUT_EXPO,
+  STARTUP_BADGE_SPRING,
+  startupTileTransition,
   VIEW_TRANSITION,
 } from '../utils/springs';
 
@@ -264,13 +266,18 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     if (hasEntered) return;
     const timer = window.setTimeout(() => {
       setHasEntered(true);
-    }, Math.round(startupDelay * 1000) + 580);
+    }, Math.round(startupDelay * 1000) + 640);
     return () => window.clearTimeout(timer);
   }, [hasEntered, startupDelay]);
 
   const entryTransition = hasEntered
     ? CARD_INTERACTION_SPRING
-    : startupPopTransition(startupDelay, 0.28);
+    : startupTileTransition(startupDelay, 0.22);
+
+  const examBadgeTransition = {
+    opacity: { duration: 0.18, delay: startupDelay + 0.14, ease: EASE_OUT_EXPO },
+    default: { ...STARTUP_BADGE_SPRING, delay: startupDelay + 0.14 },
+  };
 
   const courseCode = extractCourseCode(event.subject);
   const stackedCourseCode = splitCourseCodeLines(courseCode);
@@ -299,7 +306,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   if (isCancelled) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 7, scale: 0.955 }}
+        initial={{ opacity: 0, y: 12, scale: 0.9 }}
         animate={{ opacity: isDimmed ? 0.25 : 1, y: 0, scale: 1 }}
         whileHover={{ scale: 1.014, opacity: isDimmed ? 0.8 : 1 }}
         whileTap={{ scale: 0.97 }}
@@ -367,7 +374,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   if (isNarrowExam) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 7, scale: 0.945 }}
+        initial={{ opacity: 0, y: 13, scale: 0.87 }}
         animate={{ opacity: isDimmed ? 0.25 : 1, y: 0, scale: 1 }}
         whileHover={{ scale: 1.022, opacity: isDimmed ? 0.8 : 1 }}
         whileTap={{ scale: 0.962 }}
@@ -418,10 +425,19 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
             />
           )}
-          <GeometricExamExclamationMark
-            outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
-            className="pointer-events-none absolute -top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px] z-20 shrink-0"
-          />
+          <motion.span
+            aria-hidden="true"
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.35, y: 6, rotate: -18 }}
+            animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+            transition={examBadgeTransition}
+            style={{ transformOrigin: '45% 85%' }}
+            className="pointer-events-none absolute -top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px] z-20 shrink-0 block"
+          >
+            <GeometricExamExclamationMark
+              outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+              className="w-full h-full block"
+            />
+          </motion.span>
           <div
             className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
               isDark ? 'text-stone-400' : 'text-stone-500'
@@ -468,7 +484,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   // 2. STANDARD & WIDE EXAM SLOT CARD (THREE-TIER VERTICAL STACK)
   return (
     <motion.div
-      initial={{ opacity: 0, y: 7, scale: 0.955 }}
+      initial={{ opacity: 0, y: 13, scale: 0.88 }}
       animate={{ opacity: isDimmed ? 0.25 : 1, y: 0, scale: 1 }}
       whileHover={{ scale: 1.016, opacity: isDimmed ? 0.8 : 1 }}
       whileTap={{ scale: 0.968 }}
@@ -520,10 +536,19 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           />
         )}
         {isExam && (
-          <GeometricExamExclamationMark
-            outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
-            className="pointer-events-none absolute -top-[8px] -right-[2px] w-[17px] h-[29px] z-20 shrink-0"
-          />
+          <motion.span
+            aria-hidden="true"
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.35, y: 7, rotate: -18 }}
+            animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+            transition={examBadgeTransition}
+            style={{ transformOrigin: '45% 85%' }}
+            className="pointer-events-none absolute -top-[8px] -right-[2px] w-[17px] h-[29px] z-20 shrink-0 block"
+          >
+            <GeometricExamExclamationMark
+              outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+              className="w-full h-full block"
+            />
+          </motion.span>
         )}
         {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}
         <div

@@ -84,13 +84,13 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           : 'bg-white border-stone-200 text-stone-900'
       }`}
     >
-      <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
+      <div className="w-full p-4 sm:p-6 flex flex-col max-h-[90vh]">
         <div
-          className={`flex items-center justify-between pb-3 mb-3.5 border-b transition-colors ${
+          className={`flex items-center justify-between pb-4 mb-4 border-b transition-colors ${
             isDark ? 'border-stone-800' : 'border-stone-200'
           }`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center font-mono transition-colors ${
                 isDark ? 'bg-stone-100 text-stone-900' : 'bg-stone-900 text-stone-50'
@@ -114,16 +114,16 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           </div>
         </div>
 
-        <p className={`text-xs mb-3.5 leading-relaxed ${isDark ? 'text-stone-300' : 'text-stone-600'}`}>
+        <p className={`text-xs mb-4 leading-relaxed ${isDark ? 'text-stone-300' : 'text-stone-600'}`}>
           Contains the complete Aviation Flight Schedule Dashboard utility runtime: dynamic 08:00–17:00 timeline scaling, 1px hairlines matrix, live CSV spreadsheet sync engine, exam alert blocks, and modal manifests in a single runnable HTML file.
         </p>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2 mb-3.5">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
           <button
             type="button"
             onClick={handleCopy}
-            className={`h-9 px-3.5 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-1.5 transition-colors border ${
+            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-2 transition-colors border ${
               isDark
                 ? 'bg-stone-100 hover:bg-stone-200 text-stone-900 border-stone-100'
                 : 'bg-stone-900 hover:bg-stone-800 text-stone-50 border-stone-900'
@@ -145,7 +145,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className={`h-9 px-3.5 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-1.5 transition-colors border ${
+            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-2 transition-colors border ${
               isDark
                 ? 'bg-[#262523] hover:bg-[#2F2E2B] text-stone-100 border-transparent'
                 : 'bg-white hover:bg-stone-50 text-stone-700 border-stone-300'
@@ -158,7 +158,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
 
         {/* Code Preview */}
         <div
-          className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-3.5 font-mono text-[11px] border transition-colors ${
+          className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-4 font-mono text-[11px] border transition-colors ${
             isDark
               ? 'border-transparent bg-[#262523] text-stone-300'
               : 'border-stone-200 bg-stone-50 text-stone-700'
@@ -174,7 +174,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         </div>
 
         <div
-          className={`mt-3.5 pt-3 flex items-center justify-between text-[11px] font-mono border-t transition-colors ${
+          className={`mt-4 pt-4 flex items-center justify-between text-[11px] font-mono border-t transition-colors ${
             isDark ? 'border-stone-800 text-stone-400' : 'border-stone-200 text-stone-500'
           }`}
         >

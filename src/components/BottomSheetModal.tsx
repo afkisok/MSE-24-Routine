@@ -90,13 +90,13 @@ const GrabHandle: React.FC<GrabHandleProps> = ({ isDark, setterRef, onGrabPointe
   }, [isGrabbed]);
 
   return (
-    <div className="flex justify-center -mt-2.5 mb-0.5">
+    <div className="flex justify-center -mt-2 mb-0">
       <div
         onPointerDown={(e) => {
           setIsGrabbed(true);
           onGrabPointerDown(e);
         }}
-        className="inline-flex items-center justify-center px-2 py-2.5 rounded-full cursor-grab active:cursor-grabbing touch-none select-none"
+        className="inline-flex items-center justify-center p-2 rounded-full cursor-grab active:cursor-grabbing touch-none select-none"
       >
         <motion.div
           animate={{

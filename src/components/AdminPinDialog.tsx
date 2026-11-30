@@ -121,10 +121,10 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
           : 'bg-white border-stone-200 text-stone-900 shadow-stone-300/50'
       }`}
     >
-      <div className="w-full p-5 sm:p-6 flex flex-col">
+      <div className="w-full p-4 sm:p-6 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <motion.div
               key={isOpen ? 'pin-icon-open' : 'pin-icon-closed'}
               initial={{ rotate: -22, scale: 0.8 }}
@@ -153,11 +153,11 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         </div>
 
         {/* PIN Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col items-center gap-3 mt-1">
+        <form onSubmit={handleSubmit} className="flex flex-col items-center gap-4 mt-2">
           {/* Visual 4-Digit Display (auto-verifies on 4th digit) */}
           <div
             onClick={() => inputRef.current?.focus({ preventScroll: true })}
-            className="flex items-center justify-center gap-3 py-2 cursor-text"
+            className="flex items-center justify-center gap-4 py-2 cursor-text"
           >
             {[0, 1, 2, 3].map((idx) => {
               const char = pin[idx];
@@ -174,7 +174,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                       ? { duration: 0.28, ease: EASE_OUT_EXPO }
                       : TACTILE_SPRING
                   }
-                  className={`w-11 h-12 rounded-xl flex items-center justify-center text-lg font-semibold tabular-nums border transition-colors ${
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center text-lg font-semibold tabular-nums border transition-colors ${
                     isFilled
                       ? isDark
                         ? 'border-stone-400 bg-[#262523] text-stone-100'
@@ -228,7 +228,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
 
           {error && (
             <div
-              className={`flex items-center gap-1.5 text-xs font-medium animate-fadeIn ${
+              className={`flex items-center gap-2 text-xs font-medium animate-fadeIn ${
                 isDark ? 'text-stone-300' : 'text-stone-700'
               }`}
             >

@@ -80,10 +80,10 @@ body::-webkit-scrollbar,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   background-color: #1C1917;
   color: #FAFAF9;
-  padding: 6px 14px;
+  padding: 8px 16px;
   border-radius: 12px;
   font-size: 12px;
   font-weight: 600;
@@ -112,10 +112,10 @@ html.dark .aviation-btn-primary:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   background-color: #FFFFFF;
   color: #1C1917;
-  padding: 6px 12px;
+  padding: 8px 16px;
   border-radius: 12px;
   font-size: 12px;
   font-weight: 500;
@@ -499,7 +499,7 @@ html.dark .badge-group {
 
 /* Scroll-linked top edge theme-colored gradient scrim (strictly beneath z-40 modal backdrop) */
 .top-edge-scrim {
-  height: calc(env(safe-area-inset-top, 0px) + 26px);
+  height: calc(env(safe-area-inset-top, 0px) + 24px);
 }
 
 @keyframes top-edge-scrim-reveal {

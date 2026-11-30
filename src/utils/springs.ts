@@ -72,29 +72,49 @@ export const UNIFIED_BACKDROP_TRANSITION: Transition = {
 };
 
 /**
- * Editorial lift spring (ζ ≈ 0.90) for masthead lines, headings, and card copy on startup.
+ * Playful editorial lift spring (ζ ≈ 0.68) for masthead lines, headings, and card copy on startup.
  */
 export const STARTUP_TEXT_SPRING = {
   type: 'spring',
-  stiffness: 220,
-  damping: 26,
-  mass: 0.95,
-} as const;
-
-/**
- * Tactile spring pop (ζ ≈ 0.81) for circular actions, pills, day badges, and class tiles on startup.
- */
-export const STARTUP_POP_SPRING = {
-  type: 'spring',
-  stiffness: 250,
-  damping: 24,
+  stiffness: 270,
+  damping: 21,
   mass: 0.88,
 } as const;
 
 /**
- * Decouples crisp opacity easing from smooth transform spring physics for editorial text/container entrances.
+ * Bouncy tactile spring pop (ζ ≈ 0.57) for circular actions, pills, hero card, and day badges on startup.
  */
-export function startupTextTransition(delay = 0, opacityDuration = 0.32): Transition {
+export const STARTUP_POP_SPRING = {
+  type: 'spring',
+  stiffness: 340,
+  damping: 19,
+  mass: 0.82,
+} as const;
+
+/**
+ * Crisp domino-pop spring (ζ ≈ 0.59) for schedule tiles cascading into the timeline grid on startup.
+ */
+export const STARTUP_TILE_SPRING = {
+  type: 'spring',
+  stiffness: 360,
+  damping: 20,
+  mass: 0.78,
+} as const;
+
+/**
+ * Cheeky secondary pop spring (ζ ≈ 0.46) for tiny accent details like exam corner badges on startup.
+ */
+export const STARTUP_BADGE_SPRING = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 16,
+  mass: 0.72,
+} as const;
+
+/**
+ * Decouples crisp opacity easing from smooth spring lift physics for editorial text/container entrances.
+ */
+export function startupTextTransition(delay = 0, opacityDuration = 0.28): Transition {
   return {
     opacity: { duration: opacityDuration, delay, ease: EASE_OUT_EXPO },
     default: { ...STARTUP_TEXT_SPRING, delay },
@@ -102,11 +122,21 @@ export function startupTextTransition(delay = 0, opacityDuration = 0.32): Transi
 }
 
 /**
- * Decouples crisp opacity easing from tactile spring pop physics for interactive controls and tiles.
+ * Decouples crisp opacity easing from bouncy spring pop physics for interactive controls and badges.
  */
-export function startupPopTransition(delay = 0, opacityDuration = 0.28): Transition {
+export function startupPopTransition(delay = 0, opacityDuration = 0.24): Transition {
   return {
     opacity: { duration: opacityDuration, delay, ease: EASE_OUT_EXPO },
     default: { ...STARTUP_POP_SPRING, delay },
+  };
+}
+
+/**
+ * Decouples crisp opacity easing from snappy domino-pop spring physics for timeline & exam tiles.
+ */
+export function startupTileTransition(delay = 0, opacityDuration = 0.22): Transition {
+  return {
+    opacity: { duration: opacityDuration, delay, ease: EASE_OUT_EXPO },
+    default: { ...STARTUP_TILE_SPRING, delay },
   };
 }

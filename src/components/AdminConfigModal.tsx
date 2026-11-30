@@ -74,7 +74,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       })
     : null;
 
-  const secondaryBtnClass = `h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
+  const secondaryBtnClass = `h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
     isDark
       ? 'bg-[#262523] text-stone-200 hover:bg-[#2F2D2A] hover:text-stone-100'
       : 'bg-[#F4F3EF] text-stone-700 hover:bg-[#EAE8E2] hover:text-stone-900'
@@ -85,14 +85,14 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       onClose={onClose}
       theme={theme}
       ariaLabelledBy="admin-modal-title"
-      sheetClassName="p-5 sm:p-6 overflow-hidden"
+      sheetClassName="p-4 sm:p-6 overflow-hidden"
       renderHeader={(grabHandle) => (
         <>
           {grabHandle}
 
           {/* Flat Uppercase Eyebrow Strip with Tabular Sync Summary */}
           <div
-            className={`pb-3 mb-3.5 border-b flex items-center justify-between gap-3 transition-colors ${
+            className={`pb-4 mb-4 border-b flex items-center justify-between gap-4 transition-colors ${
               isDark ? 'border-stone-800' : 'border-stone-200'
             }`}
           >
@@ -105,7 +105,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             </span>
 
             <div
-              className={`text-[11px] font-medium font-sans tabular-nums flex items-center gap-1.5 truncate ${
+              className={`text-[11px] font-medium font-sans tabular-nums flex items-center gap-2 truncate ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -147,7 +147,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
-        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-3 ${
+        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
           isDark ? 'text-stone-100' : 'text-stone-900'
         }`}
       >
@@ -172,7 +172,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...VIEW_TRANSITION, delay: 0.08 }}
-          className="py-3.5 first:pt-1"
+          className="py-4 first:pt-0"
         >
           <label
             htmlFor="admin-csv-url-input"
@@ -190,21 +190,21 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             onChange={(e) => setUrlInput(e.target.value)}
             onPointerDown={(e) => e.stopPropagation()}
             placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
-            className={`mt-2 w-full h-10 px-3.5 text-xs font-sans rounded-xl border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none ${
+            className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none ${
               isDark
                 ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
                 : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
             }`}
           />
 
-          <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <motion.button
               type="submit"
               disabled={syncStatus.status === 'syncing'}
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={`h-9 px-3.5 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
+              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 hover:bg-stone-200'
                   : 'bg-stone-900 text-stone-50 hover:bg-stone-800'
@@ -264,7 +264,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...VIEW_TRANSITION, delay: 0.12 }}
-          className="py-3.5 last:pb-1"
+          className="py-4 last:pb-0"
         >
           <span
             className={`block text-[11px] font-semibold uppercase tracking-wider ${
@@ -310,7 +310,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           </div>
 
           <p
-            className={`mt-3 text-[11px] leading-snug ${
+            className={`mt-4 text-[11px] leading-snug ${
               isDark ? 'text-stone-500' : 'text-stone-400'
             }`}
           >

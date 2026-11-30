@@ -83,14 +83,14 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   }, [isTermFinalMode]);
 
   const heroEntryTransition =
-    hasHeroEntered || !isColdStartup ? CARD_INTERACTION_SPRING : startupPopTransition(0.18, 0.28);
+    hasHeroEntered || !isColdStartup ? CARD_INTERACTION_SPRING : startupPopTransition(0.19, 0.24);
 
   const renderHeader = (title: string) => (
     <div className="flex items-end justify-between gap-2 mb-3 px-1">
       <motion.div
-        initial={{ opacity: 0, y: 7 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={startupTextTransition(0.14)}
+        transition={startupTextTransition(0.15)}
         className="relative pb-0.5 min-w-0"
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -111,9 +111,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
       {onOpenAssignments && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 5 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={startupPopTransition(0.17)}
+          initial={{ opacity: 0, scale: 0.8, y: 7, rotate: 2 }}
+          animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+          transition={startupPopTransition(0.19)}
         >
           <motion.button
             type="button"
@@ -174,9 +174,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
     return (
       <motion.div
-        initial={isColdStartup ? { opacity: 0, scale: 0.95, y: 5 } : false}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={startupPopTransition(0.24)}
+        initial={isColdStartup ? { opacity: 0, scale: 0.84, y: 8, rotate: 2 } : false}
+        animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+        transition={startupPopTransition(0.27)}
         className="shrink-0 text-right mt-0.5"
       >
         <div className="text-[10px] font-medium uppercase tracking-wider leading-none text-neutral-400">
@@ -236,7 +236,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
               return (
                 <motion.div
-                  initial={isColdStartup ? { opacity: 0, y: 10, scale: 0.982 } : false}
+                  initial={isColdStartup ? { opacity: 0, y: 18, scale: 0.945 } : false}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   whileHover={{ y: -2, scale: 1.008 }}
                   whileTap={{ scale: 0.985 }}
@@ -269,9 +269,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   {/* Top Row: Course Code + Title (left) & Co-Star ROOM Readout (right) */}
                   <div className="flex justify-between items-start gap-4">
                     <motion.div
-                      initial={isColdStartup ? { opacity: 0, y: 5 } : false}
+                      initial={isColdStartup ? { opacity: 0, y: 9 } : false}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={startupTextTransition(0.22)}
+                      transition={startupTextTransition(0.24)}
                       className="min-w-0"
                     >
                       <div
@@ -317,9 +317,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
                   {/* Bottom Row: High-Contrast Day & Time Range */}
                   <motion.div
-                    initial={isColdStartup ? { opacity: 0, y: 4 } : false}
+                    initial={isColdStartup ? { opacity: 0, y: 7 } : false}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={startupTextTransition(0.26)}
+                    transition={startupTextTransition(0.28)}
                     className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
                       isDark ? 'border-white/[0.06]' : 'border-black/5'
                     }`}
@@ -351,9 +351,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   return (
                     <motion.div
                       key={exam.id}
-                      initial={isColdStartup ? { opacity: 0, y: 6 } : false}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={startupTextTransition(0.27 + idx * 0.035)}
+                      initial={isColdStartup ? { opacity: 0, y: 10, x: -6 } : false}
+                      animate={{ opacity: 1, y: 0, x: 0 }}
+                      transition={startupTextTransition(0.29 + idx * 0.045)}
                     >
                       <motion.div
                         whileHover={{ x: 3 }}
@@ -542,7 +542,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
             return (
               <motion.div
-                initial={isColdStartup ? { opacity: 0, y: 10, scale: 0.982 } : false}
+                initial={isColdStartup ? { opacity: 0, y: 18, scale: 0.945 } : false}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 whileHover={{ y: -2, scale: 1.008 }}
                 whileTap={{ scale: 0.985 }}
@@ -575,9 +575,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 {/* Top Row: Course Code + Name (left) & Co-Star ROOM Readout (right) */}
                 <div className="flex justify-between items-start gap-4">
                   <motion.div
-                    initial={isColdStartup ? { opacity: 0, y: 5 } : false}
+                    initial={isColdStartup ? { opacity: 0, y: 9 } : false}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={startupTextTransition(0.22)}
+                    transition={startupTextTransition(0.24)}
                     className="min-w-0"
                   >
                     <div
@@ -625,9 +625,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
                 {/* Bottom Row: High-Contrast Day & Time Range */}
                 <motion.div
-                  initial={isColdStartup ? { opacity: 0, y: 4 } : false}
+                  initial={isColdStartup ? { opacity: 0, y: 7 } : false}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={startupTextTransition(0.26)}
+                  transition={startupTextTransition(0.28)}
                   className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
                     isDark ? 'border-white/[0.06]' : 'border-black/5'
                   }`}
@@ -680,9 +680,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 return (
                   <motion.div
                     key={event.id || `${event.day}-${event.startTime}-${index}`}
-                    initial={isColdStartup ? { opacity: 0, y: 6 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={startupTextTransition(0.27 + index * 0.035)}
+                    initial={isColdStartup ? { opacity: 0, y: 10, x: -6 } : false}
+                    animate={{ opacity: 1, y: 0, x: 0 }}
+                    transition={startupTextTransition(0.29 + index * 0.045)}
                   >
                     <motion.div
                       whileHover={{ x: 3 }}

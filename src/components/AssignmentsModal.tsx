@@ -29,14 +29,14 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
       onClose={onClose}
       theme={theme}
       ariaLabel="Active Assignments"
-      sheetClassName="p-5 sm:p-6 overflow-hidden"
+      sheetClassName="p-4 sm:p-6 overflow-hidden"
       renderHeader={(grabHandle) => (
         <>
           {grabHandle}
 
           {/* Flat Uppercase Eyebrow */}
           <div
-            className={`flex items-center justify-between pb-3 mb-3.5 border-b transition-colors ${
+            className={`flex items-center justify-between pb-4 mb-4 border-b transition-colors ${
               isDark ? 'border-stone-800' : 'border-stone-200'
             }`}
           >
@@ -97,7 +97,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
                     ...VIEW_TRANSITION,
                     delay: Math.min(idx * 0.045, 0.2),
                   }}
-                  className="assignment-row-contain py-3.5 first:pt-1 last:pb-1"
+                  className="assignment-row-contain py-4 first:pt-0 last:pb-0"
                 >
                   <h3
                     className={`text-sm sm:text-base font-bold tracking-tight leading-snug ${
@@ -109,7 +109,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
 
                   {syllabusLines.length > 0 && (
                     <div
-                      className={`mt-1.5 text-sm font-normal leading-relaxed space-y-1 ${
+                      className={`mt-2 text-sm font-normal leading-relaxed space-y-2 ${
                         isDark ? 'text-stone-300' : 'text-stone-700'
                       }`}
                     >
@@ -121,7 +121,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
 
                   {metaParts.length > 0 && (
                     <div
-                      className={`mt-2 text-xs font-sans tabular-nums flex items-center gap-1.5 flex-wrap ${
+                      className={`mt-2 text-xs font-sans tabular-nums flex items-center gap-2 flex-wrap ${
                         isDark ? 'text-stone-400' : 'text-stone-500'
                       }`}
                     >

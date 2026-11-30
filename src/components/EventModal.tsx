@@ -46,14 +46,14 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
     <BottomSheetModal
       onClose={onClose}
       theme={theme}
-      sheetClassName="p-5 sm:p-6 overflow-y-auto no-scrollbar"
+      sheetClassName="p-4 sm:p-6 overflow-y-auto no-scrollbar"
       renderHeader={(grabHandle) => (
         <>
           {grabHandle}
 
           {/* Top Header Strip: Natural Human Phrasing in Uppercase Micro-Tracking */}
           <div
-            className={`pb-3 mb-3.5 border-b transition-colors ${
+            className={`pb-4 mb-4 border-b transition-colors ${
               isDark ? 'border-stone-800' : 'border-stone-200'
             }`}
           >
@@ -98,7 +98,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
-        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-3 ${
+        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
           isCancelled
             ? 'line-through text-stone-500'
             : isDark
@@ -121,7 +121,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...VIEW_TRANSITION, delay: 0.08 }}
-            className="py-3.5 first:pt-1 last:pb-1"
+            className="py-4 first:pt-0 last:pb-0"
           >
             <div
               className={`text-[11px] font-semibold uppercase tracking-wider ${
@@ -131,7 +131,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               {isLab ? 'Report Due' : 'Syllabus'}
             </div>
             <div
-              className={`text-sm font-medium mt-1 leading-relaxed space-y-1 ${
+              className={`text-sm font-medium mt-2 leading-relaxed space-y-2 ${
                 isDark ? 'text-stone-100' : 'text-stone-900'
               }`}
             >
@@ -147,7 +147,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.12 : 0.08 }}
-          className="py-3.5 first:pt-1 last:pb-1 grid grid-cols-2 gap-4"
+          className="py-4 first:pt-0 last:pb-0 grid grid-cols-2 gap-4"
         >
           <div className="min-w-0">
             <div
@@ -158,7 +158,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               Time
             </div>
             <div
-              className={`text-sm font-semibold mt-1 font-sans tabular-nums ${
+              className={`text-sm font-semibold mt-2 font-sans tabular-nums ${
                 isDark ? 'text-stone-100' : 'text-stone-900'
               }`}
             >
@@ -175,7 +175,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               Room
             </div>
             <div
-              className={`text-sm font-semibold mt-1 font-sans ${
+              className={`text-sm font-semibold mt-2 font-sans ${
                 isDark ? 'text-stone-100' : 'text-stone-900'
               }`}
             >
@@ -190,7 +190,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.16 : 0.12 }}
-            className="py-3.5 last:pb-1"
+            className="py-4 last:pb-0"
           >
             <div
               className={`text-[11px] font-semibold uppercase tracking-wider ${
@@ -200,19 +200,19 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               {facultyMembers.length > 1 ? 'Attending Faculty' : 'Faculty'}
             </div>
             {facultyMembers.length === 0 ? (
-              <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+              <div className={`text-sm font-semibold mt-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
                 Not designated
               </div>
             ) : facultyMembers.length === 1 ? (
-              <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+              <div className={`text-sm font-semibold mt-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
                 {facultyMembers[0].display}
               </div>
             ) : facultyMembers.every((m) => !m.fullName) ? (
-              <div className={`text-sm font-semibold mt-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+              <div className={`text-sm font-semibold mt-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
                 {joinFacultyLabels(facultyMembers.map((m) => m.display))}
               </div>
             ) : (
-              <div className={`text-sm font-semibold mt-1 space-y-1 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
+              <div className={`text-sm font-semibold mt-2 space-y-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
                 {facultyMembers.map((member, idx) => (
                   <p key={`${member.initials}-${idx}`}>{member.display}</p>
                 ))}

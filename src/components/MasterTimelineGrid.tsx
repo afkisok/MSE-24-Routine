@@ -373,7 +373,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
   return (
     <div className="flex flex-col">
       <motion.div
-        initial={useStartupTiming ? { opacity: 0, y: 10, scale: 0.99 } : false}
+        initial={useStartupTiming ? { opacity: 0, y: 16, scale: 0.975 } : false}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={startupTextTransition(baseDelay)}
         className={`routine-matrix-shell relative rounded-[20px] overflow-hidden flex items-stretch select-none border transition-colors ${
@@ -483,9 +483,9 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               className="h-24 p-2 flex items-center justify-center bg-transparent"
             >
               <motion.div
-                initial={{ opacity: 0, x: -6, scale: 0.95 }}
+                initial={{ opacity: 0, x: -12, scale: 0.86 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
-                transition={startupPopTransition(baseDelay + 0.02 + dayIdx * 0.035)}
+                transition={startupPopTransition(baseDelay + 0.03 + dayIdx * 0.042)}
                 className="w-[96px] h-full"
               >
                 <div className="day-pill-tactile group relative w-full h-full">
@@ -594,11 +594,11 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
                   >
                     <motion.span
-                      initial={{ opacity: 0, y: -3 }}
+                      initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={startupTextTransition(
-                        baseDelay + Math.min(0.17, 0.02 + markerIdx * 0.018),
-                        0.28
+                        baseDelay + Math.min(0.22, 0.03 + markerIdx * 0.022),
+                        0.24
                       )}
                       className="inline-block"
                     >
@@ -615,9 +615,9 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                   className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none"
                 >
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.82, y: -3 }}
+                    initial={{ opacity: 0, scale: 0.68, y: -8 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={startupPopTransition(baseDelay + 0.11, 0.26)}
+                    transition={startupPopTransition(baseDelay + 0.14, 0.22)}
                     className={`h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap bg-[#9E2C2C] text-white ${
                       isDark
                         ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
@@ -674,9 +674,14 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                         initial={{ scaleY: 0, opacity: 0 }}
                         animate={{ scaleY: 1, opacity: 1 }}
                         transition={{
-                          duration: 0.44,
-                          delay: baseDelay + 0.1,
-                          ease: EASE_OUT_EXPO,
+                          opacity: { duration: 0.24, delay: baseDelay + 0.15, ease: EASE_OUT_EXPO },
+                          scaleY: {
+                            type: 'spring',
+                            stiffness: 300,
+                            damping: 22,
+                            mass: 0.82,
+                            delay: baseDelay + 0.15,
+                          },
                         }}
                         style={{
                           left: `${nowLeftPercent}%`,
@@ -771,7 +776,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                             highlightSeq={highlightSeq}
                             totalDayMinutes={safeTotalMinutes}
                             startupDelay={
-                              baseDelay + Math.min(0.23, 0.04 + dayIdx * 0.035 + idx * 0.024)
+                              baseDelay + Math.min(0.28, 0.05 + dayIdx * 0.042 + idx * 0.028)
                             }
                           />
                         );
