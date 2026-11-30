@@ -1,5 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  type Transition,
+} from 'motion/react';
 import { Sun, Moon } from 'lucide-react';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
 import { MastheadInteractiveDot } from './MastheadInteractiveDot';
@@ -35,8 +41,138 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   mastheadLines,
 }) => {
   const isDark = theme === 'dark';
+  const shouldReduceMotion = useReducedMotion();
   const [refreshPulseId, setRefreshPulseId] = useState(0);
   const [isRefreshHovered, setIsRefreshHovered] = useState(false);
+
+  const mastheadKey = `${mastheadLines[0]}|${mastheadLines[1]}`;
+  const secondLine = mastheadLines[1];
+  const hasPunctuation = secondLine.endsWith('.') || secondLine.endsWith('?');
+  const punctuationVariant: 'period' | 'question' = secondLine.endsWith('?')
+    ? 'question'
+    : 'period';
+  const punctuationChar = punctuationVariant === 'question' ? '?' : '.';
+  const crimsonTextClass = isDark ? 'text-[#E5484D]' : 'text-[#9E2C2C]';
+
+  const prevMastheadKeyRef = useRef(mastheadKey);
+  const hasSwitchedMastheadRef = useRef(false);
+  if (prevMastheadKeyRef.current !== mastheadKey) {
+    hasSwitchedMastheadRef.current = true;
+    prevMastheadKeyRef.current = mastheadKey;
+  }
+  const isMastheadSwitch = hasSwitchedMastheadRef.current;
+
+  // Shared MotionValues for the `?` upper hook so clicking/landing the flying red dot recoils it sympathetically
+  const questionHookY = useMotionValue(0);
+  const questionHookRotate = useMotionValue(0);
+  const questionHookScale = useMotionValue(1);
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const dotAnchorRef = useRef<HTMLSpanElement | null>(null);
+  const [dotAnchor, setDotAnchor] = useState<{
+    x: number;
+    y: number;
+    key: string;
+    variant: 'period' | 'question';
+  } | null>(null);
+
+  const measureDotPosition = useCallback((): { x: number; y: number } | null => {
+    const headingEl = headingRef.current;
+    const anchorEl = dotAnchorRef.current;
+    if (!headingEl || !anchorEl) return null;
+
+    const headingRect = headingEl.getBoundingClientRect();
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const scaleX = headingEl.offsetWidth > 0 ? headingRect.width / headingEl.offsetWidth : 1;
+    const scaleY = headingEl.offsetHeight > 0 ? headingRect.height / headingEl.offsetHeight : 1;
+    const safeScaleX = scaleX > 0.01 ? scaleX : 1;
+    const safeScaleY = scaleY > 0.01 ? scaleY : 1;
+
+    return {
+      x: (anchorRect.left - headingRect.left + anchorRect.width / 2) / safeScaleX,
+      y: (anchorRect.top - headingRect.top) / safeScaleY,
+    };
+  }, []);
+
+  // Synchronously measure target dot position before paint whenever masthead text changes
+  useLayoutEffect(() => {
+    if (!hasPunctuation) {
+      setDotAnchor(null);
+      return;
+    }
+    const measured = measureDotPosition();
+    if (!measured) return;
+    setDotAnchor({
+      x: measured.x,
+      y: measured.y,
+      key: mastheadKey,
+      variant: punctuationVariant,
+    });
+  }, [hasPunctuation, mastheadKey, measureDotPosition, punctuationVariant]);
+
+  // Silently re-measure dot anchor on viewport resize or webfont load (without triggering a switch flight)
+  useEffect(() => {
+    if (!hasPunctuation) return;
+    const syncAnchor = () => {
+      const measured = measureDotPosition();
+      if (!measured) return;
+      setDotAnchor((prev) => {
+        if (!prev) {
+          return {
+            x: measured.x,
+            y: measured.y,
+            key: mastheadKey,
+            variant: punctuationVariant,
+          };
+        }
+        if (Math.abs(prev.x - measured.x) < 0.25 && Math.abs(prev.y - measured.y) < 0.25) {
+          return prev;
+        }
+        return { ...prev, x: measured.x, y: measured.y };
+      });
+    };
+
+    const headingEl = headingRef.current;
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && headingEl) {
+      observer = new ResizeObserver(syncAnchor);
+      observer.observe(headingEl);
+    }
+
+    let cancelled = false;
+    if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) syncAnchor();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+    };
+  }, [hasPunctuation, mastheadKey, measureDotPosition, punctuationVariant]);
+
+  const mastheadLine1Transition: Transition = shouldReduceMotion
+    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    : isMastheadSwitch
+    ? {
+        opacity: { duration: 0.22, delay: 0.085, ease: EASE_OUT_EXPO },
+        y: { type: 'spring', stiffness: 320, damping: 23, mass: 0.78, delay: 0.085 },
+        rotate: { type: 'spring', stiffness: 300, damping: 22, mass: 0.78, delay: 0.085 },
+        scale: { type: 'spring', stiffness: 320, damping: 24, mass: 0.78, delay: 0.085 },
+      }
+    : startupTextTransition(0.06);
+
+  const mastheadLine2Transition: Transition = shouldReduceMotion
+    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    : isMastheadSwitch
+    ? {
+        opacity: { duration: 0.24, delay: 0.13, ease: EASE_OUT_EXPO },
+        y: { type: 'spring', stiffness: 320, damping: 23, mass: 0.78, delay: 0.13 },
+        rotate: { type: 'spring', stiffness: 300, damping: 22, mass: 0.78, delay: 0.13 },
+        scale: { type: 'spring', stiffness: 320, damping: 24, mass: 0.78, delay: 0.13 },
+      }
+    : startupTextTransition(0.12);
 
   // Timing and tap counter state for triple-tap verification (850ms window)
   const tapCountRef = useRef(0);
@@ -264,56 +400,139 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 
         {/* Standalone Editorial Serif Masthead directly below MSE '24 */}
         <h1
-          className={`mt-6 mb-0 font-['Newsreader',Georgia,serif] text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] ${
+          ref={headingRef}
+          className={`relative mt-6 mb-0 font-['Newsreader',Georgia,serif] text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] ${
             isDark ? 'text-stone-100' : 'text-stone-900'
           }`}
         >
-          <motion.span
-            initial={{ opacity: 0, y: 16, rotate: -0.6 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={startupTextTransition(0.06)}
-            className="inline-block origin-bottom-left"
-          >
-            {mastheadLines[0]}
-          </motion.span>
-          <br />
-          {(() => {
-            const secondLine = mastheadLines[1];
-            const crimsonTextClass = isDark ? 'text-[#E5484D]' : 'text-[#9E2C2C]';
-            if (secondLine.endsWith('.') || secondLine.endsWith('?')) {
-              const variant = secondLine.endsWith('?') ? 'question' : 'period';
-              return (
-                <>
-                  <motion.span
-                    initial={{ opacity: 0, y: 18, rotate: 0.5 }}
-                    animate={{ opacity: 1, y: 0, rotate: 0 }}
-                    transition={startupTextTransition(0.12)}
-                    className="inline-block origin-bottom-left"
-                  >
-                    {secondLine.slice(0, -1)}
-                  </motion.span>
-                  <MastheadInteractiveDot
-                    key={variant}
-                    variant={variant}
-                    crimsonTextClass={crimsonTextClass}
-                    isDark={isDark}
-                    startupDelay={0.21}
-                    textTransition={startupTextTransition(0.12)}
-                  />
-                </>
-              );
-            }
-            return (
+          {/* Invisible exact-metric layout sizer & punctuation coordinate anchor */}
+          <span aria-hidden="true" className="block invisible pointer-events-none select-none">
+            <span>{mastheadLines[0]}</span>
+            <br />
+            <span>
+              {hasPunctuation ? secondLine.slice(0, -1) : secondLine}
+              {hasPunctuation && (
+                <span ref={dotAnchorRef} className="inline-block leading-[1.06]">
+                  {punctuationChar}
+                </span>
+              )}
+            </span>
+          </span>
+
+          {/* Overlapping editorial serif lines (zero blank gap between outgoing & incoming copy) */}
+          <span className="absolute inset-0 z-10 block pointer-events-none">
+            <AnimatePresence>
               <motion.span
-                initial={{ opacity: 0, y: 18, rotate: 0.5 }}
-                animate={{ opacity: 1, y: 0, rotate: 0 }}
-                transition={startupTextTransition(0.12)}
-                className="inline-block origin-bottom-left"
+                key={mastheadKey}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="absolute inset-0 block"
               >
-                {secondLine}
+                <motion.span
+                  variants={{
+                    initial: shouldReduceMotion
+                      ? { opacity: 0 }
+                      : {
+                          opacity: 0,
+                          y: isMastheadSwitch ? 13 : 16,
+                          rotate: isMastheadSwitch ? -0.75 : -0.6,
+                          scale: isMastheadSwitch ? 0.985 : 1,
+                        },
+                    animate: {
+                      opacity: 1,
+                      y: 0,
+                      rotate: 0,
+                      scale: 1,
+                      transition: mastheadLine1Transition,
+                    },
+                    exit: shouldReduceMotion
+                      ? { opacity: 0, transition: { duration: 0.12 } }
+                      : {
+                          opacity: 0,
+                          y: -10,
+                          rotate: 0.35,
+                          scale: 0.985,
+                          transition: { duration: 0.165, ease: [0.32, 0, 0.67, 0] },
+                        },
+                  }}
+                  className="inline-block origin-bottom-left"
+                >
+                  {mastheadLines[0]}
+                </motion.span>
+                <br />
+                <motion.span
+                  variants={{
+                    initial: shouldReduceMotion
+                      ? { opacity: 0 }
+                      : {
+                          opacity: 0,
+                          y: isMastheadSwitch ? 15 : 18,
+                          rotate: isMastheadSwitch ? 0.65 : 0.5,
+                          scale: isMastheadSwitch ? 0.985 : 1,
+                        },
+                    animate: {
+                      opacity: 1,
+                      y: 0,
+                      rotate: 0,
+                      scale: 1,
+                      transition: mastheadLine2Transition,
+                    },
+                    exit: shouldReduceMotion
+                      ? { opacity: 0, transition: { duration: 0.12 } }
+                      : {
+                          opacity: 0,
+                          y: -12,
+                          rotate: -0.35,
+                          scale: 0.985,
+                          transition: { duration: 0.165, delay: 0.025, ease: [0.32, 0, 0.67, 0] },
+                        },
+                  }}
+                  className="inline-block origin-bottom-left"
+                >
+                  {hasPunctuation ? (
+                    <>
+                      {secondLine.slice(0, -1)}
+                      {punctuationVariant === 'question' ? (
+                        <motion.span
+                          style={{
+                            y: questionHookY,
+                            rotate: questionHookRotate,
+                            scale: questionHookScale,
+                            clipPath: 'inset(0 0 45% 0)',
+                            transformOrigin: '50% 45%',
+                          }}
+                          className="inline-block leading-[1.06] will-change-transform"
+                        >
+                          ?
+                        </motion.span>
+                      ) : (
+                        <span className="sr-only">.</span>
+                      )}
+                    </>
+                  ) : (
+                    secondLine
+                  )}
+                </motion.span>
               </motion.span>
-            );
-          })()}
+            </AnimatePresence>
+          </span>
+
+          {/* Persistent crimson dot that playfully flies in an arc to its new position on masthead switches */}
+          {hasPunctuation && (
+            <MastheadInteractiveDot
+              variant={dotAnchor?.variant ?? punctuationVariant}
+              crimsonTextClass={crimsonTextClass}
+              isDark={isDark}
+              startupDelay={0.21}
+              anchorX={dotAnchor?.x ?? null}
+              anchorY={dotAnchor?.y ?? null}
+              flightKey={dotAnchor?.key ?? mastheadKey}
+              hookY={questionHookY}
+              hookRotate={questionHookRotate}
+              hookScale={questionHookScale}
+            />
+          )}
         </h1>
       </div>
     </header>

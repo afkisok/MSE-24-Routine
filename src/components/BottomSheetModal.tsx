@@ -18,7 +18,7 @@ import {
   type PanInfo,
   type Transition,
 } from 'motion/react';
-import { EASE_OUT_EXPO, TACTILE_SPRING, UNIFIED_BACKDROP_TRANSITION } from '../utils/springs';
+import { EASE_OUT_EXPO, UNIFIED_BACKDROP_TRANSITION } from '../utils/springs';
 
 /**
  * Shared MotionValue bridge tying the active bottom sheet's live `y` translation
@@ -40,6 +40,35 @@ export const BOTTOM_SHEET_SPRING: Transition = {
   stiffness: 380,
   damping: 28,
   mass: 0.9,
+};
+
+/**
+ * Elastic, tactile spring (ζ ≈ 0.59) for snapping back to the resting detent
+ * when a modal is pulled past its upper limit or released before dismiss.
+ */
+export const BOTTOM_SHEET_RETURN_SPRING: Transition = {
+  type: 'spring',
+  stiffness: 340,
+  damping: 20,
+  mass: 0.85,
+};
+
+/**
+ * Subtle spring physics for the grab handle expanding on grab/hover
+ * and contracting back to rest on release.
+ */
+const GRAB_HANDLE_EXPAND_SPRING: Transition = {
+  type: 'spring',
+  stiffness: 460,
+  damping: 20,
+  mass: 0.65,
+};
+
+const GRAB_HANDLE_CONTRACT_SPRING: Transition = {
+  type: 'spring',
+  stiffness: 360,
+  damping: 18,
+  mass: 0.72,
 };
 
 /**
@@ -70,6 +99,8 @@ interface GrabHandleProps {
  */
 const GrabHandle: React.FC<GrabHandleProps> = ({ isDark, setterRef, onGrabPointerDown }) => {
   const [isGrabbed, setIsGrabbed] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     setterRef.current = setIsGrabbed;
@@ -89,9 +120,20 @@ const GrabHandle: React.FC<GrabHandleProps> = ({ isDark, setterRef, onGrabPointe
     };
   }, [isGrabbed]);
 
+  const isExpanded = isGrabbed || isHovered;
+  const handleTransition: Transition = shouldReduceMotion
+    ? { duration: 0.14, ease: EASE_OUT_EXPO }
+    : isExpanded
+    ? GRAB_HANDLE_EXPAND_SPRING
+    : GRAB_HANDLE_CONTRACT_SPRING;
+
   return (
     <div className="flex justify-center -mt-2 mb-0">
       <div
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch') setIsHovered(true);
+        }}
+        onPointerLeave={() => setIsHovered(false)}
         onPointerDown={(e) => {
           setIsGrabbed(true);
           onGrabPointerDown(e);
@@ -100,15 +142,19 @@ const GrabHandle: React.FC<GrabHandleProps> = ({ isDark, setterRef, onGrabPointe
       >
         <motion.div
           animate={{
-            scaleX: isGrabbed ? 1.24 : 1,
-            scaleY: isGrabbed ? 1.18 : 1,
+            scaleX: isGrabbed ? 1.28 : isHovered ? 1.1 : 1,
+            scaleY: isGrabbed ? 1.18 : isHovered ? 1.05 : 1,
           }}
-          transition={TACTILE_SPRING}
+          transition={handleTransition}
           className={`w-12 h-1.5 rounded-full origin-center transition-colors duration-200 ${
             isGrabbed
               ? isDark
                 ? 'bg-stone-500'
                 : 'bg-stone-400'
+              : isHovered
+              ? isDark
+                ? 'bg-stone-600'
+                : 'bg-stone-400/75'
               : isDark
               ? 'bg-stone-700'
               : 'bg-stone-300'
@@ -156,6 +202,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const activeAnimRef = useRef<{ stop: () => void } | null>(null);
   const scaleAnimRef = useRef<{ stop: () => void } | null>(null);
   const dismissVelocityRef = useRef<number>(0);
+  const isDraggingRef = useRef<boolean>(false);
 
   const sharedMotion = useContext(BottomSheetMotionContext);
   const localSheetY = useMotionValue<number>(640);
@@ -302,6 +349,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   }, [handleClose]);
 
   const handleDragStart = () => {
+    isDraggingRef.current = true;
     activeAnimRef.current?.stop();
     activeAnimRef.current = null;
     scaleAnimRef.current?.stop();
@@ -315,6 +363,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   };
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    isDraggingRef.current = false;
     grabSetterRef.current?.(false);
     const shouldDismiss =
       (info.offset.y > 100 && info.velocity.y >= -200) ||
@@ -326,17 +375,29 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       return;
     }
 
-    activeAnimRef.current?.stop();
-    if (shouldReduceMotion) {
-      activeAnimRef.current = animate(sheetY, 0, {
-        duration: 0.2,
-        ease: EASE_OUT_EXPO,
-      });
+    const clampedVelocity = Math.max(-1400, Math.min(info.velocity.y, 800));
+    const launchReturn = () => {
+      if (!isPresentRef.current || isDraggingRef.current) return;
+      activeAnimRef.current?.stop();
+      if (shouldReduceMotion) {
+        activeAnimRef.current = animate(sheetY, 0, {
+          duration: 0.2,
+          ease: EASE_OUT_EXPO,
+        });
+      } else {
+        activeAnimRef.current = animate(sheetY, 0, {
+          ...BOTTOM_SHEET_RETURN_SPRING,
+          velocity: clampedVelocity,
+        });
+      }
+    };
+
+    // Defer by one microtask when pulled past top constraint (y < 0) so our spring return
+    // takes authority right after Motion's internal dragConstraints release handler
+    if (sheetY.get() < 0) {
+      queueMicrotask(launchReturn);
     } else {
-      activeAnimRef.current = animate(sheetY, 0, {
-        ...BOTTOM_SHEET_SPRING,
-        velocity: Math.max(-1200, Math.min(info.velocity.y, 400)),
-      });
+      launchReturn();
     }
   };
 
@@ -382,7 +443,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         dragListener={false}
         dragMomentum={false}
         dragConstraints={{ top: 0 }}
-        dragElastic={{ top: 0.08, bottom: 0.45 }}
+        dragElastic={{ top: 0.16, bottom: 0.45 }}
+        dragTransition={{ bounceStiffness: 340, bounceDamping: 20 }}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         style={{ y: sheetY, scale: sheetScale, overscrollBehaviorY: 'contain' }}

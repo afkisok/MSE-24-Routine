@@ -336,7 +336,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={`Canceled: ${event.subject}`}
-        className={`absolute top-1 bottom-1 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between h-[calc(100%-8px)] p-2.5 focus-visible:outline-none focus-visible:ring-1 ${
+        className={`absolute inset-y-0 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between h-full p-2.5 focus-visible:outline-none focus-visible:ring-1 ${
           isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
         } ${getThemeClasses()}`}
       >
@@ -404,7 +404,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={`CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-        className={`absolute top-1 bottom-1 select-none cursor-pointer rounded-xl h-[calc(100%-8px)] overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+        className={`absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
           isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
         } ${isHighlightActive ? 'z-[35]' : 'z-[12]'}`}
       >
@@ -514,7 +514,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         }
       }}
       title={`${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-      className={`absolute top-1 bottom-1 select-none cursor-pointer rounded-xl h-[calc(100%-8px)] overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+      className={`absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
         isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
       } ${isHighlightActive ? 'z-[35]' : isExam ? 'z-[12]' : 'z-10'}`}
     >

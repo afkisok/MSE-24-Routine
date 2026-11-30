@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { KeyRound, AlertCircle } from 'lucide-react';
 import { CARD_INTERACTION_SPRING, EASE_OUT_EXPO, TACTILE_SPRING } from '../utils/springs';
+import { verifyAdminPin } from '../utils/adminPin';
 
 interface AdminPinDialogProps {
   isOpen: boolean;
@@ -9,8 +10,6 @@ interface AdminPinDialogProps {
   onSuccess: () => void;
   theme: 'light' | 'dark';
 }
-
-const CORRECT_PIN = '2024';
 
 export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
   isOpen,
@@ -81,7 +80,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
     if (error) setError(false);
 
     if (clean.length === 4) {
-      if (clean === CORRECT_PIN) {
+      if (verifyAdminPin(clean)) {
         onSuccess();
         onClose();
       } else {
@@ -92,7 +91,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === CORRECT_PIN) {
+    if (verifyAdminPin(pin)) {
       onSuccess();
       onClose();
     } else {

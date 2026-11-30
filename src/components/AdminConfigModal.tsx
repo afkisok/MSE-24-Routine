@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw, Check, FileCode } from 'lucide-react';
+import { RotateCcw, Check, FileCode, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { DEFAULT_ROUTINE_CSV_URL } from '../types/routine';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
 import { TACTILE_SPRING, VIEW_TRANSITION } from '../utils/springs';
+import { saveStoredAdminPin } from '../utils/adminPin';
 
 interface AdminConfigModalProps {
   onClose: () => void;
@@ -39,23 +40,64 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const isDark = theme === 'dark';
   const [urlInput, setUrlInput] = useState(currentUrl);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [newPin, setNewPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
+  const [pinSavedSuccess, setPinSavedSuccess] = useState(false);
+  const [pinError, setPinError] = useState('');
+  const savedTimerRef = useRef<number | null>(null);
+  const pinSavedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setUrlInput(currentUrl);
   }, [currentUrl]);
 
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+      if (pinSavedTimerRef.current !== null) window.clearTimeout(pinSavedTimerRef.current);
+    };
+  }, []);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveUrl(urlInput.trim());
     setSavedSuccess(true);
-    window.setTimeout(() => setSavedSuccess(false), 2000);
+    if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => setSavedSuccess(false), 2000);
   };
 
   const handleResetToDefault = () => {
     setUrlInput(DEFAULT_ROUTINE_CSV_URL);
     onResetToOfficialDefault();
     setSavedSuccess(true);
-    window.setTimeout(() => setSavedSuccess(false), 2000);
+    if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => setSavedSuccess(false), 2000);
+  };
+
+  const handlePinChange = (val: string) => {
+    const clean = val.replace(/\D/g, '').slice(0, 4);
+    setNewPin(clean);
+    if (pinError) setPinError('');
+    if (pinSavedSuccess) setPinSavedSuccess(false);
+  };
+
+  const handleSavePin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPin.length !== 4) {
+      setPinError('Enter a 4-digit numeric PIN.');
+      return;
+    }
+    const ok = saveStoredAdminPin(newPin);
+    if (!ok) {
+      setPinError('Could not save PIN on this device.');
+      return;
+    }
+    setPinError('');
+    setNewPin('');
+    setShowPin(false);
+    setPinSavedSuccess(true);
+    if (pinSavedTimerRef.current !== null) window.clearTimeout(pinSavedTimerRef.current);
+    pinSavedTimerRef.current = window.setTimeout(() => setPinSavedSuccess(false), 2200);
   };
 
   const statusText =
@@ -259,11 +301,99 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           </div>
         </motion.form>
 
+        {/* Change Admin PIN */}
+        <motion.form
+          onSubmit={handleSavePin}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...VIEW_TRANSITION, delay: 0.11 }}
+          className="py-4"
+        >
+          <label
+            htmlFor="admin-change-pin-input"
+            className={`block text-[11px] font-semibold uppercase tracking-wider ${
+              isDark ? 'text-stone-400' : 'text-stone-500'
+            }`}
+          >
+            Admin PIN
+          </label>
+
+          <div className="mt-2 flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <input
+                id="admin-change-pin-input"
+                type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={4}
+                autoComplete="new-password"
+                value={newPin}
+                onChange={(e) => handlePinChange(e.target.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                placeholder="New 4-digit PIN"
+                className={`w-full h-10 pl-4 pr-10 text-xs font-sans tabular-nums tracking-[0.22em] placeholder:tracking-normal rounded-xl border transition-colors focus:outline-none ${
+                  isDark
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPin((prev) => !prev)}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-label={showPin ? 'Hide new PIN' : 'Show new PIN'}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
+                  isDark
+                    ? 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
+                    : 'text-stone-500 hover:text-stone-900 hover:bg-black/[0.05]'
+                }`}
+              >
+                {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+
+            <motion.button
+              type="submit"
+              disabled={newPin.length !== 4 && !pinSavedSuccess}
+              whileHover={{ y: -1, scale: 1.01 }}
+              whileTap={{ scale: 0.97 }}
+              transition={TACTILE_SPRING}
+              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer select-none transition-colors duration-200 disabled:opacity-45 disabled:cursor-default ${
+                isDark
+                  ? 'bg-stone-100 text-stone-900 hover:bg-stone-200'
+                  : 'bg-stone-900 text-white hover:bg-stone-800'
+              }`}
+            >
+              {pinSavedSuccess ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Updated</span>
+                </>
+              ) : (
+                <>
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Change PIN</span>
+                </>
+              )}
+            </motion.button>
+          </div>
+
+          {pinError && (
+            <p
+              className={`mt-2 text-[11px] font-medium ${
+                isDark ? 'text-[#E5484D]' : 'text-[#9E2C2C]'
+              }`}
+            >
+              {pinError}
+            </p>
+          )}
+        </motion.form>
+
         {/* Maintenance & Export */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ ...VIEW_TRANSITION, delay: 0.12 }}
+          transition={{ ...VIEW_TRANSITION, delay: 0.14 }}
           className="py-4 last:pb-0"
         >
           <span

@@ -134,7 +134,7 @@ export function getScheduleMastheadLines({
 
   const scheduledTermFinals = termFinals.filter((exam) => !isCancelledStatus(exam.status));
 
-  // Today's active (non-cancelled) regular routine entries matching the active group filter
+  // Today's active (non-cancelled) regular routine entries matching the selected group filter
   const todayEvents = events
     .filter((evt) => {
       if (evt.day.toLowerCase() !== todayWeekday.toLowerCase()) return false;

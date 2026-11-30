@@ -6,6 +6,7 @@ import {
   useReducedMotion,
   useSpring,
   useTransform,
+  type MotionValue,
   type Transition,
 } from 'motion/react';
 
@@ -29,10 +30,16 @@ interface MastheadInteractiveDotProps {
   crimsonTextClass: string;
   isDark: boolean;
   startupDelay?: number;
-  textTransition: Transition;
+  anchorX: number | null;
+  anchorY: number | null;
+  flightKey: string;
+  hookY?: MotionValue<number>;
+  hookRotate?: MotionValue<number>;
+  hookScale?: MotionValue<number>;
 }
 
 const MAGNETIC_SPRING = { stiffness: 220, damping: 20, mass: 0.65 } as const;
+const TRAIL_SPRING = { stiffness: 240, damping: 22, mass: 0.48 } as const;
 const PRESS_SPRING: Transition = { type: 'spring', stiffness: 340, damping: 22, mass: 0.75 };
 const SETTLE_SPRING: Transition = { type: 'spring', stiffness: 260, damping: 21, mass: 0.82 };
 
@@ -57,8 +64,13 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   variant,
   crimsonTextClass,
   isDark,
-  startupDelay = 0.22,
-  textTransition,
+  startupDelay = 0.21,
+  anchorX,
+  anchorY,
+  flightKey,
+  hookY: externalHookY,
+  hookRotate: externalHookRotate,
+  hookScale: externalHookScale,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const hitBoxRef = useRef<HTMLButtonElement | null>(null);
@@ -69,20 +81,33 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const isHoveredRef = useRef(false);
   const isPressedRef = useRef(false);
   const isAnimatingTapRef = useRef(false);
+  const isFlyingRef = useRef(false);
   const hasInteractedRef = useRef(false);
-  const hasPlayedStartupRef = useRef(false);
+  const hasPositionedRef = useRef(false);
+  const lastFlightKeyRef = useRef<string | null>(null);
+  const latestAnchorRef = useRef<{ x: number; y: number } | null>(null);
   const comboRef = useRef(0);
   const comboResetTimerRef = useRef<number | null>(null);
-  const startupRippleTimerRef = useRef<number | null>(null);
+  const rippleTimerRef = useRef<number | null>(null);
   const burstTimersRef = useRef<Set<number>>(new Set());
   const burstCounterRef = useRef(0);
   const flightIdRef = useRef(0);
+  const switchFlightCountRef = useRef(0);
   const animControlsRef = useRef<Array<{ stop: () => void }>>([]);
 
   const initialDropY = variant === 'period' ? -26 : -14;
 
-  // Core dot motion values (never remounted, always interruptible)
-  const dotOpacity = useMotionValue(shouldReduceMotion ? 1 : 0);
+  // Persistent container coordinates inside <h1> (drives playful flight across masthead switches)
+  const posX = useMotionValue(anchorX ?? 0);
+  const posY = useMotionValue(anchorY ?? 0);
+
+  // Subtle spring-lagged echo dot visible strictly while airborne on horizontal switch flights
+  const trailX = useSpring(posX, TRAIL_SPRING);
+  const trailY = useSpring(posY, TRAIL_SPRING);
+  const trailOpacity = useMotionValue(0);
+
+  // Core local dot motion values (never remounted, always interruptible)
+  const dotOpacity = useMotionValue(0);
   const dotX = useMotionValue(0);
   const dotY = useMotionValue(shouldReduceMotion ? 0 : initialDropY);
   const dotScaleX = useMotionValue(shouldReduceMotion ? 1 : 0.74);
@@ -103,15 +128,18 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     ([dr, mr]: number[]) => dr + mr
   );
 
-  // Sympathetic upper-hook recoil for `?` variant
-  const hookY = useMotionValue(0);
-  const hookRotate = useMotionValue(0);
-  const hookScale = useMotionValue(1);
+  // Sympathetic upper-hook recoil for `?` variant (shared with Header's inline `?` curve)
+  const fallbackHookY = useMotionValue(0);
+  const fallbackHookRotate = useMotionValue(0);
+  const fallbackHookScale = useMotionValue(1);
+  const hookY = externalHookY ?? fallbackHookY;
+  const hookRotate = externalHookRotate ?? fallbackHookRotate;
+  const hookScale = externalHookScale ?? fallbackHookScale;
 
   const stopDotAnimations = useCallback(() => {
-    if (startupRippleTimerRef.current !== null) {
-      window.clearTimeout(startupRippleTimerRef.current);
-      startupRippleTimerRef.current = null;
+    if (rippleTimerRef.current !== null) {
+      window.clearTimeout(rippleTimerRef.current);
+      rippleTimerRef.current = null;
     }
     animControlsRef.current.forEach((ctrl) => ctrl.stop());
     animControlsRef.current = [];
@@ -132,78 +160,269 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     burstTimersRef.current.add(timerId);
   }, []);
 
-  // Playful cold startup drop-in with elastic baseline squash, cheerful double-hop settle, and soft ripple
+  // Synchronously position on first measurement, launch cold startup drop-in,
+  // silently re-anchor on resize/font load, and playfully fly across on masthead switches
   useLayoutEffect(() => {
-    if (shouldReduceMotion) {
-      dotOpacity.jump(1);
-      dotY.jump(0);
-      dotScaleX.jump(1);
-      dotScaleY.jump(1);
-      dotRotate.jump(0);
-      hookY.jump(0);
-      hookRotate.jump(0);
+    if (anchorX === null || anchorY === null) return;
+    latestAnchorRef.current = { x: anchorX, y: anchorY };
+
+    // 1. First layout measurement -> place at anchor and play cold startup drop-in
+    if (!hasPositionedRef.current) {
+      hasPositionedRef.current = true;
+      lastFlightKeyRef.current = flightKey;
+      posX.jump(anchorX);
+      posY.jump(anchorY);
+      trailX.jump(anchorX);
+      trailY.jump(anchorY);
+      trailOpacity.jump(0);
+
+      if (shouldReduceMotion) {
+        dotOpacity.jump(1);
+        dotX.jump(0);
+        dotY.jump(0);
+        dotScaleX.jump(1);
+        dotScaleY.jump(1);
+        dotRotate.jump(0);
+        hookY.jump(0);
+        hookRotate.jump(0);
+        hookScale.jump(1);
+        return;
+      }
+
+      const flightId = ++flightIdRef.current;
+      const isPeriod = variant === 'period';
+      const dropFromY = isPeriod ? -26 : -14;
+      const hop1Y = isPeriod ? -11 : -6.5;
+      const hop2Y = isPeriod ? -3.2 : -1.8;
+      const totalDuration = 0.88;
+      const impactTimeSec = startupDelay + totalDuration * 0.28;
+
+      dotOpacity.jump(0);
+      dotX.jump(0);
+      dotY.jump(dropFromY);
+      dotScaleX.jump(0.74);
+      dotScaleY.jump(1.3);
+      dotRotate.jump(-10);
+
+      const cOpacity = animate(dotOpacity, 1, {
+        duration: 0.22,
+        delay: startupDelay,
+        ease: [0.22, 1, 0.36, 1],
+      });
+      const cY = animate(dotY, [dropFromY, 0.9, hop1Y, 0.3, hop2Y, 0], {
+        duration: totalDuration,
+        delay: startupDelay,
+        times: [0, 0.28, 0.52, 0.72, 0.86, 1],
+        ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'],
+      });
+      const cSx = animate(dotScaleX, [0.74, 1.34, 0.84, 1.15, 0.95, 1], {
+        duration: totalDuration,
+        delay: startupDelay,
+        times: [0, 0.28, 0.52, 0.72, 0.86, 1],
+        ease: 'easeInOut',
+      });
+      const cSy = animate(dotScaleY, [1.3, 0.68, 1.22, 0.86, 1.07, 1], {
+        duration: totalDuration,
+        delay: startupDelay,
+        times: [0, 0.28, 0.52, 0.72, 0.86, 1],
+        ease: 'easeInOut',
+      });
+      const cRot = animate(dotRotate, [-10, 7, -5, 2.5, 0], {
+        duration: totalDuration,
+        delay: startupDelay,
+        times: [0, 0.28, 0.56, 0.8, 1],
+        ease: 'easeInOut',
+      });
+
+      const controls: Array<{ stop: () => void }> = [cOpacity, cY, cSx, cSy, cRot];
+
+      if (!isPeriod) {
+        const cHookY = animate(hookY, [0, -2.4, 0.4, 0], {
+          duration: 0.44,
+          delay: impactTimeSec,
+          times: [0, 0.34, 0.72, 1],
+          ease: 'easeInOut',
+        });
+        const cHookRot = animate(hookRotate, [0, 4.5, -1.6, 0], {
+          duration: 0.46,
+          delay: impactTimeSec,
+          times: [0, 0.36, 0.74, 1],
+          ease: 'easeInOut',
+        });
+        controls.push(cHookY, cHookRot);
+      }
+
+      pushControls(...controls);
+
+      rippleTimerRef.current = window.setTimeout(() => {
+        rippleTimerRef.current = null;
+        if (flightIdRef.current === flightId && !hasInteractedRef.current) {
+          spawnBurst(1, true);
+        }
+      }, Math.round(impactTimeSec * 1000));
       return;
     }
 
-    if (hasInteractedRef.current || hasPlayedStartupRef.current) return;
+    // 2. Resize or font metric refinement (same mastheadKey) -> silently re-anchor without flying
+    if (lastFlightKeyRef.current === flightKey) {
+      if (!isFlyingRef.current) {
+        posX.jump(anchorX);
+        posY.jump(anchorY);
+        trailX.jump(anchorX);
+        trailY.jump(anchorY);
+      }
+      return;
+    }
 
-    let cancelled = false;
-    const isPeriod = variant === 'period';
-    const dropFromY = isPeriod ? -26 : -14;
-    const hop1Y = isPeriod ? -11 : -6.5;
-    const hop2Y = isPeriod ? -3.2 : -1.8;
-    const totalDuration = 0.88;
-    const impactTimeSec = startupDelay + totalDuration * 0.28;
+    // 3. Masthead switched -> launch the red dot in a true gravity parabolic arc to its new home
+    lastFlightKeyRef.current = flightKey;
+    stopDotAnimations();
 
-    dotOpacity.jump(0);
-    dotY.jump(dropFromY);
-    dotScaleX.jump(0.74);
-    dotScaleY.jump(1.3);
-    dotRotate.jump(-10);
+    // Fold any in-flight tap/drop offset into starting world position for zero-jump continuity
+    const liveStartX = posX.get() + dotX.get();
+    const liveStartY = posY.get() + dotY.get();
+    posX.jump(liveStartX);
+    posY.jump(liveStartY);
+    trailX.jump(liveStartX);
+    trailY.jump(liveStartY);
+    trailOpacity.jump(0);
+    dotX.jump(0);
+    dotY.jump(0);
+    dotOpacity.set(1);
+    hookY.jump(0);
+    hookRotate.jump(0);
+    hookScale.jump(1);
+    isAnimatingTapRef.current = false;
 
-    const cOpacity = animate(dotOpacity, 1, {
-      duration: 0.22,
-      delay: startupDelay,
-      ease: [0.22, 1, 0.36, 1],
-    });
-    const cY = animate(dotY, [dropFromY, 0.9, hop1Y, 0.3, hop2Y, 0], {
-      duration: totalDuration,
-      delay: startupDelay,
-      times: [0, 0.28, 0.52, 0.72, 0.86, 1],
-      ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'],
-    });
-    const cSx = animate(dotScaleX, [0.74, 1.34, 0.84, 1.15, 0.95, 1], {
-      duration: totalDuration,
-      delay: startupDelay,
-      times: [0, 0.28, 0.52, 0.72, 0.86, 1],
-      ease: 'easeInOut',
-    });
-    const cSy = animate(dotScaleY, [1.3, 0.68, 1.22, 0.86, 1.07, 1], {
-      duration: totalDuration,
-      delay: startupDelay,
-      times: [0, 0.28, 0.52, 0.72, 0.86, 1],
-      ease: 'easeInOut',
-    });
-    const cRot = animate(dotRotate, [-10, 7, -5, 2.5, 0], {
-      duration: totalDuration,
-      delay: startupDelay,
-      times: [0, 0.28, 0.56, 0.8, 1],
-      ease: 'easeInOut',
-    });
+    if (shouldReduceMotion) {
+      isFlyingRef.current = false;
+      posX.jump(anchorX);
+      posY.jump(anchorY);
+      trailX.jump(anchorX);
+      trailY.jump(anchorY);
+      dotScaleX.jump(1);
+      dotScaleY.jump(1);
+      dotRotate.jump(0);
+      return;
+    }
 
-    const controls: Array<{ stop: () => void }> = [cOpacity, cY, cSx, cSy, cRot];
+    isFlyingRef.current = true;
+    const flightId = ++flightIdRef.current;
+    const switchCount = ++switchFlightCountRef.current;
 
-    // Subtle sympathetic perk-up on the `?` upper hook right as the dot lands beneath it
-    if (!isPeriod) {
-      const cHookY = animate(hookY, [0, -2.4, 0.4, 0], {
-        duration: 0.44,
-        delay: impactTimeSec,
+    const dx = anchorX - liveStartX;
+    const dy = anchorY - liveStartY;
+    const distance = Math.hypot(dx, dy);
+    const isShortHop = Math.abs(dx) < 8 && Math.abs(dy) < 4;
+    const dir = Math.abs(dx) >= 2 ? (dx > 0 ? 1 : -1) : switchCount % 2 === 1 ? 1 : -1;
+
+    // Composed parabolic arc that glides cleanly to the new position without feeling overly bouncy
+    const arcHeight = isShortHop
+      ? 14
+      : Math.min(31, Math.max(16, 13 + Math.abs(dx) * 0.12));
+    const peakY = Math.min(liveStartY, anchorY) - arcHeight;
+    const reboundY = anchorY - (isShortHop ? 2.1 : 2.6);
+    const flightDuration = isShortHop
+      ? 0.5
+      : Math.min(0.6, Math.max(0.52, 0.49 + distance * 0.0005));
+
+    const startRot = (((dotRotate.get() % 360) + 540) % 360) - 180;
+    dotRotate.jump(startRot);
+
+    const restScale = isHoveredRef.current ? 1.18 : 1;
+
+    // Unbroken ballistic horizontal sweep with a restrained landing settle
+    const cPosX = isShortHop
+      ? animate(
+          posX,
+          [liveStartX, liveStartX, liveStartX + dir * 3, anchorX, anchorX - dir * 0.5, anchorX],
+          {
+            duration: flightDuration,
+            times: [0, 0.09, 0.4, 0.72, 0.87, 1],
+            ease: ['easeOut', 'easeInOut', 'easeInOut', 'easeOut', 'easeInOut'],
+          }
+        )
+      : animate(
+          posX,
+          [liveStartX, liveStartX - dir * 1.2, anchorX + dir * 1.1, anchorX, anchorX],
+          {
+            duration: flightDuration,
+            times: [0, 0.09, 0.72, 0.87, 1],
+            ease: ['easeOut', [0.22, 0.88, 0.36, 1], 'easeOut', 'easeInOut'],
+          }
+        );
+
+    // Smooth gravity parabolic vertical arc with a subtle, controlled landing micro-settle
+    const cPosY = animate(
+      posY,
+      [liveStartY, liveStartY + 1, peakY, anchorY + 0.5, reboundY, anchorY],
+      {
+        duration: flightDuration,
+        times: [0, 0.09, 0.4, 0.72, 0.86, 1],
+        ease: ['easeOut', 'easeOut', 'easeIn', 'easeOut', 'easeIn'],
+      }
+    );
+
+    // Restrained squash-and-stretch with a light buoyant apex and crisp landing settle
+    const cSx = animate(
+      dotScaleX,
+      [1, 1.14, 0.9, 1.03, 0.92, 1.16, 0.97, restScale],
+      {
+        duration: flightDuration,
+        times: [0, 0.09, 0.21, 0.4, 0.59, 0.72, 0.86, 1],
+        ease: 'easeInOut',
+      }
+    );
+    const cSy = animate(
+      dotScaleY,
+      [1, 0.88, 1.12, 1.03, 1.1, 0.86, 1.04, restScale],
+      {
+        duration: flightDuration,
+        times: [0, 0.09, 0.21, 0.4, 0.59, 0.72, 0.86, 1],
+        ease: 'easeInOut',
+      }
+    );
+
+    // Subtle directional tilt along the flight arc
+    const pitchDeg = isShortHop ? 7 : Math.min(14, 8 + Math.abs(dx) * 0.045);
+    const cRot = animate(
+      dotRotate,
+      [startRot, dir * -5, dir * pitchDeg, dir * 2, dir * -pitchDeg * 0.65, dir * 2.5, 0],
+      {
+        duration: flightDuration,
+        times: [0, 0.09, 0.23, 0.4, 0.59, 0.75, 1],
+        ease: 'easeInOut',
+      }
+    );
+
+    const controls: Array<{ stop: () => void }> = [cPosX, cPosY, cSx, cSy, cRot];
+
+    // Whisper-soft crimson comet echo while airborne during real horizontal flights
+    if (!isShortHop && Math.abs(dx) >= 18) {
+      const cTrail = animate(
+        trailOpacity,
+        [0, 0, isDark ? 0.26 : 0.19, isDark ? 0.18 : 0.13, 0],
+        {
+          duration: flightDuration,
+          times: [0, 0.1, 0.28, 0.58, 0.74],
+          ease: 'easeInOut',
+        }
+      );
+      controls.push(cTrail);
+    }
+
+    // Touchdown polish: subtle `?` hook perk-up + whisper-soft crimson ripple on baseline impact
+    const touchdownSec = flightDuration * 0.72;
+    if (variant === 'question') {
+      const cHookY = animate(hookY, [0, -1.6, 0.25, 0], {
+        duration: 0.36,
+        delay: touchdownSec,
         times: [0, 0.34, 0.72, 1],
         ease: 'easeInOut',
       });
-      const cHookRot = animate(hookRotate, [0, 4.5, -1.6, 0], {
-        duration: 0.46,
-        delay: impactTimeSec,
+      const cHookRot = animate(hookRotate, [0, dir * 3, dir * -1, 0], {
+        duration: 0.38,
+        delay: touchdownSec,
         times: [0, 0.36, 0.74, 1],
         ease: 'easeInOut',
       });
@@ -211,39 +430,49 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     }
 
     pushControls(...controls);
-    cY.then(() => {
-      if (!cancelled) {
-        hasPlayedStartupRef.current = true;
-      }
-    });
 
-    // Whisper-soft crimson ripple timed cleanly to the first baseline landing
-    startupRippleTimerRef.current = window.setTimeout(() => {
-      startupRippleTimerRef.current = null;
-      if (!cancelled && !hasInteractedRef.current) {
+    rippleTimerRef.current = window.setTimeout(() => {
+      rippleTimerRef.current = null;
+      if (flightIdRef.current === flightId) {
         spawnBurst(1, true);
       }
-    }, Math.round(impactTimeSec * 1000));
+    }, Math.round(touchdownSec * 1000));
 
-    return () => {
-      cancelled = true;
-      if (startupRippleTimerRef.current !== null) {
-        window.clearTimeout(startupRippleTimerRef.current);
-        startupRippleTimerRef.current = null;
+    cPosY.then(() => {
+      if (flightIdRef.current !== flightId) return;
+      isFlyingRef.current = false;
+      trailOpacity.jump(0);
+      const latest = latestAnchorRef.current;
+      if (latest) {
+        posX.jump(latest.x);
+        posY.jump(latest.y);
+        trailX.jump(latest.x);
+        trailY.jump(latest.y);
       }
-      controls.forEach((ctrl) => ctrl.stop());
-    };
+    });
   }, [
+    anchorX,
+    anchorY,
     dotOpacity,
     dotRotate,
     dotScaleX,
     dotScaleY,
+    dotX,
     dotY,
+    flightKey,
     hookRotate,
+    hookScale,
     hookY,
+    isDark,
+    posX,
+    posY,
     shouldReduceMotion,
     spawnBurst,
     startupDelay,
+    stopDotAnimations,
+    trailOpacity,
+    trailX,
+    trailY,
     variant,
   ]);
 
@@ -262,6 +491,8 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const triggerPlayfulLaunch = useCallback(() => {
     hasInteractedRef.current = true;
     isPressedRef.current = false;
+    isFlyingRef.current = false;
+    trailOpacity.jump(0);
 
     try {
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -285,6 +516,15 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
     stopDotAnimations();
     dotOpacity.set(1);
+
+    // If tapped mid-flight, glide base position cleanly to latest anchor
+    const latest = latestAnchorRef.current;
+    if (latest) {
+      pushControls(
+        animate(posX, latest.x, SETTLE_SPRING),
+        animate(posY, latest.y, SETTLE_SPRING)
+      );
+    }
 
     if (shouldReduceMotion) {
       const targetScale = isHoveredRef.current ? 1.14 : 1;
@@ -477,9 +717,12 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     hookRotate,
     hookScale,
     hookY,
+    posX,
+    posY,
     shouldReduceMotion,
     spawnBurst,
     stopDotAnimations,
+    trailOpacity,
     variant,
   ]);
 
@@ -490,7 +733,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     setIsHovered(true);
     dotOpacity.set(1);
 
-    if (shouldReduceMotion || isAnimatingTapRef.current) return;
+    if (shouldReduceMotion || isAnimatingTapRef.current || isFlyingRef.current) return;
 
     stopDotAnimations();
     // Playful hover perk-up: subtle plump + mini-hop so desktop users notice it's alive
@@ -533,7 +776,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     rawPointerX.set(0);
     rawPointerY.set(0);
 
-    if (isAnimatingTapRef.current) return;
+    if (isAnimatingTapRef.current || isFlyingRef.current) return;
 
     stopDotAnimations();
     if (shouldReduceMotion) {
@@ -557,11 +800,21 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     flightIdRef.current += 1;
     isPressedRef.current = true;
     isAnimatingTapRef.current = false;
+    isFlyingRef.current = false;
+    trailOpacity.jump(0);
     dotOpacity.set(1);
 
     if (shouldReduceMotion) return;
 
     stopDotAnimations();
+    const latest = latestAnchorRef.current;
+    if (latest) {
+      pushControls(
+        animate(posX, latest.x, PRESS_SPRING),
+        animate(posY, latest.y, PRESS_SPRING)
+      );
+    }
+
     // Tactile baseline squash anticipation before release
     pushControls(
       animate(dotY, 1.8, PRESS_SPRING),
@@ -581,7 +834,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     isPressedRef.current = false;
     rawPointerX.set(0);
     rawPointerY.set(0);
-    if (isAnimatingTapRef.current) return;
+    if (isAnimatingTapRef.current || isFlyingRef.current) return;
     stopDotAnimations();
     if (shouldReduceMotion) {
       const restScale = isHoveredRef.current ? 1.14 : 1;
@@ -605,161 +858,166 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const accentHex = isDark ? '#E5484D' : '#9E2C2C';
 
   return (
-    <button
-      ref={hitBoxRef}
-      type="button"
-      onClick={triggerPlayfulLaunch}
-      onPointerEnter={handlePointerEnter}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      onPointerDown={handlePointerDown}
-      onPointerCancel={handlePointerCancel}
-      aria-label={
-        variant === 'question'
-          ? 'Playful interactive question mark'
-          : 'Playful interactive period'
-      }
-      className="relative inline-block align-baseline p-0 m-0 border-0 bg-transparent font-[inherit] text-[length:inherit] font-semibold leading-none tracking-[inherit] cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/50 rounded-md"
-    >
-      {/* Generous invisible pointer/touch hitbox without shifting surrounding serif kerning */}
-      <span aria-hidden="true" className="absolute -inset-x-3 -inset-y-2 z-20" />
-
-      {/* Transient crimson ripple + micro ink droplets centered at the visible dot */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 bottom-[0.14em] w-0 h-0 z-0"
-      >
-        {bursts.map((burst) => (
-          <React.Fragment key={burst.id}>
-            <motion.span
-              initial={{
-                scale: burst.subtle ? 0.42 : 0.35,
-                opacity: burst.subtle
-                  ? isDark
-                    ? 0.44
-                    : 0.34
-                  : isDark
-                  ? 0.72
-                  : 0.56,
-              }}
-              animate={{
-                scale: burst.subtle
-                  ? 1.95
-                  : burst.stage === 3
-                  ? 3.1
-                  : burst.stage === 2
-                  ? 2.6
-                  : 2.1,
-                opacity: 0,
-              }}
-              transition={{ duration: 0.56, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                borderColor: accentHex,
-              }}
-              className="absolute -left-2 -top-2 w-4 h-4 rounded-full border-[1.5px] will-change-transform"
-            />
-            {burst.particles.map((particle) => {
-              const rad = (particle.angleDeg * Math.PI) / 180;
-              const tx = Math.cos(rad) * particle.distance;
-              const ty = Math.sin(rad) * particle.distance;
-              return (
-                <motion.span
-                  key={particle.id}
-                  initial={{ x: 0, y: 0, scale: 1.05, opacity: 0.95 }}
-                  animate={{
-                    x: tx,
-                    y: ty + 3,
-                    scale: 0,
-                    opacity: 0,
-                  }}
-                  transition={{
-                    duration: 0.58,
-                    delay: particle.delay,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  style={{
-                    width: particle.size,
-                    height: particle.size,
-                    marginLeft: -particle.size / 2,
-                    marginTop: -particle.size / 2,
-                    backgroundColor: accentHex,
-                  }}
-                  className="absolute left-0 top-0 rounded-full will-change-transform"
-                />
-              );
-            })}
-          </React.Fragment>
-        ))}
-
-        {/* Subtle warm hover halo strictly visible while hovered */}
-        <motion.span
-          animate={{
-            scale: isHovered ? 1 : 0.4,
-            opacity: isHovered ? (isDark ? 0.24 : 0.14) : 0,
-          }}
-          transition={{ duration: 0.24, ease: 'easeOut' }}
-          style={{ backgroundColor: accentHex }}
-          className="absolute -left-2.5 -top-2.5 w-5 h-5 rounded-full blur-[4px]"
-        />
-      </span>
-
-      {variant === 'period' ? (
-        <motion.span
-          style={{
-            opacity: dotOpacity,
-            x: combinedX,
-            y: combinedY,
-            scaleX: dotScaleX,
-            scaleY: dotScaleY,
-            rotate: combinedRotate,
-            transformOrigin: '50% 78%',
-          }}
-          className={`relative z-10 inline-block leading-none will-change-transform ${crimsonTextClass}`}
+    <>
+      {/* Whisper-soft spring-lagged ink echo visible only during airborne horizontal flights */}
+      {!shouldReduceMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ x: trailX, y: trailY, opacity: trailOpacity }}
+          className="pointer-events-none select-none absolute left-0 top-0 z-[19] will-change-transform"
         >
-          .
-        </motion.span>
-      ) : (
-        <span className="relative z-10 inline-block leading-none">
-          {/* Upper question curve: enters with masthead line and sympathetically recoils when dot bounces */}
-          <motion.span
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={textTransition}
-            className="inline-block leading-none"
-          >
-            <motion.span
+          <div className="-translate-x-1/2">
+            <span
               style={{
-                y: hookY,
-                rotate: hookRotate,
-                scale: hookScale,
-                clipPath: 'inset(0 0 45% 0)',
-                transformOrigin: '50% 45%',
+                transformOrigin: '50% 78%',
+                clipPath: variant === 'question' ? 'inset(55% 0 0 0)' : undefined,
               }}
-              className="inline-block leading-none will-change-transform"
+              className={`inline-block scale-75 leading-[1.06] ${crimsonTextClass}`}
             >
-              ?
-            </motion.span>
-          </motion.span>
-
-          {/* Lower crimson dot of the question mark */}
-          <motion.span
-            aria-hidden="true"
-            style={{
-              opacity: dotOpacity,
-              x: combinedX,
-              y: combinedY,
-              scaleX: dotScaleX,
-              scaleY: dotScaleY,
-              rotate: combinedRotate,
-              clipPath: 'inset(55% 0 0 0)',
-              transformOrigin: '50% 78%',
-            }}
-            className={`pointer-events-none select-none absolute inset-0 inline-block leading-none will-change-transform ${crimsonTextClass}`}
-          >
-            ?
-          </motion.span>
-        </span>
+              {variant === 'question' ? '?' : '.'}
+            </span>
+          </div>
+        </motion.div>
       )}
-    </button>
+
+      <motion.div
+        style={{ x: posX, y: posY }}
+        className="absolute left-0 top-0 z-20 pointer-events-auto will-change-transform"
+      >
+        <div className="-translate-x-1/2">
+          <button
+            ref={hitBoxRef}
+            type="button"
+            onClick={triggerPlayfulLaunch}
+            onPointerEnter={handlePointerEnter}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            onPointerDown={handlePointerDown}
+            onPointerCancel={handlePointerCancel}
+            aria-label={
+              variant === 'question'
+                ? 'Playful interactive question mark'
+                : 'Playful interactive period'
+            }
+            className="relative inline-block align-baseline p-0 m-0 border-0 bg-transparent font-[inherit] text-[length:inherit] font-semibold leading-[1.06] tracking-[inherit] cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/50 rounded-md"
+          >
+            {/* Generous invisible pointer/touch hitbox without shifting surrounding serif kerning */}
+            <span aria-hidden="true" className="absolute -inset-x-3 -inset-y-2 z-20" />
+
+            {/* Transient crimson ripple + micro ink droplets centered at the visible dot */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 bottom-[0.16em] w-0 h-0 z-0"
+            >
+              {bursts.map((burst) => (
+                <React.Fragment key={burst.id}>
+                  <motion.span
+                    initial={{
+                      scale: burst.subtle ? 0.42 : 0.35,
+                      opacity: burst.subtle
+                        ? isDark
+                          ? 0.44
+                          : 0.34
+                        : isDark
+                        ? 0.72
+                        : 0.56,
+                    }}
+                    animate={{
+                      scale: burst.subtle
+                        ? 1.95
+                        : burst.stage === 3
+                        ? 3.1
+                        : burst.stage === 2
+                        ? 2.6
+                        : 2.1,
+                      opacity: 0,
+                    }}
+                    transition={{ duration: 0.56, ease: [0.22, 1, 0.36, 1] }}
+                    style={{
+                      borderColor: accentHex,
+                    }}
+                    className="absolute -left-2 -top-2 w-4 h-4 rounded-full border-[1.5px] will-change-transform"
+                  />
+                  {burst.particles.map((particle) => {
+                    const rad = (particle.angleDeg * Math.PI) / 180;
+                    const tx = Math.cos(rad) * particle.distance;
+                    const ty = Math.sin(rad) * particle.distance;
+                    return (
+                      <motion.span
+                        key={particle.id}
+                        initial={{ x: 0, y: 0, scale: 1.05, opacity: 0.95 }}
+                        animate={{
+                          x: tx,
+                          y: ty + 3,
+                          scale: 0,
+                          opacity: 0,
+                        }}
+                        transition={{
+                          duration: 0.58,
+                          delay: particle.delay,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        style={{
+                          width: particle.size,
+                          height: particle.size,
+                          marginLeft: -particle.size / 2,
+                          marginTop: -particle.size / 2,
+                          backgroundColor: accentHex,
+                        }}
+                        className="absolute left-0 top-0 rounded-full will-change-transform"
+                      />
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+
+              {/* Subtle warm hover halo strictly visible while hovered */}
+              <motion.span
+                animate={{
+                  scale: isHovered ? 1 : 0.4,
+                  opacity: isHovered ? (isDark ? 0.24 : 0.14) : 0,
+                }}
+                transition={{ duration: 0.24, ease: 'easeOut' }}
+                style={{ backgroundColor: accentHex }}
+                className="absolute -left-2.5 -top-2.5 w-5 h-5 rounded-full blur-[4px]"
+              />
+            </span>
+
+            {variant === 'period' ? (
+              <motion.span
+                style={{
+                  opacity: dotOpacity,
+                  x: combinedX,
+                  y: combinedY,
+                  scaleX: dotScaleX,
+                  scaleY: dotScaleY,
+                  rotate: combinedRotate,
+                  transformOrigin: '50% 78%',
+                }}
+                className={`relative z-10 inline-block leading-[1.06] will-change-transform ${crimsonTextClass}`}
+              >
+                .
+              </motion.span>
+            ) : (
+              <motion.span
+                style={{
+                  opacity: dotOpacity,
+                  x: combinedX,
+                  y: combinedY,
+                  scaleX: dotScaleX,
+                  scaleY: dotScaleY,
+                  rotate: combinedRotate,
+                  clipPath: 'inset(55% 0 0 0)',
+                  transformOrigin: '50% 78%',
+                }}
+                className={`relative z-10 inline-block leading-[1.06] will-change-transform ${crimsonTextClass}`}
+              >
+                ?
+              </motion.span>
+            )}
+          </button>
+        </div>
+      </motion.div>
+    </>
   );
 };

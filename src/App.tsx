@@ -7,6 +7,7 @@ import {
   DAY_START_MINUTES,
   DAY_END_MINUTES,
   TOTAL_DAY_MINUTES,
+  calculateSlotGeometry,
   computeDynamicDayEndMinutes,
   formatMinutesTo12Hour,
   timeToMinutes,
@@ -1611,19 +1612,54 @@ export default function App() {
     };
   };
 
-  const handleScrollToOffRoutineSlot = (target: { evt: RoutineEvent; key: string }) => {
+  const computeViewportCenteredScrollForRatio = (
+    container: HTMLElement,
+    axisRatio: number
+  ): number => {
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    if (maxScroll <= 0) return 0;
+
+    const clampedRatio = Math.max(0, Math.min(1, axisRatio));
+    const containerRect = container.getBoundingClientRect();
+    const scaleX = container.clientWidth > 0 ? containerRect.width / container.clientWidth : 1;
+    const safeScaleX = scaleX > 0.01 ? scaleX : 1;
+
+    const axisEl = container.querySelector<HTMLElement>('[data-timeline-axis="true"]');
+    let axisStartInContent = 136;
+    let axisWidth = Math.max(1, container.scrollWidth - 160);
+    if (axisEl) {
+      const axisRect = axisEl.getBoundingClientRect();
+      if (axisRect.width > 0) {
+        axisStartInContent =
+          (axisRect.left - containerRect.left) / safeScaleX + container.scrollLeft;
+        axisWidth = axisRect.width / safeScaleX;
+      }
+    }
+
+    const columnCenterInContent = axisStartInContent + clampedRatio * axisWidth;
+    const viewportCenterX =
+      typeof window !== 'undefined'
+        ? window.innerWidth / 2
+        : containerRect.left + containerRect.width / 2;
+    const containerCenterViewportDelta =
+      containerRect.left + containerRect.width / 2 - viewportCenterX;
+    const targetXInContainer =
+      container.clientWidth / 2 - containerCenterViewportDelta / safeScaleX;
+
+    return Math.max(0, Math.min(maxScroll, columnCenterInContent - targetXInContainer));
+  };
+
+  const scrollHighlightedEventIntoCenter = (target: { evt: RoutineEvent; key: string }) => {
     if (scrollContainerRef.current) {
       const container = scrollContainerRef.current;
       const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      const startMins = timeToMinutes(target.evt.startTime);
-      const endMins = timeToMinutes(target.evt.endTime);
-      const effectiveEnd = endMins > startMins ? endMins : startMins + 50;
-      const centerOffset = Math.max(
-        0,
-        Math.min(dynamicTotalDayMinutes, (startMins + effectiveEnd) / 2 - DAY_START_MINUTES)
+      const { leftPercent, widthPercent } = calculateSlotGeometry(
+        target.evt.startTime,
+        target.evt.endTime,
+        dynamicTotalDayMinutes
       );
-      const focusX = (centerOffset / dynamicTotalDayMinutes) * container.scrollWidth;
-      const targetScroll = Math.max(0, Math.min(maxScroll, focusX - container.clientWidth / 2));
+      const centerRatio = (leftPercent + widthPercent / 2) / 100;
+      const targetScroll = computeViewportCenteredScrollForRatio(container, centerRatio);
       const deltaX = Math.abs(targetScroll - container.scrollLeft);
 
       const rowEl = container.querySelector<HTMLElement>(
@@ -1682,6 +1718,10 @@ export default function App() {
       const markViewportArrived = beginSlotHighlight(target.key, MAX_HIGHLIGHT_DWELL_MS);
       markViewportArrived();
     }
+  };
+
+  const handleScrollToOffRoutineSlot = (target: { evt: RoutineEvent; key: string }) => {
+    scrollHighlightedEventIntoCenter(target);
   };
 
   const handleScrollToNow = () => {
@@ -1765,43 +1805,23 @@ export default function App() {
       }
     }
 
-    if (scrollContainerRef.current) {
+    if (isNowMode && currentMinuteOffset !== null) {
+      if (ongoingSlot) {
+        scrollHighlightedEventIntoCenter(ongoingSlot);
+      } else if (scrollContainerRef.current) {
+        const container = scrollContainerRef.current;
+        const targetScroll = computeViewportCenteredScrollForRatio(
+          container,
+          currentMinuteOffset / Math.max(TOTAL_DAY_MINUTES, dynamicTotalDayMinutes)
+        );
+        springScrollTimeline(container, targetScroll);
+      }
+    } else if (nextUpcomingSlot) {
+      scrollHighlightedEventIntoCenter(nextUpcomingSlot);
+    } else if (scrollContainerRef.current) {
       const container = scrollContainerRef.current;
       const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      const referenceSpanPx = Math.max(maxScroll, container.clientWidth * 0.85, 360);
-
-      if (isNowMode && currentMinuteOffset !== null) {
-        const focusX = (currentMinuteOffset / dynamicTotalDayMinutes) * container.scrollWidth;
-        const targetScroll = Math.max(0, Math.min(maxScroll, focusX - container.clientWidth / 2));
-        const deltaX = Math.abs(targetScroll - container.scrollLeft);
-        const dwellMs = computeHighlightDwellMs(deltaX, referenceSpanPx);
-        const markViewportArrived = ongoingSlot
-          ? beginSlotHighlight(ongoingSlot.key, dwellMs)
-          : undefined;
-        springScrollTimeline(container, targetScroll, markViewportArrived);
-      } else if (nextUpcomingSlot) {
-        const slotStartOffset = Math.max(
-          0,
-          Math.min(
-            dynamicTotalDayMinutes,
-            timeToMinutes(nextUpcomingSlot.evt.startTime) - DAY_START_MINUTES
-          )
-        );
-        const focusX = (slotStartOffset / dynamicTotalDayMinutes) * container.scrollWidth;
-        const targetScroll = Math.max(0, Math.min(maxScroll, focusX - container.clientWidth / 3));
-        const deltaX = Math.abs(targetScroll - container.scrollLeft);
-        const dwellMs = computeHighlightDwellMs(deltaX, referenceSpanPx);
-        const markViewportArrived = beginSlotHighlight(nextUpcomingSlot.key, dwellMs);
-        springScrollTimeline(container, targetScroll, markViewportArrived);
-      } else {
-        springScrollTimeline(container, Math.min(240, maxScroll));
-      }
-    } else {
-      const fallbackSlot = isNowMode ? ongoingSlot : nextUpcomingSlot;
-      if (fallbackSlot) {
-        const markViewportArrived = beginSlotHighlight(fallbackSlot.key, MAX_HIGHLIGHT_DWELL_MS);
-        markViewportArrived();
-      }
+      springScrollTimeline(container, Math.min(240, maxScroll));
     }
   };
 

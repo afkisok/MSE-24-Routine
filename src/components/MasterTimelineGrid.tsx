@@ -578,7 +578,11 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
             }`}
           >
-            <div ref={headerAxisRef} className="relative w-full h-full flex items-center">
+            <div
+              ref={headerAxisRef}
+              data-timeline-axis="true"
+              className="relative w-full h-full flex items-center"
+            >
               {periodMarkers.map((marker, markerIdx) => {
                 const markerCenterX = (marker.leftPercent / 100) * axisWidthPx;
                 const isCollidingWithNow =
