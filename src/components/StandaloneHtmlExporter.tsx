@@ -93,7 +93,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           <div className="flex items-center gap-4">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center font-mono transition-colors ${
-                isDark ? 'bg-stone-100 text-stone-900' : 'bg-stone-900 text-stone-50'
+                isDark ? 'bg-stone-100 text-stone-900' : 'bg-stone-900 text-white'
               }`}
             >
               <FileCode className="w-4 h-4" />
@@ -126,17 +126,17 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
             className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-2 transition-colors border ${
               isDark
                 ? 'bg-stone-100 hover:bg-stone-200 text-stone-900 border-stone-100'
-                : 'bg-stone-900 hover:bg-stone-800 text-stone-50 border-stone-900'
+                : 'bg-stone-900 hover:bg-stone-800 text-white border-stone-900'
             }`}
           >
             {copied ? (
               <>
-                <Check className={`w-3.5 h-3.5 ${isDark ? 'text-stone-900' : 'text-stone-50'}`} />
+                <Check className={`w-3.5 h-3.5 ${isDark ? 'text-stone-900' : 'text-white'}`} />
                 <span>COPIED TO CLIPBOARD!</span>
               </>
             ) : (
               <>
-                <Copy className={`w-3.5 h-3.5 ${isDark ? 'text-stone-900' : 'text-stone-50'}`} />
+                <Copy className={`w-3.5 h-3.5 ${isDark ? 'text-stone-900' : 'text-white'}`} />
                 <span>COPY HTML PAYLOAD</span>
               </>
             )}

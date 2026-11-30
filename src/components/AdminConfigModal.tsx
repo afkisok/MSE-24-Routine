@@ -207,7 +207,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 hover:bg-stone-200'
-                  : 'bg-stone-900 text-stone-50 hover:bg-stone-800'
+                  : 'bg-stone-900 text-white hover:bg-stone-800'
               }`}
             >
               {savedSuccess ? (

@@ -115,7 +115,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border cursor-pointer select-none touch-manipulation transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 border-stone-100 hover:bg-stone-200'
-                  : 'bg-stone-900 text-stone-50 border-stone-900 hover:bg-stone-800'
+                  : 'bg-stone-900 text-white border-stone-900 hover:bg-stone-800'
               }`}
             >
               <svg

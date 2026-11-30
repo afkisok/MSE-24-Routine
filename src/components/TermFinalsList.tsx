@@ -120,7 +120,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                   isNextDate
                     ? isDark
                       ? 'bg-stone-100 border-transparent text-stone-900 group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
-                      : 'bg-stone-900 border-transparent text-stone-50 group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.2)]'
+                      : 'bg-stone-900 border-transparent text-white group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.2)]'
                     : isDark
                     ? 'bg-[#1E1D1C] border-transparent text-stone-100 group-hover/row:bg-[#252422] hover:bg-[#262523] hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.42)]'
                     : 'bg-white border-transparent text-stone-900 group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.09)]'

@@ -472,7 +472,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           const textColorClass = isToday
             ? isDark
               ? 'text-stone-900'
-              : 'text-stone-50'
+              : 'text-white'
             : isDark
             ? 'text-stone-100'
             : 'text-stone-900';

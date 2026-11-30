@@ -152,7 +152,7 @@ export const GroupFilterControl: React.FC<GroupFilterControlProps> = ({
                 isSelected
                   ? isDark
                     ? 'text-stone-900'
-                    : 'text-stone-50'
+                    : 'text-white'
                   : isDark
                   ? 'text-stone-400 hover:text-stone-100'
                   : 'text-stone-600 hover:text-stone-900'
