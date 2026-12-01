@@ -3,7 +3,9 @@ import {
   animate,
   AnimatePresence,
   motion,
+  useMotionValue,
   useReducedMotion,
+  useSpring,
   type Variants,
 } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
@@ -47,6 +49,14 @@ const COUNT_ROLL_SPRING = {
   damping: 24,
   mass: 0.88,
 };
+
+// Overdamped, zero-overshoot spring so edge fades track slow drags 1:1
+// and ease smoothly (~200ms) during fast swipes without snapping.
+const EDGE_FADE_SPRING = {
+  stiffness: 300,
+  damping: 35,
+  mass: 0.72,
+} as const;
 
 const COUNT_ROLL_VARIANTS: Variants = {
   enter: (dir: number) => ({
@@ -200,11 +210,12 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
   const activeScrollRef = scrollRef ?? internalScrollRef;
   const headerAxisRef = useRef<HTMLDivElement | null>(null);
   const dayRailRef = useRef<HTMLDivElement | null>(null);
-  const leftFadeRef = useRef<HTMLDivElement | null>(null);
-  const rightFadeRef = useRef<HTMLDivElement | null>(null);
   const isCollapsedRef = useRef<boolean>(false);
-  const showLeftFadeRef = useRef<boolean>(false);
-  const showRightFadeRef = useRef<boolean>(false);
+  const hasInitializedFadesRef = useRef<boolean>(false);
+  const leftFadeTarget = useMotionValue(0);
+  const rightFadeTarget = useMotionValue(0);
+  const leftFadeOpacity = useSpring(leftFadeTarget, EDGE_FADE_SPRING);
+  const rightFadeOpacity = useSpring(rightFadeTarget, EDGE_FADE_SPRING);
   const [axisWidthPx, setAxisWidthPx] = useState<number>(minTrackWidthPx - 48);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const scrollAnimRef = useRef<{ stop: () => void } | null>(null);
@@ -290,24 +301,39 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
       maxScrollRef.current = Math.max(0, el.scrollWidth - el.clientWidth);
     }
     const maxScroll = maxScrollRef.current;
-    const leftOffset = el.scrollLeft;
-    const rightRemaining = maxScroll - leftOffset;
+    const leftOffset = Math.max(0, el.scrollLeft);
+    const rightRemaining = Math.max(0, maxScroll - leftOffset);
 
-    const nextShowLeft = maxScroll > 16 && leftOffset > 16;
-    const nextShowRight = maxScroll > 16 && rightRemaining > 16;
+    // Smoothly interpolate edge-fade opacities 1:1 with scroll position (S-curve smoothstep)
+    const smoothstep = (edge0: number, edge1: number, x: number): number => {
+      if (edge1 <= edge0) return x >= edge1 ? 1 : 0;
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    };
 
-    // Mutate edge-fade opacities directly on DOM to avoid mid-swipe React re-renders
-    if (showLeftFadeRef.current !== nextShowLeft) {
-      showLeftFadeRef.current = nextShowLeft;
-      if (leftFadeRef.current) {
-        leftFadeRef.current.style.opacity = nextShowLeft ? '1' : '0';
-      }
-    }
-    if (showRightFadeRef.current !== nextShowRight) {
-      showRightFadeRef.current = nextShowRight;
-      if (rightFadeRef.current) {
-        rightFadeRef.current.style.opacity = nextShowRight ? '1' : '0';
-      }
+    const overflowStrength = smoothstep(0, 28, maxScroll);
+    const rampStart = 4;
+    const rampSpan = Math.min(72, Math.max(24, maxScroll * 0.45));
+    const nextLeftOpacity =
+      overflowStrength > 0
+        ? overflowStrength * smoothstep(rampStart, rampStart + rampSpan, leftOffset)
+        : 0;
+    const nextRightOpacity =
+      overflowStrength > 0
+        ? overflowStrength * smoothstep(rampStart, rampStart + rampSpan, rightRemaining)
+        : 0;
+
+    // Update MotionValues directly (zero React re-renders, immune to startTransition stale-style clobber)
+    const shouldJumpImmediately = !hasInitializedFadesRef.current || shouldReduceMotion;
+    if (shouldJumpImmediately) {
+      hasInitializedFadesRef.current = true;
+      leftFadeTarget.jump(nextLeftOpacity);
+      leftFadeOpacity.jump(nextLeftOpacity);
+      rightFadeTarget.jump(nextRightOpacity);
+      rightFadeOpacity.jump(nextRightOpacity);
+    } else {
+      leftFadeTarget.set(nextLeftOpacity);
+      rightFadeTarget.set(nextRightOpacity);
     }
 
     const prevCollapsed = isCollapsedRef.current;
@@ -409,11 +435,10 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         }`}
       >
         {/* Full-height left-edge stacked scrim fog glued to the rail's right edge */}
-        <div
-          ref={leftFadeRef}
+        <motion.div
           aria-hidden="true"
-          style={{ opacity: showLeftFadeRef.current ? 1 : 0 }}
-          className="timeline-fade-left pointer-events-none absolute top-0 bottom-0 left-full w-14 transition-opacity duration-200 ease-out"
+          style={{ opacity: leftFadeOpacity }}
+          className="timeline-fade-left pointer-events-none absolute top-0 bottom-0 left-full w-14 will-change-[opacity]"
         />
 
         {/* Static Header Axis Box (h-11) — Day label recedes smoothly before rail narrows */}
@@ -537,11 +562,10 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
       {/* 2. FULL-WIDTH TIMELINE TRACK CONTAINER (CONSTANT clientWidth — ZERO LAYOUT THRASH ON SCROLL) */}
       <div className="relative flex-1 min-w-0 overflow-hidden flex flex-col">
         {/* Full-height right edge-fade stacked scrim overlay (top-0 bottom-0, z-20 beneath z-30 divider) */}
-        <div
-          ref={rightFadeRef}
+        <motion.div
           aria-hidden="true"
-          style={{ opacity: showRightFadeRef.current ? 1 : 0 }}
-          className="timeline-fade-right pointer-events-none absolute top-0 bottom-0 right-0 w-14 z-20 transition-opacity duration-200 ease-out"
+          style={{ opacity: rightFadeOpacity }}
+          className="timeline-fade-right pointer-events-none absolute top-0 bottom-0 right-0 w-14 z-20 will-change-[opacity]"
         />
 
         <div
@@ -750,42 +774,44 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     </>
                   )}
 
-                  {/* Scheduled Flight / Class Slots */}
-                  <div className="relative w-full h-full">
-                    {dayItems.length === 0 ? (
-                      <div
-                        className={`h-full flex items-center justify-center text-xs font-sans ${
-                          isDark ? 'text-stone-500' : 'text-stone-400'
-                        }`}
-                      >
-                        No classes scheduled for {day}
-                      </div>
-                    ) : (
-                      dayItems.map(({ event: evt, groupVariant }, idx) => {
-                        const isDimmed =
-                          (selectedGroup === 'Group A' && groupVariant === 'B') ||
-                          (selectedGroup === 'Group B' && groupVariant === 'A');
-                        const eventKey = evt.id || `${day}-${evt.startTime}-${idx}`;
-                        const isHighlighted = highlightedEventKey === eventKey;
+                  {/* Scheduled Flight / Class Slots (py-1 inside py-1 row matches day tile p-2 height exactly) */}
+                  <div className="w-full h-full py-1">
+                    <div className="relative w-full h-full">
+                      {dayItems.length === 0 ? (
+                        <div
+                          className={`h-full flex items-center justify-center text-xs font-sans ${
+                            isDark ? 'text-stone-500' : 'text-stone-400'
+                          }`}
+                        >
+                          No classes scheduled for {day}
+                        </div>
+                      ) : (
+                        dayItems.map(({ event: evt, groupVariant }, idx) => {
+                          const isDimmed =
+                            (selectedGroup === 'Group A' && groupVariant === 'B') ||
+                            (selectedGroup === 'Group B' && groupVariant === 'A');
+                          const eventKey = evt.id || `${day}-${evt.startTime}-${idx}`;
+                          const isHighlighted = highlightedEventKey === eventKey;
 
-                        return (
-                          <SlotCard
-                            key={eventKey}
-                            event={evt}
-                            onSelect={onSelectEvent}
-                            theme={theme}
-                            isDimmed={isDimmed}
-                            isHighlighted={isHighlighted}
-                            highlightPhase={isHighlighted ? highlightPhase : null}
-                            highlightSeq={highlightSeq}
-                            totalDayMinutes={safeTotalMinutes}
-                            startupDelay={
-                              baseDelay + Math.min(0.28, 0.05 + dayIdx * 0.042 + idx * 0.028)
-                            }
-                          />
-                        );
-                      })
-                    )}
+                          return (
+                            <SlotCard
+                              key={eventKey}
+                              event={evt}
+                              onSelect={onSelectEvent}
+                              theme={theme}
+                              isDimmed={isDimmed}
+                              isHighlighted={isHighlighted}
+                              highlightPhase={isHighlighted ? highlightPhase : null}
+                              highlightSeq={highlightSeq}
+                              totalDayMinutes={safeTotalMinutes}
+                              startupDelay={
+                                baseDelay + Math.min(0.28, 0.05 + dayIdx * 0.042 + idx * 0.028)
+                              }
+                            />
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
