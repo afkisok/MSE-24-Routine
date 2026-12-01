@@ -59,10 +59,11 @@ interface SlotCardProps {
 /**
  * Bold, gently curved geometric crimson exclamation mark for Exam / CT tile corners.
  */
-const GeometricExamExclamationMark: React.FC<{
+export const GeometricExamExclamationMark: React.FC<{
   className?: string;
   outlineColor: string;
-}> = ({ className, outlineColor }) => (
+  fillColor?: string;
+}> = ({ className, outlineColor, fillColor = '#9E2C2C' }) => (
   <svg
     viewBox="0 0 15 26"
     fill="none"
@@ -71,7 +72,7 @@ const GeometricExamExclamationMark: React.FC<{
   >
     <path
       d="M7.5 2.8 Q7.6 1.2 9.3 1.7 L11.7 2.4 Q13.4 2.9 12.9 4.6 Q11.5 9.6 8.9 14.9 Q8.2 16.3 6.7 15.9 L5.8 15.65 Q4.2 15.2 4.8 13.8 Q7.0 8.5 7.5 2.8 Z"
-      fill="#9E2A2B"
+      fill={fillColor}
       stroke={outlineColor}
       strokeWidth="2.4"
       strokeLinejoin="round"
@@ -85,7 +86,7 @@ const GeometricExamExclamationMark: React.FC<{
       height="5.2"
       rx="1.6"
       transform="rotate(14 4.8 21.1)"
-      fill="#9E2A2B"
+      fill={fillColor}
       stroke={outlineColor}
       strokeWidth="2.4"
       strokeLinejoin="round"
@@ -336,7 +337,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={`Canceled: ${event.subject}`}
-        className={`absolute inset-y-0 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between h-full p-2.5 focus-visible:outline-none focus-visible:ring-1 ${
+        className={`absolute inset-y-0 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between h-full px-3 py-2.5 focus-visible:outline-none focus-visible:ring-1 ${
           isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
         } ${getThemeClasses()}`}
       >
@@ -414,7 +415,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               ? { y: liftY, scale: liftScale }
               : undefined
           }
-          className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between items-center text-center p-1.5 overflow-visible ${
+          className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between items-center text-center px-2 py-2 overflow-visible ${
             isHighlightActive ? 'will-change-transform' : ''
           } ${getThemeClasses()}`}
         >
@@ -435,6 +436,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           >
             <GeometricExamExclamationMark
               outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+              fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
               className="w-full h-full block"
             />
           </motion.span>
@@ -524,7 +526,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             ? { y: liftY, scale: liftScale }
             : undefined
         }
-        className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out group flex flex-col justify-between p-2.5 overflow-visible ${
+        className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out group flex flex-col justify-between px-3 py-2.5 overflow-visible ${
           isHighlightActive ? 'will-change-transform' : ''
         } ${getThemeClasses()}`}
       >
@@ -546,6 +548,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           >
             <GeometricExamExclamationMark
               outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+              fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
               className="w-full h-full block"
             />
           </motion.span>

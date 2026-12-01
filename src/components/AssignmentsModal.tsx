@@ -29,7 +29,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
       onClose={onClose}
       theme={theme}
       ariaLabel="Active Assignments"
-      sheetClassName="p-4 sm:p-6 overflow-hidden"
+      sheetClassName="p-5 sm:p-6 overflow-hidden"
       renderHeader={(grabHandle) => (
         <>
           {grabHandle}

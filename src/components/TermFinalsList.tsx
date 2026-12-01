@@ -79,7 +79,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
       initial={useStartupTiming ? { opacity: 0, y: 16, scale: 0.975 } : false}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={startupTextTransition(baseDelay)}
-      className={`rounded-[20px] p-2 border select-none transition-colors ${
+      className={`rounded-[var(--se-tray-radius)] p-2 border select-none transition-colors ${
         isDark
           ? 'bg-[#100F0E] border-transparent shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
           : 'bg-[#EAE8E2] border-transparent shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'
@@ -116,7 +116,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                 onHoverEnd={() => {
                   setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
                 }}
-                className={`w-20 shrink-0 rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-200 ease-out border ${
+                className={`w-20 shrink-0 rounded-xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-200 ease-out border ${
                   isNextDate
                     ? isDark
                       ? 'bg-stone-100 border-transparent text-stone-900 group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'

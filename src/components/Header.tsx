@@ -52,7 +52,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     ? 'question'
     : 'period';
   const punctuationChar = punctuationVariant === 'question' ? '?' : '.';
-  const crimsonTextClass = isDark ? 'text-[#E5484D]' : 'text-[#9E2C2C]';
+  const crimsonTextClass = isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]';
 
   const prevMastheadKeyRef = useRef(mastheadKey);
   const hasSwitchedMastheadRef = useRef(false);

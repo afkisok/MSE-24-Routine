@@ -127,7 +127,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       onClose={onClose}
       theme={theme}
       ariaLabelledBy="admin-modal-title"
-      sheetClassName="p-4 sm:p-6 overflow-hidden"
+      sheetClassName="p-5 sm:p-6 overflow-hidden"
       renderHeader={(grabHandle) => (
         <>
           {grabHandle}
@@ -155,7 +155,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 className={
                   syncStatus.status === 'error'
                     ? isDark
-                      ? 'text-[#E5484D]'
+                      ? 'text-[#DC6B6B]'
                       : 'text-[#9E2C2C]'
                     : isDark
                     ? 'text-stone-200'
@@ -342,7 +342,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onClick={() => setShowPin((prev) => !prev)}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label={showPin ? 'Hide new PIN' : 'Show new PIN'}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
+                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-[calc(var(--radius-xl)-0.375rem)] inline-flex items-center justify-center cursor-pointer transition-colors ${
                   isDark
                     ? 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
                     : 'text-stone-500 hover:text-stone-900 hover:bg-black/[0.05]'
@@ -381,7 +381,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           {pinError && (
             <p
               className={`mt-2 text-[11px] font-medium ${
-                isDark ? 'text-[#E5484D]' : 'text-[#9E2C2C]'
+                isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
               }`}
             >
               {pinError}

@@ -8,11 +8,13 @@ import {
   CARD_INTERACTION_SPRING,
   EASE_OUT_EXPO,
   MICRO_FADE_TRANSITION,
+  STARTUP_BADGE_SPRING,
   startupPopTransition,
   startupTextTransition,
   TACTILE_SPRING,
   VIEW_TRANSITION,
 } from '../utils/springs';
+import { GeometricExamExclamationMark } from './SlotCard';
 import {
   getTermFinalRelativeLabel,
   isTermFinalUpcoming,
@@ -121,35 +123,38 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             whileHover={{ y: -1.5, scale: 1.025 }}
             whileTap={{ scale: 0.94 }}
             transition={TACTILE_SPRING}
-            className={`relative h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-colors duration-200 cursor-pointer select-none ${
+            className={`relative overflow-visible h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-colors duration-200 cursor-pointer select-none ${
               isDark
                 ? 'bg-[#1E1D1C] border-transparent text-stone-100 hover:bg-[#262523]'
                 : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50'
             }`}
           >
             {assignmentsCount > 0 && (
-              <>
-                {!shouldReduceMotion && (
-                  <motion.span
-                    aria-hidden="true"
-                    initial={{ scale: 1, opacity: 0.55 }}
-                    animate={{ scale: [1, 2.3], opacity: [0.55, 0] }}
-                    transition={{
-                      duration: 2.1,
-                      repeat: Infinity,
-                      repeatDelay: 2.2,
-                      ease: EASE_OUT_EXPO,
-                    }}
-                    className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full pointer-events-none bg-[#9E2C2C]"
-                  />
-                )}
-                <span
-                  className={`absolute top-0 right-0 w-2.5 h-2.5 rounded-full ring-2 pointer-events-none bg-[#9E2C2C] ${
-                    isDark ? 'ring-[#161514]' : 'ring-[#F4F3EF]'
-                  }`}
-                  aria-hidden="true"
+              <motion.span
+                aria-hidden="true"
+                initial={
+                  shouldReduceMotion ? false : { opacity: 0, scale: 0.35, y: 6, rotate: -18 }
+                }
+                animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0.14 }
+                    : {
+                        opacity: { duration: 0.2, delay: 0.28, ease: EASE_OUT_EXPO },
+                        scale: { ...STARTUP_BADGE_SPRING, delay: 0.28 },
+                        y: { ...STARTUP_BADGE_SPRING, delay: 0.28 },
+                        rotate: { ...STARTUP_BADGE_SPRING, delay: 0.28 },
+                      }
+                }
+                style={{ transformOrigin: '45% 85%' }}
+                className="pointer-events-none absolute -top-[7px] -right-[1px] w-[12.5px] h-[21.5px] z-20 shrink-0 block"
+              >
+                <GeometricExamExclamationMark
+                  outlineColor={isDark ? '#161514' : '#F4F3EF'}
+                  fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
+                  className="w-full h-full block"
                 />
-              </>
+              </motion.span>
             )}
             <span className="leading-none">Assignments</span>
           </motion.button>
@@ -260,7 +265,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       onSelectTermFinal?.(heroExam);
                     }
                   }}
-                  className={`relative overflow-hidden rounded-[20px] p-4 sm:p-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
+                  className={`relative overflow-hidden rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
                     isDark
                       ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_10px_24px_-6px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#242321] hover:shadow-[0_3px_8px_rgba(0,0,0,0.34),0_14px_28px_-6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]'
                       : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_6px_18px_-4px_rgba(28,25,23,0.08)] hover:bg-stone-50/70 hover:shadow-[0_2px_4px_rgba(28,25,23,0.05),0_10px_24px_-6px_rgba(28,25,23,0.11)]'
@@ -372,7 +377,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                             onSelectTermFinal?.(exam);
                           }
                         }}
-                        className={`py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-200 ease-out ${
+                        className={`py-2.5 px-3 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-200 ease-out ${
                           isDark ? 'hover:bg-[#1C1A18]' : 'hover:bg-stone-100'
                         }`}
                       >
@@ -566,7 +571,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     onSelectEvent(event);
                   }
                 }}
-                className={`relative overflow-hidden rounded-[20px] p-4 sm:p-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
+                className={`relative overflow-hidden rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
                   isDark
                     ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_10px_24px_-6px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#242321] hover:shadow-[0_3px_8px_rgba(0,0,0,0.34),0_14px_28px_-6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]'
                     : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_6px_18px_-4px_rgba(28,25,23,0.08)] hover:bg-stone-50/70 hover:shadow-[0_2px_4px_rgba(28,25,23,0.05),0_10px_24px_-6px_rgba(28,25,23,0.11)]'
@@ -701,7 +706,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           onSelectEvent(event);
                         }
                       }}
-                      className={`py-2.5 px-2.5 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-200 ease-out ${
+                      className={`py-2.5 px-3 flex items-center justify-between gap-3 cursor-pointer rounded-xl transition-colors duration-200 ease-out ${
                         isDark ? 'hover:bg-[#1C1A18]' : 'hover:bg-stone-100'
                       }`}
                     >

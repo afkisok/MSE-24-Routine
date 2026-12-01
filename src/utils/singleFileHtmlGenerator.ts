@@ -1252,7 +1252,7 @@ export function generateSingleFileHtml(): string {
       el.textContent = text;
       if (status === 'error') {
         el.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ' + 
-          (isDark ? 'bg-rose-950/70 text-rose-300 border-rose-800' : 'bg-rose-50 text-rose-700 border-rose-200');
+          (isDark ? 'bg-[#DC6B6B]/20 text-[#DC6B6B] border-[#DC6B6B]/50' : 'bg-[#9E2C2C]/10 text-[#9E2C2C] border-[#9E2C2C]/30');
         if (icon) icon.classList.remove('animate-spin');
       } else if (status === 'success') {
         el.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ' + 

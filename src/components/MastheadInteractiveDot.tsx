@@ -855,7 +855,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     );
   };
 
-  const accentHex = isDark ? '#E5484D' : '#9E2C2C';
+  const accentHex = isDark ? '#DC6B6B' : '#9E2C2C';
 
   return (
     <>
@@ -899,7 +899,9 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                 ? 'Playful interactive question mark'
                 : 'Playful interactive period'
             }
-            className="relative inline-block align-baseline p-0 m-0 border-0 bg-transparent font-[inherit] text-[length:inherit] font-semibold leading-[1.06] tracking-[inherit] cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/50 rounded-md"
+            className={`relative inline-block align-baseline p-0 m-0 border-0 bg-transparent font-[inherit] text-[length:inherit] font-semibold leading-[1.06] tracking-[inherit] cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 ${
+              isDark ? 'focus-visible:ring-[#DC6B6B]/50' : 'focus-visible:ring-[#9E2C2C]/50'
+            } rounded-md`}
           >
             {/* Generous invisible pointer/touch hitbox without shifting surrounding serif kerning */}
             <span aria-hidden="true" className="absolute -inset-x-3 -inset-y-2 z-20" />

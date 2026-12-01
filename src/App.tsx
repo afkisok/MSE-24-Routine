@@ -1878,7 +1878,7 @@ export default function App() {
             : undefined
         }
         className={`relative min-h-dvh flex flex-col w-full max-w-full overflow-x-clip font-sans ${
-          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[20px] overflow-hidden' : ''
+          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[var(--se-tray-radius)] overflow-hidden' : ''
         } ${
           isDark
             ? 'text-stone-100 selection:bg-stone-800 selection:text-stone-100'
@@ -1900,7 +1900,7 @@ export default function App() {
           mastheadLines={mastheadLines}
         />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-6 flex flex-col overflow-x-hidden">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-6 flex flex-col overflow-x-clip">
         {/* 'UP NEXT' UPCOMING SESSIONS DEPARTURES WIDGET */}
         <AtAGlanceWidget
           events={events}
@@ -2154,7 +2154,11 @@ export default function App() {
                         transition={{ duration: 0.52, ease: EASE_OUT_EXPO }}
                         className="inline-flex items-center justify-center shrink-0"
                       >
-                        <Clock className="w-3.5 h-3.5 shrink-0 text-[#9E2C2C]" />
+                        <Clock
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                          }`}
+                        />
                       </motion.span>
                       <span className="leading-none">Now</span>
                     </>
@@ -2167,7 +2171,11 @@ export default function App() {
                         transition={{ duration: 0.46, ease: EASE_OUT_EXPO }}
                         className="inline-flex items-center justify-center shrink-0"
                       >
-                        <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#9E2C2C]" />
+                        <ArrowRight
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                          }`}
+                        />
                       </motion.span>
                       <span className="leading-none">Next</span>
                     </>

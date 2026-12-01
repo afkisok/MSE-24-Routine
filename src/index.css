@@ -84,7 +84,7 @@ body::-webkit-scrollbar,
   background-color: #1C1917;
   color: #FAFAF9;
   padding: 8px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -116,7 +116,7 @@ html.dark .aviation-btn-primary:hover {
   background-color: #FFFFFF;
   color: #1C1917;
   padding: 8px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   font-size: 12px;
   font-weight: 500;
   border: 1px solid #D6D3D1;
@@ -159,6 +159,37 @@ html.dark .aviation-btn-secondary:hover {
 :root {
   --day-rail-spring: cubic-bezier(0.34, 1.18, 0.64, 1);
   --day-rail-spring-title: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
+}
+
+/* ============================================================================
+   N = 3 SUPERELLIPSE CORNERS (|x|^3 + |y|^3 = 1 -> K = log2(3) ≈ 1.585)
+   Applies true continuous n=3 superellipse geometry to all rounded surfaces
+   while keeping pure circles & capsule pills (rounded-full) round.
+   Optical radius compensation (~1.25x) preserves openness while keeping
+   outer/inner nested surfaces strictly concentric (R_outer = R_inner + pad).
+   ============================================================================ */
+@supports (corner-shape: superellipse(1.585)) {
+  :root {
+    --radius-md: 0.5rem;
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.9375rem;
+    --radius-2xl: 1.25rem;
+    --radius-3xl: 1.875rem;
+    --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
+  }
+
+  [class*="rounded-"]:not([class*="rounded-full"]):not([class*="rounded-none"]),
+  .aviation-btn-primary,
+  .aviation-btn-secondary,
+  .badge-group {
+    corner-shape: superellipse(1.585);
+  }
+
+  .badge-group {
+    border-radius: 5px;
+    padding: 1.5px 5px;
+  }
 }
 
 @supports (transition-timing-function: linear(0, 1)) {

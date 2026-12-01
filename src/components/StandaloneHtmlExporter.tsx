@@ -84,7 +84,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           : 'bg-white border-stone-200 text-stone-900'
       }`}
     >
-      <div className="w-full p-4 sm:p-6 flex flex-col max-h-[90vh]">
+      <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
         <div
           className={`flex items-center justify-between pb-4 mb-4 border-b transition-colors ${
             isDark ? 'border-stone-800' : 'border-stone-200'

@@ -120,7 +120,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
           : 'bg-white border-stone-200 text-stone-900 shadow-stone-300/50'
       }`}
     >
-      <div className="w-full p-4 sm:p-6 flex flex-col">
+      <div className="w-full p-5 sm:p-6 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">

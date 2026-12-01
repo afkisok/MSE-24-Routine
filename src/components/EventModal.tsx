@@ -46,7 +46,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
     <BottomSheetModal
       onClose={onClose}
       theme={theme}
-      sheetClassName="p-4 sm:p-6 overflow-y-auto no-scrollbar"
+      sheetClassName="p-5 sm:p-6 overflow-y-auto no-scrollbar"
       renderHeader={(grabHandle) => (
         <>
           {grabHandle}
@@ -79,7 +79,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
                 return (
                   <>
                     <span> for </span>
-                    <span className="text-[#9E2C2C]">{groupPhrase}</span>
+                    <span className={isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'}>{groupPhrase}</span>
                   </>
                 );
               })()}

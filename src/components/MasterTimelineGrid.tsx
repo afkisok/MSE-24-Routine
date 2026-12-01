@@ -646,10 +646,10 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     initial={{ opacity: 0, scale: 0.68, y: -8 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={startupPopTransition(baseDelay + 0.14, 0.22)}
-                    className={`h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap bg-[#9E2C2C] text-white ${
+                    className={`h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap ${
                       isDark
-                        ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
-                        : 'shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
+                        ? 'bg-[#DC6B6B] text-[#100F0E] shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
+                        : 'bg-[#9E2C2C] text-white shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
                     }`}
                   >
                     {formatMinutesTo12Hour(DAY_START_MINUTES + currentMinuteOffset)}
@@ -727,7 +727,9 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                             delay: isHighlightedLiftedOverNow ? 0 : 0.12,
                             ease: EASE_OUT_EXPO,
                           }}
-                          className={`block w-full h-full rounded-full bg-[#9E2C2C] ${nowLineShadowClass}`}
+                          className={`block w-full h-full rounded-full ${
+                            isDark ? 'bg-[#DC6B6B]' : 'bg-[#9E2C2C]'
+                          } ${nowLineShadowClass}`}
                         />
                       </motion.div>
 
@@ -768,7 +770,9 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                             marginLeft: '-1.25px',
                             transformOrigin: 'top center',
                           }}
-                          className={`absolute top-0 bottom-0 w-[2.5px] rounded-full z-[36] pointer-events-none bg-[#9E2C2C] ${nowLineShadowClass}`}
+                          className={`absolute top-0 bottom-0 w-[2.5px] rounded-full z-[36] pointer-events-none ${
+                            isDark ? 'bg-[#DC6B6B]' : 'bg-[#9E2C2C]'
+                          } ${nowLineShadowClass}`}
                         />
                       )}
                     </>

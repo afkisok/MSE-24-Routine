@@ -24,7 +24,7 @@ export const DispatchLogSection: React.FC<DispatchLogSectionProps> = ({
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-sans font-semibold uppercase ${
               isDark
-                ? 'bg-[#9E2C2C]/20 text-[#9E2C2C] border border-[#9E2C2C]/50'
+                ? 'bg-[#DC6B6B]/20 text-[#DC6B6B] border border-[#DC6B6B]/50'
                 : 'bg-[#9E2C2C]/10 text-[#9E2C2C] border border-[#9E2C2C]/30'
             }`}
           >
