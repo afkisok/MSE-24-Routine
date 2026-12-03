@@ -22,7 +22,9 @@ import {
 } from './utils/termFinalUtils';
 import { getScheduleMastheadLines } from './utils/mastheadCopy';
 import {
+  ACR_NAME_STORAGE_KEY,
   ACR_WHATSAPP_STORAGE_KEY,
+  CR_NAME_STORAGE_KEY,
   CR_WHATSAPP_STORAGE_KEY,
   sanitizeWhatsAppHandle,
 } from './utils/whatsappContact';
@@ -274,6 +276,20 @@ export default function App() {
   const [acrWhatsApp, setAcrWhatsApp] = useState<string>(() => {
     try {
       return localStorage.getItem(ACR_WHATSAPP_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [crName, setCrName] = useState<string>(() => {
+    try {
+      return localStorage.getItem(CR_NAME_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [acrName, setAcrName] = useState<string>(() => {
+    try {
+      return localStorage.getItem(ACR_NAME_STORAGE_KEY) || '';
     } catch {
       return '';
     }
@@ -1403,9 +1419,16 @@ export default function App() {
     fetchAndSync(resolvedUrl);
   };
 
-  const handleSaveContacts = (nextCrWhatsApp: string, nextAcrWhatsApp: string) => {
+  const handleSaveContacts = (
+    nextCrWhatsApp: string,
+    nextAcrWhatsApp: string,
+    nextCrName: string,
+    nextAcrName: string
+  ) => {
     const trimmedCr = nextCrWhatsApp.trim();
     const trimmedAcr = nextAcrWhatsApp.trim();
+    const trimmedCrName = nextCrName.trim();
+    const trimmedAcrName = nextAcrName.trim();
     try {
       if (trimmedCr) {
         localStorage.setItem(CR_WHATSAPP_STORAGE_KEY, trimmedCr);
@@ -1417,11 +1440,23 @@ export default function App() {
       } else {
         localStorage.removeItem(ACR_WHATSAPP_STORAGE_KEY);
       }
+      if (trimmedCrName) {
+        localStorage.setItem(CR_NAME_STORAGE_KEY, trimmedCrName);
+      } else {
+        localStorage.removeItem(CR_NAME_STORAGE_KEY);
+      }
+      if (trimmedAcrName) {
+        localStorage.setItem(ACR_NAME_STORAGE_KEY, trimmedAcrName);
+      } else {
+        localStorage.removeItem(ACR_NAME_STORAGE_KEY);
+      }
     } catch (e) {
       console.warn('Failed to save WhatsApp contact settings:', e);
     }
     setCrWhatsApp(trimmedCr);
     setAcrWhatsApp(trimmedAcr);
+    setCrName(trimmedCrName);
+    setAcrName(trimmedAcrName);
     if (!sanitizeWhatsAppHandle(trimmedCr) && !sanitizeWhatsAppHandle(trimmedAcr)) {
       setIsCrContactOpen(false);
     }
@@ -2389,6 +2424,8 @@ export default function App() {
               key="cr-contact-modal"
               crWhatsApp={crWhatsApp}
               acrWhatsApp={acrWhatsApp}
+              crName={crName}
+              acrName={acrName}
               onClose={() => setIsCrContactOpen(false)}
               theme={theme}
             />
@@ -2399,6 +2436,8 @@ export default function App() {
               currentUrl={activeCsvUrl}
               currentCrWhatsApp={crWhatsApp}
               currentAcrWhatsApp={acrWhatsApp}
+              currentCrName={crName}
+              currentAcrName={acrName}
               onSaveUrl={handleSaveAdminUrl}
               onSaveContacts={handleSaveContacts}
               onResetToOfficialDefault={handleResetToOfficialDefault}

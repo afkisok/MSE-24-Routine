@@ -350,6 +350,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     >
                       <motion.div
                         data-tour-class-card="true"
+                        data-tour-target={idx === 0 ? 'upcoming-row-2' : undefined}
                         whileHover={{ x: 3 }}
                         whileTap={{ scale: 0.985 }}
                         transition={CARD_INTERACTION_SPRING}
@@ -687,6 +688,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   >
                     <motion.div
                       data-tour-class-card="true"
+                      data-tour-target={index === 0 ? 'upcoming-row-2' : undefined}
                       whileHover={{ x: 3 }}
                       whileTap={{ scale: 0.985 }}
                       transition={CARD_INTERACTION_SPRING}

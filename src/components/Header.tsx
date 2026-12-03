@@ -429,7 +429,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         {/* Standalone Editorial Serif Masthead directly below MSE '24 */}
         <h1
           ref={headingRef}
-          className={`relative mt-6 mb-0 font-['Newsreader',Georgia,serif] text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] ${
+          style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
+          className={`relative mt-6 mb-0 select-none font-['Newsreader',Georgia,serif] text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] ${
             isDark ? 'text-stone-100' : 'text-stone-900'
           }`}
         >
@@ -448,7 +449,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           </span>
 
           {/* Overlapping editorial serif lines (zero blank gap between outgoing & incoming copy) */}
-          <span className="absolute inset-0 z-10 block pointer-events-none">
+          <span
+            style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
+            className="absolute inset-0 z-10 block pointer-events-none select-none"
+          >
             <AnimatePresence>
               <motion.span
                 key={mastheadKey}

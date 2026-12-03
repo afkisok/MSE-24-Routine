@@ -1,5 +1,7 @@
 export const CR_WHATSAPP_STORAGE_KEY = 'admin_cr_whatsapp';
 export const ACR_WHATSAPP_STORAGE_KEY = 'admin_acr_whatsapp';
+export const CR_NAME_STORAGE_KEY = 'admin_cr_name';
+export const ACR_NAME_STORAGE_KEY = 'admin_acr_name';
 
 const WHATSAPP_PREFILL_TEXT = 'Hey, regarding the MSE 24 routine: ';
 

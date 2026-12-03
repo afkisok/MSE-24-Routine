@@ -8,6 +8,8 @@ import { buildWhatsAppUrl } from '../utils/whatsappContact';
 interface CrContactModalProps {
   crWhatsApp: string;
   acrWhatsApp: string;
+  crName?: string;
+  acrName?: string;
   onClose: () => void;
   theme?: 'light' | 'dark';
 }
@@ -15,6 +17,8 @@ interface CrContactModalProps {
 export const CrContactModal: React.FC<CrContactModalProps> = ({
   crWhatsApp,
   acrWhatsApp,
+  crName = '',
+  acrName = '',
   onClose,
   theme = 'light',
 }) => {
@@ -24,19 +28,27 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
 
   if (!crUrl && !acrUrl) return null;
 
-  const title =
-    crUrl && acrUrl
-      ? 'Contact CR & ACR'
-      : crUrl
-      ? 'Contact CR'
-      : 'Contact ACR';
-
-  const actions: Array<{ id: 'cr' | 'acr'; label: string; href: string }> = [];
+  const actions: Array<{
+    id: 'cr' | 'acr';
+    name: string;
+    roleLabel: 'CR' | 'ACR';
+    href: string;
+  }> = [];
   if (crUrl) {
-    actions.push({ id: 'cr', label: 'Message CR', href: crUrl });
+    actions.push({
+      id: 'cr',
+      name: crName.trim(),
+      roleLabel: 'CR',
+      href: crUrl,
+    });
   }
   if (acrUrl) {
-    actions.push({ id: 'acr', label: 'Message ACR', href: acrUrl });
+    actions.push({
+      id: 'acr',
+      name: acrName.trim(),
+      roleLabel: 'ACR',
+      href: acrUrl,
+    });
   }
 
   return (
@@ -59,7 +71,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
-              MSE &apos;24
+              CONTACT
             </div>
           </div>
         </>
@@ -74,7 +86,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
           isDark ? 'text-stone-100' : 'text-stone-900'
         }`}
       >
-        {title}
+        Reach your representatives
       </motion.h2>
 
       <motion.div
@@ -92,17 +104,23 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
             whileHover={{ y: -1, scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
             transition={TACTILE_SPRING}
-            className={`w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm font-semibold transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 ${
+            className={`w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-[#2A2927] text-stone-100 border border-white/[0.08] hover:bg-[#33312E] focus-visible:ring-stone-400'
+                ? 'bg-[#F5F5F4] text-stone-900 hover:bg-[#E7E5E4] focus-visible:ring-stone-400'
                 : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900'
             }`}
           >
-            <span className="leading-none">{action.label}</span>
-            <span className="inline-flex items-center gap-1 text-xs font-medium opacity-70 shrink-0 leading-none">
-              <span>WhatsApp</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+            <span className="leading-none truncate">
+              {action.name ? (
+                <>
+                  <span className="font-bold">{action.name}</span>
+                  <span className="font-normal opacity-75"> - {action.roleLabel}</span>
+                </>
+              ) : (
+                <span className="font-bold">Message {action.roleLabel}</span>
+              )}
             </span>
+            <ArrowUpRight className="w-4 h-4 opacity-70 shrink-0" />
           </motion.a>
         ))}
       </motion.div>

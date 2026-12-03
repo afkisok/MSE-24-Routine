@@ -6,7 +6,6 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
-  useSpring,
   type Transition,
 } from 'motion/react';
 
@@ -14,6 +13,7 @@ export interface HomeDotViewportRect {
   x: number;
   y: number;
   bottom: number;
+  size?: number;
 }
 
 interface TravelingDotTourProps {
@@ -44,25 +44,33 @@ interface TouchdownRipple {
 const TOUR_STOPS = [
   {
     id: 'hero-tile',
-    primarySelector: '[data-tour-target="hero-tile"]',
-    fallbackSelector: '[data-tour-target="at-a-glance"]',
+    primarySelector: '[data-tour-target="upcoming-row-2"]',
+    fallbackSelector: '[data-tour-target="hero-tile"]',
+    tertiarySelector: '[data-tour-target="at-a-glance"]',
+    lead: 'Tap',
+    rest: ' any class for room & faculty',
     text: 'Tap any class for room & faculty',
   },
   {
     id: 'routine-grid',
     primarySelector: '[data-tour-target="routine-grid"]',
     fallbackSelector: '[data-tour-target="schedule-section"]',
+    tertiarySelector: null,
+    lead: 'Swipe',
+    rest: ' grid to view the full week',
     text: 'Swipe grid to view the full week',
   },
   {
     id: 'home-dot',
     primarySelector: null,
     fallbackSelector: null,
+    tertiarySelector: null,
+    lead: 'Hold',
+    rest: ' this dot anytime to reach CR',
     text: 'Hold this dot anytime to reach CR',
   },
 ] as const;
 
-const TRAIL_SPRING = { stiffness: 220, damping: 21, mass: 0.5 } as const;
 const PILL_TAP_SPRING: Transition = { type: 'spring', stiffness: 460, damping: 26, mass: 0.65 };
 
 export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
@@ -79,6 +87,7 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
   const [isPillVisible, setIsPillVisible] = useState(false);
   const [placement, setPlacement] = useState<StopPlacement | null>(null);
   const [ripples, setRipples] = useState<TouchdownRipple[]>([]);
+  const [dotSize, setDotSize] = useState<number>(5.6);
 
   const stepIndexRef = useRef<0 | 1 | 2>(0);
   const isPillVisibleRef = useRef(false);
@@ -104,11 +113,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
   const dotScaleY = useMotionValue(1);
   const dotRotate = useMotionValue(0);
   const dotOpacity = useMotionValue(0);
-
-  // Subtle crimson comet echo during airborne flights
-  const trailX = useSpring(dotX, TRAIL_SPRING);
-  const trailY = useSpring(dotY, TRAIL_SPRING);
-  const trailOpacity = useMotionValue(0);
 
   const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -148,7 +152,13 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
     if (!stop.primarySelector) return null;
     const primary = document.querySelector<HTMLElement>(stop.primarySelector);
     if (primary) return primary;
-    return stop.fallbackSelector ? document.querySelector<HTMLElement>(stop.fallbackSelector) : null;
+    if (stop.fallbackSelector) {
+      const fallback = document.querySelector<HTMLElement>(stop.fallbackSelector);
+      if (fallback) return fallback;
+    }
+    return stop.tertiarySelector
+      ? document.querySelector<HTMLElement>(stop.tertiarySelector)
+      : null;
   }, []);
 
   const computeDesiredScrollY = useCallback(
@@ -169,21 +179,21 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
       const docBottom = rect.bottom + currentScrollY;
 
       if (idx === 0) {
-        // Keep the main Upcoming Class card comfortably on-screen
+        // Keep the 2nd upcoming item row (below the At-a-Glance hero card) comfortably on-screen
         if (rect.top >= 48 && rect.bottom <= vh - 64) {
           return currentScrollY;
         }
-        const desired = docBottom - Math.min(vh - 96, Math.max(200, vh * 0.55));
+        const desired = docBottom - Math.min(vh - 96, Math.max(200, vh * 0.58));
         return Math.max(0, Math.min(maxScrollY, Math.round(desired)));
       }
 
-      // Step 2: Center the Weekly Routine grid comfortably in the viewport
-      const gridVisibleCenterY = rect.top + Math.min(rect.height / 2, 165);
-      if (gridVisibleCenterY >= 100 && gridVisibleCenterY <= vh - 110) {
+      // Step 2: Frame the Weekly Routine grid's top time header row comfortably in the upper-middle viewport
+      const headerCenterViewportY = rect.top + 22;
+      if (headerCenterViewportY >= 84 && headerCenterViewportY <= vh - 190) {
         return currentScrollY;
       }
-      const docCenter = docTop + Math.min(rect.height / 2, 165);
-      const desired = docCenter - Math.round(vh * 0.46);
+      const docHeaderCenter = docTop + 22;
+      const desired = docHeaderCenter - Math.round(vh * 0.3);
       return Math.max(0, Math.min(maxScrollY, Math.round(desired)));
     },
     [findStopElement]
@@ -245,37 +255,44 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
       const finalBottom = rect.bottom - scrollDelta;
 
       if (idx === 0) {
-        // Step 1: Anchor directly onto the bottom-right corner of the main Upcoming Class card
-        const anchorRight = Math.min(vw - sideMargin, Math.round(rect.right - 8));
-        const cssRight = Math.max(sideMargin, vw - anchorRight);
-        const pillTop = Math.max(16, Math.min(Math.round(finalBottom - 16), vh - 56));
+        // Step 1: Center horizontally over the 2nd upcoming item row (on the warm background surface
+        // below the white At-a-Glance card), or cleanly below the hero card if no 2nd row exists
+        const isSecondUpcomingRow = targetEl.dataset.tourTarget === 'upcoming-row-2';
+        const rowCenterX = Math.max(
+          sideMargin + 90,
+          Math.min(vw - sideMargin - 90, Math.round(rect.left + rect.width / 2))
+        );
+        const rawCenterY = isSecondUpcomingRow
+          ? finalTop + rect.height / 2
+          : finalBottom + 24;
+        const rowCenterY = Math.max(56, Math.min(vh - 56, Math.round(rawCenterY)));
         return {
-          mode: 'bottom-right',
-          right: cssRight,
-          top: pillTop,
+          mode: 'center',
+          left: rowCenterX,
+          top: rowCenterY - 17,
           maxWidth,
-          dotX: anchorRight - 18,
-          dotY: pillTop + 17,
-          transformOrigin: 'calc(100% - 18px) 50%',
+          dotX: rowCenterX,
+          dotY: rowCenterY,
+          transformOrigin: '50% 50%',
         };
       }
 
-      // Step 2: Center cleanly over the Weekly Routine timetable grid
+      // Step 2: Center horizontally over the grid's top 44px (h-11) time header row
       const gridCenterX = Math.max(
         sideMargin + 90,
         Math.min(vw - sideMargin - 90, Math.round(rect.left + rect.width / 2))
       );
-      const gridCenterY = Math.max(
-        72,
-        Math.min(vh - 72, Math.round(finalTop + Math.min(rect.height / 2, 165)))
+      const headerCenterY = Math.max(
+        56,
+        Math.min(vh - 56, Math.round(finalTop + 22))
       );
       return {
         mode: 'center',
         left: gridCenterX,
-        top: gridCenterY - 17,
+        top: headerCenterY - 17,
         maxWidth,
         dotX: gridCenterX,
-        dotY: gridCenterY,
+        dotY: headerCenterY,
         transformOrigin: '50% 50%',
       };
     },
@@ -310,7 +327,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
         dotScaleY.jump(1);
         dotRotate.jump(0);
         dotOpacity.jump(1);
-        trailOpacity.jump(0);
         onArrived();
         return;
       }
@@ -335,8 +351,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
 
       dotX.jump(from.x);
       dotY.jump(from.y);
-      trailX.jump(from.x);
-      trailY.jump(from.y);
       dotOpacity.jump(1);
       dotScaleX.jump(1);
       dotScaleY.jump(1);
@@ -355,18 +369,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
             },
           })
         );
-      }
-
-      if (dist > 24) {
-        controls.push(
-          animate(trailOpacity, [0, isDark ? 0.36 : 0.28, isDark ? 0.22 : 0.16, 0], {
-            duration: flightDuration,
-            times: [0, 0.24, 0.72, 1],
-            ease: 'easeInOut',
-          })
-        );
-      } else {
-        trailOpacity.jump(0);
       }
 
       const progressCtrl = animate(0, 1, {
@@ -398,7 +400,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
           dotScaleX.jump(1);
           dotScaleY.jump(1);
           dotRotate.jump(0);
-          trailOpacity.jump(0);
           onArrived();
         },
       });
@@ -413,12 +414,8 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
       dotScaleY,
       dotX,
       dotY,
-      isDark,
       shouldReduceMotion,
       stopAllAnimations,
-      trailOpacity,
-      trailX,
-      trailY,
     ]
   );
 
@@ -466,12 +463,12 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
             }
 
             animControlsRef.current = [
-              animate(dotScaleX, [1, 1.32, 0.25], {
+              animate(dotScaleX, [1, 1.12, 0.25], {
                 duration: 0.18,
                 times: [0, 0.38, 1],
                 ease: 'easeInOut',
               }),
-              animate(dotScaleY, [1, 0.78, 0.25], {
+              animate(dotScaleY, [1, 0.88, 0.25], {
                 duration: 0.18,
                 times: [0, 0.38, 1],
                 ease: 'easeInOut',
@@ -486,9 +483,13 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
 
           // On Step 3 (back home), pause a crisp beat so the user clearly sees the dot land at the headline
           if (nextStep === 2 && !shouldReduceMotion) {
+            const latestHome = getHomeDotRef.current();
+            if (latestHome?.size) {
+              setDotSize(latestHome.size);
+            }
             animControlsRef.current = [
-              animate(dotScaleX, [1, 1.28, 0.92, 1], { duration: 0.16, ease: 'easeOut' }),
-              animate(dotScaleY, [1, 0.76, 1.12, 1], { duration: 0.16, ease: 'easeOut' }),
+              animate(dotScaleX, [1, 1.1, 0.96, 1], { duration: 0.16, ease: 'easeOut' }),
+              animate(dotScaleY, [1, 0.9, 1.05, 1], { duration: 0.16, ease: 'easeOut' }),
             ];
             scheduleTimeout(openPillNow, 125);
           } else {
@@ -668,7 +669,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
       clearPendingTimers();
       stopAllAnimations();
       dotOpacity.jump(0);
-      trailOpacity.jump(0);
       return;
     }
 
@@ -682,10 +682,12 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
       return;
     }
 
+    if (home.size) {
+      setDotSize(home.size);
+    }
+
     dotX.jump(home.x);
     dotY.jump(home.y);
-    trailX.jump(home.x);
-    trailY.jump(home.y);
     dotOpacity.jump(1);
     spawnTouchdownRipple(home.x, home.y);
 
@@ -705,9 +707,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
     launchToStop,
     spawnTouchdownRipple,
     stopAllAnimations,
-    trailOpacity,
-    trailX,
-    trailY,
   ]);
 
   // Smart Action Completion — Step 1:
@@ -725,7 +724,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
         isPillVisibleRef.current = false;
         setIsPillVisible(false);
         dotOpacity.jump(0);
-        trailOpacity.jump(0);
       } else if (!isReturningRef.current) {
         // Opening a modal during Step 2/3 cleanly ends the tour
         isReturningRef.current = true;
@@ -778,7 +776,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
     shouldReduceMotion,
     spawnTouchdownRipple,
     stopAllAnimations,
-    trailOpacity,
   ]);
 
   // Smart Action Completion — Step 2:
@@ -955,20 +952,6 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
       className="fixed inset-0 z-[35] pointer-events-none overflow-hidden"
       aria-live="polite"
     >
-      {/* Whisper-soft spring-lagged crimson comet trail during flight */}
-      {!shouldReduceMotion && (
-        <motion.span
-          aria-hidden="true"
-          style={{
-            x: trailX,
-            y: trailY,
-            opacity: trailOpacity,
-            backgroundColor: accentHex,
-          }}
-          className="fixed left-0 top-0 -ml-[3px] -mt-[3px] w-[6px] h-[6px] rounded-full will-change-transform"
-        />
-      )}
-
       {/* Touchdown ripples */}
       {ripples.map((ripple) => (
         <motion.span
@@ -986,7 +969,7 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
         />
       ))}
 
-      {/* Traveling Red Period Dot */}
+      {/* Traveling Red Period Dot — dynamically sized to match the resting headline period */}
       <motion.span
         aria-hidden="true"
         style={{
@@ -996,9 +979,13 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
           scaleY: dotScaleY,
           rotate: dotRotate,
           opacity: dotOpacity,
+          width: dotSize,
+          height: dotSize,
+          marginLeft: -dotSize / 2,
+          marginTop: -dotSize / 2,
           backgroundColor: accentHex,
         }}
-        className="fixed left-0 top-0 -ml-[4px] -mt-[4px] w-[8px] h-[8px] rounded-full will-change-transform"
+        className="fixed left-0 top-0 rounded-full will-change-transform"
       />
 
       {/* Morphing Native-Surface Floating Capsule Pill */}
@@ -1072,10 +1059,10 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
               aria-label={`Tip ${stepIndex + 1} of ${TOUR_STOPS.length}: ${activeStop.text}. ${
                 isLastStep ? 'Tap to finish.' : 'Tap for next.'
               }`}
-              className={`relative overflow-hidden rounded-full px-3.5 py-2 inline-flex items-center gap-2 text-left cursor-pointer select-none border transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+              className={`relative overflow-hidden rounded-full px-3.5 py-2 inline-flex items-center gap-2 text-left cursor-pointer select-none border-0 outline-none transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
-                  ? 'bg-[#222120] text-stone-100 border-white/[0.1] shadow-[0_16px_34px_-8px_rgba(0,0,0,0.72),0_4px_12px_-2px_rgba(0,0,0,0.48),0_1px_3px_rgba(0,0,0,0.34)] hover:bg-[#292726] focus-visible:ring-[#DC6B6B]/60'
-                  : 'bg-white text-stone-900 border-stone-200/95 shadow-[0_14px_30px_-8px_rgba(24,23,22,0.16),0_4px_12px_-2px_rgba(24,23,22,0.08),0_1px_3px_rgba(24,23,22,0.05)] hover:bg-stone-50 focus-visible:ring-[#9E2C2C]/50'
+                  ? 'bg-[#222120] text-stone-100 shadow-[0_16px_34px_-8px_rgba(0,0,0,0.72),0_4px_12px_-2px_rgba(0,0,0,0.48),0_1px_3px_rgba(0,0,0,0.34)] hover:bg-[#292726] focus-visible:ring-[#DC6B6B]/60'
+                  : 'bg-white text-stone-900 shadow-[0_14px_30px_-8px_rgba(24,23,22,0.16),0_4px_12px_-2px_rgba(24,23,22,0.08),0_1px_3px_rgba(24,23,22,0.05)] hover:bg-stone-50 focus-visible:ring-[#9E2C2C]/50'
               }`}
             >
               {/* Soft crimson morph shimmer as the dot inflates into the capsule */}
@@ -1091,11 +1078,14 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
               )}
 
               <span
-                className={`relative z-10 text-[12.5px] font-semibold leading-[1.3] whitespace-nowrap ${
+                className={`relative z-10 text-[12.5px] font-medium leading-[1.3] whitespace-nowrap ${
                   isDark ? 'text-stone-100' : 'text-stone-800'
                 }`}
               >
-                {activeStop.text}
+                <span className="font-bold" style={{ color: accentHex }}>
+                  {activeStop.lead}
+                </span>
+                {activeStop.rest}
               </span>
             </motion.button>
           </motion.div>

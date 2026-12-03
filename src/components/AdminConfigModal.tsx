@@ -12,8 +12,10 @@ interface AdminConfigModalProps {
   currentUrl: string;
   currentCrWhatsApp: string;
   currentAcrWhatsApp: string;
+  currentCrName: string;
+  currentAcrName: string;
   onSaveUrl: (newUrl: string) => void;
-  onSaveContacts: (crWhatsApp: string, acrWhatsApp: string) => void;
+  onSaveContacts: (crWhatsApp: string, acrWhatsApp: string, crName: string, acrName: string) => void;
   onResetToOfficialDefault: () => void;
   onForceRefresh: () => void;
   onResetBaseline: () => void;
@@ -32,6 +34,8 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   currentUrl,
   currentCrWhatsApp,
   currentAcrWhatsApp,
+  currentCrName,
+  currentAcrName,
   onSaveUrl,
   onSaveContacts,
   onResetToOfficialDefault,
@@ -47,6 +51,8 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const [urlInput, setUrlInput] = useState(currentUrl);
   const [crWhatsAppInput, setCrWhatsAppInput] = useState(currentCrWhatsApp);
   const [acrWhatsAppInput, setAcrWhatsAppInput] = useState(currentAcrWhatsApp);
+  const [crNameInput, setCrNameInput] = useState(currentCrName);
+  const [acrNameInput, setAcrNameInput] = useState(currentAcrName);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [newPin, setNewPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -68,6 +74,14 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   }, [currentAcrWhatsApp]);
 
   useEffect(() => {
+    setCrNameInput(currentCrName);
+  }, [currentCrName]);
+
+  useEffect(() => {
+    setAcrNameInput(currentAcrName);
+  }, [currentAcrName]);
+
+  useEffect(() => {
     return () => {
       if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
       if (pinSavedTimerRef.current !== null) window.clearTimeout(pinSavedTimerRef.current);
@@ -76,7 +90,12 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveContacts(crWhatsAppInput.trim(), acrWhatsAppInput.trim());
+    onSaveContacts(
+      crWhatsAppInput.trim(),
+      acrWhatsAppInput.trim(),
+      crNameInput.trim(),
+      acrNameInput.trim()
+    );
     onSaveUrl(urlInput.trim());
     setSavedSuccess(true);
     if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
@@ -257,14 +276,39 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           />
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
+            <div className="flex flex-col justify-between">
               <label
-                htmlFor="admin-cr-whatsapp-input"
-                className={`block text-[11px] font-semibold uppercase tracking-wider ${
+                htmlFor="admin-cr-name-input"
+                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
-                CR WhatsApp (Number or Username)
+                CR Name
+              </label>
+              <input
+                id="admin-cr-name-input"
+                type="text"
+                value={crNameInput}
+                onChange={(e) => setCrNameInput(e.target.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                placeholder="e.g. Message CR"
+                autoComplete="off"
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                  isDark
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                }`}
+              />
+            </div>
+
+            <div className="flex flex-col justify-between">
+              <label
+                htmlFor="admin-cr-whatsapp-input"
+                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
+                  isDark ? 'text-stone-400' : 'text-stone-500'
+                }`}
+              >
+                CR WhatsApp
               </label>
               <input
                 id="admin-cr-whatsapp-input"
@@ -282,14 +326,39 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               />
             </div>
 
-            <div>
+            <div className="flex flex-col justify-between">
               <label
-                htmlFor="admin-acr-whatsapp-input"
-                className={`block text-[11px] font-semibold uppercase tracking-wider ${
+                htmlFor="admin-acr-name-input"
+                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
-                ACR WhatsApp (Number or Username)
+                ACR Name
+              </label>
+              <input
+                id="admin-acr-name-input"
+                type="text"
+                value={acrNameInput}
+                onChange={(e) => setAcrNameInput(e.target.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                placeholder="e.g. Message ACR"
+                autoComplete="off"
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                  isDark
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                }`}
+              />
+            </div>
+
+            <div className="flex flex-col justify-between">
+              <label
+                htmlFor="admin-acr-whatsapp-input"
+                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
+                  isDark ? 'text-stone-400' : 'text-stone-500'
+                }`}
+              >
+                ACR WhatsApp
               </label>
               <input
                 id="admin-acr-whatsapp-input"

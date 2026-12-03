@@ -46,11 +46,12 @@ interface MastheadInteractiveDotProps {
 
 const LONG_PRESS_DURATION_MS = 600;
 const LONG_PRESS_VISUAL_DELAY_MS = 135;
-const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+const LONG_PRESS_MOVE_TOLERANCE_PX = 20;
+const LONG_PRESS_SCROLL_TOLERANCE_PX = 4;
+const TOUCH_QUICK_TAP_MAX_MS = 280;
 const STARTUP_TOUR_DELAY_MS = 560;
 
 const MAGNETIC_SPRING = { stiffness: 220, damping: 20, mass: 0.65 } as const;
-const TRAIL_SPRING = { stiffness: 240, damping: 22, mass: 0.48 } as const;
 const PRESS_SPRING: Transition = { type: 'spring', stiffness: 340, damping: 22, mass: 0.75 };
 const SETTLE_SPRING: Transition = { type: 'spring', stiffness: 260, damping: 21, mass: 0.82 };
 
@@ -117,12 +118,23 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const animControlsRef = useRef<Array<{ stop: () => void }>>([]);
 
   // Long-press state tracking
-  const holdStartPosRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const holdStartPosRef = useRef<{
+    x: number;
+    y: number;
+    startTime: number;
+    scrollX: number;
+    scrollY: number;
+    pointerId?: number;
+    touchId?: number;
+    isTouch: boolean;
+  } | null>(null);
   const holdVisualTimerRef = useRef<number | null>(null);
   const holdTriggerTimerRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
   const holdCancelledByMoveRef = useRef(false);
   const isHoldingVisualRef = useRef(false);
+  const suppressClickUntilRef = useRef(0);
+  const ignorePointerUntilRef = useRef(0);
   const holdListenersCleanupRef = useRef<(() => void) | null>(null);
   const onLongPressRef = useRef(onLongPress);
   onLongPressRef.current = onLongPress;
@@ -133,11 +145,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   // Persistent container coordinates inside <h1> (drives playful flight across masthead switches)
   const posX = useMotionValue(anchorX ?? 0);
   const posY = useMotionValue(anchorY ?? 0);
-
-  // Subtle spring-lagged echo dot visible strictly while airborne on horizontal switch flights
-  const trailX = useSpring(posX, TRAIL_SPRING);
-  const trailY = useSpring(posY, TRAIL_SPRING);
-  const trailOpacity = useMotionValue(0);
 
   // Core local dot motion values (never remounted, always interruptible)
   const dotOpacity = useMotionValue(0);
@@ -219,10 +226,55 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     if (!centerEl || !btnEl) return null;
     const centerRect = centerEl.getBoundingClientRect();
     const btnRect = btnEl.getBoundingClientRect();
+
+    let exactY = centerRect.top;
+    let exactSize = 5.6;
+    try {
+      const style = window.getComputedStyle(btnEl);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const metrics = ctx.measureText('.');
+        const fontAscent = metrics.fontBoundingBoxAscent;
+        const fontDescent = metrics.fontBoundingBoxDescent;
+        const glyphAscent = metrics.actualBoundingBoxAscent;
+        const glyphDescent = metrics.actualBoundingBoxDescent;
+        const glyphLeft = metrics.actualBoundingBoxLeft;
+        const glyphRight = metrics.actualBoundingBoxRight;
+        if (
+          Number.isFinite(fontAscent) &&
+          Number.isFinite(fontDescent) &&
+          Number.isFinite(glyphAscent) &&
+          Number.isFinite(glyphDescent) &&
+          fontAscent + fontDescent > 0
+        ) {
+          const halfLeading = (btnRect.height - (fontAscent + fontDescent)) / 2;
+          const baselineY = btnRect.top + halfLeading + fontAscent;
+          const glyphTopY = baselineY - glyphAscent;
+          const glyphBottomY = baselineY + glyphDescent;
+          exactY = (glyphTopY + glyphBottomY) / 2;
+
+          const glyphHeight = glyphAscent + glyphDescent;
+          const glyphWidth =
+            Number.isFinite(glyphLeft) && Number.isFinite(glyphRight)
+              ? glyphLeft + glyphRight
+              : glyphHeight;
+          const measuredDiameter = (glyphHeight + glyphWidth) / 2;
+          if (measuredDiameter > 0) {
+            exactSize = Math.max(4.4, Math.min(7.2, Number(measuredDiameter.toFixed(2))));
+          }
+        }
+      }
+    } catch {
+      // Fallback to dotCenterRef vertical center & default diameter
+    }
+
     return {
       x: centerRect.left,
-      y: centerRect.top,
+      y: exactY,
       bottom: btnRect.bottom,
+      size: exactSize,
     };
   }, []);
 
@@ -360,9 +412,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       lastFlightKeyRef.current = flightKey;
       posX.jump(anchorX);
       posY.jump(anchorY);
-      trailX.jump(anchorX);
-      trailY.jump(anchorY);
-      trailOpacity.jump(0);
 
       if (shouldReduceMotion) {
         dotOpacity.jump(1);
@@ -456,8 +505,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       if (!isFlyingRef.current) {
         posX.jump(anchorX);
         posY.jump(anchorY);
-        trailX.jump(anchorX);
-        trailY.jump(anchorY);
       }
       return;
     }
@@ -477,9 +524,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     const liveStartY = posY.get() + dotY.get();
     posX.jump(liveStartX);
     posY.jump(liveStartY);
-    trailX.jump(liveStartX);
-    trailY.jump(liveStartY);
-    trailOpacity.jump(0);
     dotX.jump(0);
     dotY.jump(0);
     dotOpacity.set(1);
@@ -492,8 +536,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       isFlyingRef.current = false;
       posX.jump(anchorX);
       posY.jump(anchorY);
-      trailX.jump(anchorX);
-      trailY.jump(anchorY);
       dotScaleX.jump(1);
       dotScaleY.jump(1);
       dotRotate.jump(0);
@@ -587,19 +629,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
     const controls: Array<{ stop: () => void }> = [cPosX, cPosY, cSx, cSy, cRot];
 
-    if (!isShortHop && Math.abs(dx) >= 18) {
-      const cTrail = animate(
-        trailOpacity,
-        [0, 0, isDark ? 0.26 : 0.19, isDark ? 0.18 : 0.13, 0],
-        {
-          duration: flightDuration,
-          times: [0, 0.1, 0.28, 0.58, 0.74],
-          ease: 'easeInOut',
-        }
-      );
-      controls.push(cTrail);
-    }
-
     const touchdownSec = flightDuration * 0.72;
     if (variant === 'question') {
       const cHookY = animate(hookY, [0, -1.6, 0.25, 0], {
@@ -629,13 +658,10 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     cPosY.then(() => {
       if (flightIdRef.current !== flightId) return;
       isFlyingRef.current = false;
-      trailOpacity.jump(0);
       const latest = latestAnchorRef.current;
       if (latest) {
         posX.jump(latest.x);
         posY.jump(latest.y);
-        trailX.jump(latest.x);
-        trailY.jump(latest.y);
       }
     });
   }, [
@@ -652,7 +678,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     hookRotate,
     hookScale,
     hookY,
-    isDark,
     posX,
     posY,
     pushControls,
@@ -660,9 +685,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     spawnBurst,
     startupDelay,
     stopDotAnimations,
-    trailOpacity,
-    trailX,
-    trailY,
     variant,
   ]);
 
@@ -721,7 +743,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     hasInteractedRef.current = true;
     isPressedRef.current = false;
     isFlyingRef.current = false;
-    trailOpacity.jump(0);
 
     try {
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -947,11 +968,15 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     shouldReduceMotion,
     spawnBurst,
     stopDotAnimations,
-    trailOpacity,
     variant,
   ]);
 
   const handleClick = useCallback(() => {
+    if (Date.now() < suppressClickUntilRef.current) {
+      holdTriggeredRef.current = false;
+      holdCancelledByMoveRef.current = false;
+      return;
+    }
     if (holdTriggeredRef.current || holdCancelledByMoveRef.current) {
       holdTriggeredRef.current = false;
       holdCancelledByMoveRef.current = false;
@@ -960,75 +985,44 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     triggerPlayfulLaunch();
   }, [triggerPlayfulLaunch]);
 
-  const handlePointerEnter = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'touch' || isTourActiveRef.current) return;
-    isHoveredRef.current = true;
-    setIsHovered(true);
-    dotOpacity.set(1);
+  const hasRealScrollOccurred = useCallback(
+    (ev: Event, startScrollX: number, startScrollY: number): boolean => {
+      const currentX = window.scrollX || 0;
+      const currentY = window.scrollY || 0;
+      if (
+        Math.abs(currentY - startScrollY) > LONG_PRESS_SCROLL_TOLERANCE_PX ||
+        Math.abs(currentX - startScrollX) > LONG_PRESS_SCROLL_TOLERANCE_PX
+      ) {
+        return true;
+      }
+      const target = ev.target;
+      if (
+        target instanceof HTMLElement &&
+        target !== document.documentElement &&
+        target !== document.body
+      ) {
+        return true;
+      }
+      return false;
+    },
+    []
+  );
 
-    if (shouldReduceMotion || isAnimatingTapRef.current || isFlyingRef.current || isPressedRef.current) {
-      return;
-    }
-
-    stopDotAnimations();
-    const hopPeak = variant === 'period' ? -4.5 : -3;
-    pushControls(
-      animate(dotY, [0, hopPeak, 0], {
-        duration: 0.34,
-        times: [0, 0.45, 1],
-        ease: ['easeOut', 'easeIn'],
-      }),
-      animate(dotScaleX, [1, 0.9, 1.18], {
-        duration: 0.34,
-        times: [0, 0.42, 1],
-        ease: 'easeOut',
-      }),
-      animate(dotScaleY, [1, 1.16, 1.18], {
-        duration: 0.34,
-        times: [0, 0.42, 1],
-        ease: 'easeOut',
-      })
-    );
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (
-      e.pointerType === 'touch' ||
-      shouldReduceMotion ||
-      isTourActiveRef.current ||
-      isHoldingVisualRef.current
-    ) {
-      return;
-    }
-    const rect = hitBoxRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height * 0.74;
-    const dx = Math.max(-5, Math.min(5, (e.clientX - centerX) * 0.26));
-    const dy = Math.max(-4.5, Math.min(4.5, (e.clientY - centerY) * 0.26));
-    rawPointerX.set(dx);
-    rawPointerY.set(dy);
-  };
-
-  const handlePointerLeave = () => {
-    isHoveredRef.current = false;
-    setIsHovered(false);
-    rawPointerX.set(0);
-    rawPointerY.set(0);
-
-    if (isPressedRef.current) {
+  const cancelActiveHold = useCallback(
+    (cancelledByScrollOrMove: boolean) => {
+      if (cancelledByScrollOrMove) {
+        holdCancelledByMoveRef.current = true;
+      }
       isPressedRef.current = false;
       clearHoldTracking();
-    }
+      if (!isAnimatingTapRef.current && !isFlyingRef.current && !isTourActiveRef.current) {
+        settleDotToRest();
+      }
+    },
+    [clearHoldTracking, settleDotToRest]
+  );
 
-    if (isAnimatingTapRef.current || isFlyingRef.current || isTourActiveRef.current) return;
-    settleDotToRest();
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (isTourActiveRef.current) return;
-
+  const beginPressFeedback = useCallback(() => {
     hasInteractedRef.current = true;
     if (startupTourTimerRef.current !== null) {
       window.clearTimeout(startupTourTimerRef.current);
@@ -1042,7 +1036,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     isPressedRef.current = true;
     isAnimatingTapRef.current = false;
     isFlyingRef.current = false;
-    trailOpacity.jump(0);
     dotOpacity.set(1);
 
     if (!shouldReduceMotion) {
@@ -1069,71 +1062,27 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
         );
       }
     }
+  }, [
+    clearHoldTracking,
+    dotOpacity,
+    dotScaleX,
+    dotScaleY,
+    dotY,
+    hookRotate,
+    hookY,
+    posX,
+    posY,
+    pushControls,
+    shouldReduceMotion,
+    stopDotAnimations,
+    variant,
+  ]);
 
+  const armLongPressTimers = useCallback(() => {
     // Only arm the 600ms long-press contact modal trigger when CR or ACR WhatsApp is configured
     if (!onLongPressRef.current) {
       return;
     }
-
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const pointerId = e.pointerId;
-    holdStartPosRef.current = { x: startX, y: startY, pointerId };
-
-    const cancelActiveHold = (cancelledByScrollOrMove: boolean) => {
-      if (cancelledByScrollOrMove) {
-        holdCancelledByMoveRef.current = true;
-      }
-      isPressedRef.current = false;
-      clearHoldTracking();
-      if (!isAnimatingTapRef.current && !isFlyingRef.current && !isTourActiveRef.current) {
-        settleDotToRest();
-      }
-    };
-
-    const handleWindowMove = (ev: PointerEvent) => {
-      const start = holdStartPosRef.current;
-      if (!start || ev.pointerId !== start.pointerId) return;
-      const moved = Math.hypot(ev.clientX - start.x, ev.clientY - start.y);
-      if (moved > LONG_PRESS_MOVE_TOLERANCE_PX) {
-        cancelActiveHold(true);
-      }
-    };
-
-    const handleWindowScroll = () => {
-      cancelActiveHold(true);
-    };
-
-    const handleWindowPointerEnd = (ev: PointerEvent) => {
-      const start = holdStartPosRef.current;
-      if (!start || ev.pointerId !== start.pointerId) return;
-      const wasHoldingVisually = isHoldingVisualRef.current;
-      const didTrigger = holdTriggeredRef.current;
-      isPressedRef.current = false;
-      clearHoldTracking();
-
-      if (!didTrigger && wasHoldingVisually && !isAnimatingTapRef.current && !isFlyingRef.current) {
-        settleDotToRest();
-      }
-    };
-
-    const handleWindowPointerCancel = (ev: PointerEvent) => {
-      const start = holdStartPosRef.current;
-      if (!start || ev.pointerId !== start.pointerId) return;
-      cancelActiveHold(true);
-    };
-
-    window.addEventListener('pointermove', handleWindowMove, { passive: true });
-    window.addEventListener('scroll', handleWindowScroll, { capture: true, passive: true });
-    window.addEventListener('pointerup', handleWindowPointerEnd, { passive: true });
-    window.addEventListener('pointercancel', handleWindowPointerCancel, { passive: true });
-
-    holdListenersCleanupRef.current = () => {
-      window.removeEventListener('pointermove', handleWindowMove);
-      window.removeEventListener('scroll', handleWindowScroll, { capture: true });
-      window.removeEventListener('pointerup', handleWindowPointerEnd);
-      window.removeEventListener('pointercancel', handleWindowPointerCancel);
-    };
 
     // After a brief beat (~135ms), gently scale the red dot up as visual hold feedback
     holdVisualTimerRef.current = window.setTimeout(() => {
@@ -1175,6 +1124,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       if (!isPressedRef.current || holdCancelledByMoveRef.current) return;
 
       holdTriggeredRef.current = true;
+      suppressClickUntilRef.current = Date.now() + 850;
       isPressedRef.current = false;
       clearHoldTracking();
 
@@ -1190,9 +1140,322 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       settleDotToRest();
       onLongPressRef.current?.();
     }, LONG_PRESS_DURATION_MS);
+  }, [
+    clearHoldTracking,
+    dotRotate,
+    dotScaleX,
+    dotScaleY,
+    dotY,
+    hookRotate,
+    hookY,
+    pushControls,
+    rawPointerX,
+    rawPointerY,
+    settleDotToRest,
+    shouldReduceMotion,
+    spawnBurst,
+    stopDotAnimations,
+    variant,
+  ]);
+
+  // Dedicated mobile touch lifecycle (isolated from pointerleave / spurious pointercancel on mobile browsers)
+  const handleTouchStart = (e: React.TouchEvent<HTMLButtonElement>) => {
+    if (isTourActiveRef.current) return;
+
+    ignorePointerUntilRef.current = Date.now() + 900;
+
+    if (e.touches.length > 1) {
+      cancelActiveHold(true);
+      return;
+    }
+
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+
+    beginPressFeedback();
+
+    const startX = touch.clientX;
+    const startY = touch.clientY;
+    const touchId = touch.identifier;
+    const startScrollX = window.scrollX || 0;
+    const startScrollY = window.scrollY || 0;
+    const startTime = Date.now();
+
+    holdStartPosRef.current = {
+      x: startX,
+      y: startY,
+      startTime,
+      scrollX: startScrollX,
+      scrollY: startScrollY,
+      touchId,
+      isTouch: true,
+    };
+
+    const findTrackedTouch = (list: TouchList): Touch | null => {
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].identifier === touchId) {
+          return list[i];
+        }
+      }
+      return null;
+    };
+
+    const handleWindowTouchStart = (ev: TouchEvent) => {
+      if (ev.touches.length > 1) {
+        cancelActiveHold(true);
+      }
+    };
+
+    const handleWindowTouchMove = (ev: TouchEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || !start.isTouch) return;
+      const activeTouch = findTrackedTouch(ev.changedTouches) ?? findTrackedTouch(ev.touches);
+      if (!activeTouch) return;
+      const moved = Math.hypot(activeTouch.clientX - start.x, activeTouch.clientY - start.y);
+      if (moved > LONG_PRESS_MOVE_TOLERANCE_PX) {
+        cancelActiveHold(true);
+      }
+    };
+
+    const handleWindowScroll = (ev: Event) => {
+      const start = holdStartPosRef.current;
+      if (!start || !start.isTouch) return;
+      if (hasRealScrollOccurred(ev, start.scrollX, start.scrollY)) {
+        cancelActiveHold(true);
+      }
+    };
+
+    const handleWindowContextMenu = (ev: MouseEvent) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
+
+    const handleWindowTouchEnd = (ev: TouchEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || !start.isTouch) return;
+      const endedTouch = findTrackedTouch(ev.changedTouches);
+      if (!endedTouch) return;
+
+      ignorePointerUntilRef.current = Date.now() + 900;
+      suppressClickUntilRef.current = Date.now() + 700;
+
+      const didTrigger = holdTriggeredRef.current;
+      const wasCancelled = holdCancelledByMoveRef.current;
+      const elapsed = Date.now() - start.startTime;
+
+      isPressedRef.current = false;
+      clearHoldTracking();
+
+      if (didTrigger) {
+        return;
+      }
+
+      if (wasCancelled) {
+        if (!isAnimatingTapRef.current && !isFlyingRef.current && !isTourActiveRef.current) {
+          settleDotToRest();
+        }
+        return;
+      }
+
+      // Quick stationary tap triggers the playful bounce immediately with zero delay;
+      // releasing an aborted partial hold (>= 280ms, < 600ms) smoothly settles back to rest.
+      if (!onLongPressRef.current || elapsed < TOUCH_QUICK_TAP_MAX_MS) {
+        triggerPlayfulLaunch();
+      } else if (!isAnimatingTapRef.current && !isFlyingRef.current && !isTourActiveRef.current) {
+        settleDotToRest();
+      }
+    };
+
+    const handleWindowTouchCancel = (ev: TouchEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || !start.isTouch) return;
+      if (!findTrackedTouch(ev.changedTouches)) return;
+      ignorePointerUntilRef.current = Date.now() + 900;
+      suppressClickUntilRef.current = Date.now() + 550;
+      cancelActiveHold(true);
+    };
+
+    window.addEventListener('touchstart', handleWindowTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleWindowTouchMove, { passive: true });
+    window.addEventListener('scroll', handleWindowScroll, { capture: true, passive: true });
+    window.addEventListener('contextmenu', handleWindowContextMenu, { capture: true });
+    window.addEventListener('touchend', handleWindowTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleWindowTouchCancel, { passive: true });
+
+    holdListenersCleanupRef.current = () => {
+      window.removeEventListener('touchstart', handleWindowTouchStart);
+      window.removeEventListener('touchmove', handleWindowTouchMove);
+      window.removeEventListener('scroll', handleWindowScroll, { capture: true });
+      window.removeEventListener('contextmenu', handleWindowContextMenu, { capture: true });
+      window.removeEventListener('touchend', handleWindowTouchEnd);
+      window.removeEventListener('touchcancel', handleWindowTouchCancel);
+    };
+
+    armLongPressTimers();
   };
 
-  const handlePointerCancel = () => {
+  const handlePointerEnter = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (
+      e.pointerType === 'touch' ||
+      Date.now() < ignorePointerUntilRef.current ||
+      isTourActiveRef.current
+    ) {
+      return;
+    }
+    isHoveredRef.current = true;
+    setIsHovered(true);
+    dotOpacity.set(1);
+
+    if (shouldReduceMotion || isAnimatingTapRef.current || isFlyingRef.current || isPressedRef.current) {
+      return;
+    }
+
+    stopDotAnimations();
+    const hopPeak = variant === 'period' ? -4.5 : -3;
+    pushControls(
+      animate(dotY, [0, hopPeak, 0], {
+        duration: 0.34,
+        times: [0, 0.45, 1],
+        ease: ['easeOut', 'easeIn'],
+      }),
+      animate(dotScaleX, [1, 0.9, 1.18], {
+        duration: 0.34,
+        times: [0, 0.42, 1],
+        ease: 'easeOut',
+      }),
+      animate(dotScaleY, [1, 1.16, 1.18], {
+        duration: 0.34,
+        times: [0, 0.42, 1],
+        ease: 'easeOut',
+      })
+    );
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (
+      e.pointerType === 'touch' ||
+      Date.now() < ignorePointerUntilRef.current ||
+      shouldReduceMotion ||
+      isTourActiveRef.current ||
+      isHoldingVisualRef.current
+    ) {
+      return;
+    }
+    const rect = hitBoxRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height * 0.74;
+    const dx = Math.max(-5, Math.min(5, (e.clientX - centerX) * 0.26));
+    const dy = Math.max(-4.5, Math.min(4.5, (e.clientY - centerY) * 0.26));
+    rawPointerX.set(dx);
+    rawPointerY.set(dy);
+  };
+
+  const handlePointerLeave = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch' || Date.now() < ignorePointerUntilRef.current) {
+      return;
+    }
+    isHoveredRef.current = false;
+    setIsHovered(false);
+    rawPointerX.set(0);
+    rawPointerY.set(0);
+
+    if (isPressedRef.current) {
+      isPressedRef.current = false;
+      clearHoldTracking();
+    }
+
+    if (isAnimatingTapRef.current || isFlyingRef.current || isTourActiveRef.current) return;
+    settleDotToRest();
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch' || Date.now() < ignorePointerUntilRef.current) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (isTourActiveRef.current) return;
+
+    beginPressFeedback();
+
+    if (!onLongPressRef.current) {
+      return;
+    }
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const pointerId = e.pointerId;
+    const startScrollX = window.scrollX || 0;
+    const startScrollY = window.scrollY || 0;
+    const startTime = Date.now();
+
+    holdStartPosRef.current = {
+      x: startX,
+      y: startY,
+      startTime,
+      scrollX: startScrollX,
+      scrollY: startScrollY,
+      pointerId,
+      isTouch: false,
+    };
+
+    const handleWindowMove = (ev: PointerEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || start.isTouch || ev.pointerId !== start.pointerId) return;
+      const moved = Math.hypot(ev.clientX - start.x, ev.clientY - start.y);
+      if (moved > LONG_PRESS_MOVE_TOLERANCE_PX) {
+        cancelActiveHold(true);
+      }
+    };
+
+    const handleWindowScroll = (ev: Event) => {
+      const start = holdStartPosRef.current;
+      if (!start || start.isTouch) return;
+      if (hasRealScrollOccurred(ev, start.scrollX, start.scrollY)) {
+        cancelActiveHold(true);
+      }
+    };
+
+    const handleWindowPointerEnd = (ev: PointerEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || start.isTouch || ev.pointerId !== start.pointerId) return;
+      const wasHoldingVisually = isHoldingVisualRef.current;
+      const didTrigger = holdTriggeredRef.current;
+      const elapsed = Date.now() - start.startTime;
+      isPressedRef.current = false;
+      clearHoldTracking();
+
+      if (!didTrigger && (wasHoldingVisually || elapsed >= TOUCH_QUICK_TAP_MAX_MS)) {
+        suppressClickUntilRef.current = Date.now() + 400;
+        if (!isAnimatingTapRef.current && !isFlyingRef.current && !isTourActiveRef.current) {
+          settleDotToRest();
+        }
+      }
+    };
+
+    const handleWindowPointerCancel = (ev: PointerEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || start.isTouch || ev.pointerId !== start.pointerId) return;
+      cancelActiveHold(true);
+    };
+
+    window.addEventListener('pointermove', handleWindowMove, { passive: true });
+    window.addEventListener('scroll', handleWindowScroll, { capture: true, passive: true });
+    window.addEventListener('pointerup', handleWindowPointerEnd, { passive: true });
+    window.addEventListener('pointercancel', handleWindowPointerCancel, { passive: true });
+
+    holdListenersCleanupRef.current = () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('scroll', handleWindowScroll, { capture: true });
+      window.removeEventListener('pointerup', handleWindowPointerEnd);
+      window.removeEventListener('pointercancel', handleWindowPointerCancel);
+    };
+
+    armLongPressTimers();
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch' || Date.now() < ignorePointerUntilRef.current) {
+      return;
+    }
     isPressedRef.current = false;
     holdCancelledByMoveRef.current = true;
     clearHoldTracking();
@@ -1206,27 +1469,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
   return (
     <>
-      {/* Whisper-soft spring-lagged ink echo visible only during airborne horizontal flights */}
-      {!shouldReduceMotion && (
-        <motion.div
-          aria-hidden="true"
-          style={{ x: trailX, y: trailY, opacity: trailOpacity }}
-          className="pointer-events-none select-none absolute left-0 top-0 z-[19] will-change-transform"
-        >
-          <div className="-translate-x-1/2">
-            <span
-              style={{
-                transformOrigin: '50% 78%',
-                clipPath: variant === 'question' ? 'inset(55% 0 0 0)' : undefined,
-              }}
-              className={`inline-block scale-75 leading-[1.06] ${crimsonTextClass}`}
-            >
-              {variant === 'question' ? '?' : '.'}
-            </span>
-          </div>
-        </motion.div>
-      )}
-
       {/* Interactive Red Dot */}
       <motion.div
         style={{ x: posX, y: posY }}
@@ -1238,19 +1480,24 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
           <button
             ref={hitBoxRef}
             type="button"
+            draggable={false}
             tabIndex={isTourActive ? -1 : 0}
             onClick={handleClick}
+            onTouchStart={handleTouchStart}
             onPointerEnter={handlePointerEnter}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
             onPointerDown={handlePointerDown}
             onPointerCancel={handlePointerCancel}
             onContextMenu={(e) => {
-              if (isLongPressEnabled) e.preventDefault();
+              e.preventDefault();
+              e.stopPropagation();
             }}
             style={{
               WebkitTouchCallout: 'none',
               WebkitUserSelect: 'none',
+              userSelect: 'none',
+              WebkitTapHighlightColor: 'transparent',
             }}
             aria-label={
               isLongPressEnabled
@@ -1264,14 +1511,19 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
             {/* Enlarged invisible touch target centered directly on the visible dot for comfortable mobile holds */}
             <span
               aria-hidden="true"
-              className="absolute left-1/2 bottom-[0.16em] -translate-x-1/2 translate-y-1/2 w-[52px] h-[52px] rounded-full z-20"
+              style={{
+                WebkitTouchCallout: 'none',
+                WebkitUserSelect: 'none',
+                userSelect: 'none',
+              }}
+              className="absolute left-1/2 bottom-[0.28em] -translate-x-1/2 translate-y-1/2 w-[56px] h-[56px] rounded-full z-20 select-none"
             />
 
             {/* Exact visual center anchor + transient crimson ripple, hold feedback ring & ink droplets */}
             <span
               ref={dotCenterRef}
               aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 bottom-[0.16em] w-0 h-0 z-0"
+              className="pointer-events-none absolute left-1/2 bottom-[0.28em] w-0 h-0 z-0"
             >
               {bursts.map((burst) => (
                 <React.Fragment key={burst.id}>
@@ -1385,7 +1637,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                   rotate: combinedRotate,
                   transformOrigin: '50% 78%',
                 }}
-                className={`relative z-10 inline-block leading-[1.06] will-change-transform ${crimsonTextClass}`}
+                className={`pointer-events-none select-none relative z-10 inline-block leading-[1.06] will-change-transform ${crimsonTextClass}`}
               >
                 .
               </motion.span>
@@ -1401,7 +1653,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                   clipPath: 'inset(55% 0 0 0)',
                   transformOrigin: '50% 78%',
                 }}
-                className={`relative z-10 inline-block leading-[1.06] will-change-transform ${crimsonTextClass}`}
+                className={`pointer-events-none select-none relative z-10 inline-block leading-[1.06] will-change-transform ${crimsonTextClass}`}
               >
                 ?
               </motion.span>

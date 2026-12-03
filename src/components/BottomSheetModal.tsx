@@ -84,6 +84,19 @@ const BOTTOM_SHEET_EXIT_SPRING: Transition = {
   restSpeed: 5,
 };
 
+/**
+ * Unitless scale exit spring synchronized with BOTTOM_SHEET_EXIT_SPRING.
+ * Uses unitless rest thresholds so small scale deltas (1 -> 0.972) never snap on frame 0.
+ */
+const BOTTOM_SHEET_SCALE_EXIT_SPRING: Transition = {
+  type: 'spring',
+  stiffness: 360,
+  damping: 36,
+  mass: 0.9,
+  restDelta: 0.001,
+  restSpeed: 0.01,
+};
+
 export const BACKDROP_TRANSITION: Transition = UNIFIED_BACKDROP_TRANSITION;
 
 interface GrabHandleProps {
@@ -248,10 +261,20 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       return;
     }
 
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640;
     sheetY.jump(startOffscreenY);
-    sheetScale.jump(0.972);
     activeAnimRef.current = animate(sheetY, 0, BOTTOM_SHEET_SPRING);
-    scaleAnimRef.current = animate(sheetScale, 1, BOTTOM_SHEET_SPRING);
+
+    if (isMobileViewport) {
+      sheetScale.jump(1);
+    } else {
+      sheetScale.jump(0.972);
+      scaleAnimRef.current = animate(sheetScale, 1, {
+        ...BOTTOM_SHEET_SPRING,
+        restDelta: 0.001,
+        restSpeed: 0.01,
+      });
+    }
   }, [computeDismissRange, sheetHeight, sheetScale, sheetY, shouldReduceMotion]);
 
   // Keep sheetHeight synced on viewport resizes or dynamic content height changes
@@ -298,14 +321,22 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     const releaseVelocity = dismissVelocityRef.current;
     dismissVelocityRef.current = 0;
 
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640;
+
     let cancelled = false;
     const controls = animate(sheetY, targetExitY, {
       ...BOTTOM_SHEET_EXIT_SPRING,
       ...(releaseVelocity > 0 ? { velocity: releaseVelocity } : {}),
     });
-    const scaleControls = animate(sheetScale, 0.972, BOTTOM_SHEET_EXIT_SPRING);
     activeAnimRef.current = controls;
-    scaleAnimRef.current = scaleControls;
+
+    let scaleControls: { stop: () => void } | null = null;
+    if (isMobileViewport) {
+      sheetScale.jump(1);
+    } else {
+      scaleControls = animate(sheetScale, 0.972, BOTTOM_SHEET_SCALE_EXIT_SPRING);
+      scaleAnimRef.current = scaleControls;
+    }
 
     controls.then(() => {
       if (cancelled) return;
@@ -316,7 +347,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     return () => {
       cancelled = true;
       controls.stop();
-      scaleControls.stop();
+      scaleControls?.stop();
     };
   }, [isPresent, computeDismissRange, sheetHeight, sheetScale, sheetY, shouldReduceMotion, safeToRemove]);
 
