@@ -10,7 +10,12 @@ import {
   type MotionValue,
   type Transition,
 } from 'motion/react';
-import { TravelingDotTour, type HomeDotViewportRect } from './TravelingDotTour';
+import {
+  TravelingDotTour,
+  hasSeenOnboardingTour,
+  markOnboardingTourSeen,
+  type HomeDotViewportRect,
+} from './TravelingDotTour';
 
 interface BurstParticle {
   id: number;
@@ -282,6 +287,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     (options?: { immediate?: boolean }) => {
       isTourActiveRef.current = false;
       setIsTourActive(false);
+      markOnboardingTourSeen();
 
       stopDotAnimations();
       dotOpacity.jump(1);
@@ -360,18 +366,29 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     ]
   );
 
-  // Detach and launch the 3-step spatial Traveling Dot Tour ~0.55s after page load on every reload
+  // Detach and launch the 3-step spatial Traveling Dot Tour once for new visitors (~0.55s after load)
   useEffect(() => {
     if (anchorX === null || anchorY === null) return;
     if (hasScheduledStartupTourRef.current) return;
     hasScheduledStartupTourRef.current = true;
+
+    if (hasSeenOnboardingTour()) {
+      return;
+    }
 
     const elapsedSinceMount = Date.now() - mountTimeRef.current;
     const waitMs = Math.max(120, STARTUP_TOUR_DELAY_MS - elapsedSinceMount);
 
     startupTourTimerRef.current = window.setTimeout(() => {
       startupTourTimerRef.current = null;
-      if (hasInteractedRef.current || isFlyingRef.current || isPressedRef.current) return;
+      if (
+        hasSeenOnboardingTour() ||
+        hasInteractedRef.current ||
+        isFlyingRef.current ||
+        isPressedRef.current
+      ) {
+        return;
+      }
 
       stopDotAnimations();
       rawPointerX.set(0);

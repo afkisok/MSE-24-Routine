@@ -9,6 +9,26 @@ import {
   type Transition,
 } from 'motion/react';
 
+export const ONBOARDING_SEEN_STORAGE_KEY = 'mse24_onboarding_seen';
+
+export function hasSeenOnboardingTour(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(ONBOARDING_SEEN_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function markOnboardingTourSeen(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(ONBOARDING_SEEN_STORAGE_KEY, 'true');
+    }
+  } catch {
+    // Ignore storage write errors in restricted browsing modes
+  }
+}
+
 export interface HomeDotViewportRect {
   x: number;
   y: number;
@@ -559,12 +579,13 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
     ]
   );
 
-  // Dismiss cleanly: collapse pill and fly the red dot back to its exact home headline spot
+  // Dismiss cleanly: persist seen flag immediately, collapse pill, and fly dot back home
   const dismissAndFlyHome = useCallback(
     (options?: { fromStep3Complete?: boolean }) => {
       if (isReturningRef.current) return;
       isReturningRef.current = true;
       pausedForClassModalRef.current = false;
+      markOnboardingTourSeen();
       const runId = ++tourRunIdRef.current;
       clearPendingTimers();
       stopAllAnimations();
@@ -725,8 +746,9 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
         setIsPillVisible(false);
         dotOpacity.jump(0);
       } else if (!isReturningRef.current) {
-        // Opening a modal during Step 2/3 cleanly ends the tour
+        // Opening a modal during Step 2/3 cleanly ends the tour and marks onboarding as seen
         isReturningRef.current = true;
+        markOnboardingTourSeen();
         clearPendingTimers();
         stopAllAnimations();
         isPillVisibleRef.current = false;
