@@ -28,6 +28,7 @@ import {
   CR_WHATSAPP_STORAGE_KEY,
   sanitizeWhatsAppHandle,
 } from './utils/whatsappContact';
+import { saveStoredAdminPin } from './utils/adminPin';
 import { Header } from './components/Header';
 import { AtAGlanceWidget } from './components/AtAGlanceWidget';
 import { MasterTimelineGrid } from './components/MasterTimelineGrid';
@@ -265,6 +266,7 @@ export default function App() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [isPinDialogOpen, setIsPinDialogOpen] = useState(false);
+  const [verifiedAdminPin, setVerifiedAdminPin] = useState<string>('');
 
   const [crWhatsApp, setCrWhatsApp] = useState<string>(() => {
     try {
@@ -868,7 +870,6 @@ export default function App() {
     if (!pressedGroup) return;
     let releaseTimerId: number | null = null;
     const clearPressed = () => {
-      // Defer one tick so onClick transitions directly from stretched press state to full glide
       releaseTimerId = window.setTimeout(() => {
         setPressedGroup(null);
       }, 0);
@@ -921,7 +922,6 @@ export default function App() {
           const previewLeft = Math.max(0, previewEl.offsetLeft);
           const previewCenter = previewLeft + previewEl.offsetWidth / 2;
           const centerDistance = Math.abs(previewCenter - activeCenter);
-          // Subtle anticipatory stretch scaling with distance before full glide
           const stretchPx = Math.min(7.5, centerDistance * 0.052);
 
           if (previewCenter > activeCenter) {
@@ -1162,11 +1162,82 @@ export default function App() {
     return 0;
   })());
 
+  // Persist remote config to localStorage as offline fallback
+  const cacheRemoteConfigLocally = useCallback(
+    (cfg: {
+      crName: string;
+      crWhatsapp: string;
+      acrName: string;
+      acrWhatsapp: string;
+      csvUrl: string;
+    }) => {
+      try {
+        if (cfg.crWhatsapp) localStorage.setItem(CR_WHATSAPP_STORAGE_KEY, cfg.crWhatsapp);
+        else localStorage.removeItem(CR_WHATSAPP_STORAGE_KEY);
+
+        if (cfg.acrWhatsapp) localStorage.setItem(ACR_WHATSAPP_STORAGE_KEY, cfg.acrWhatsapp);
+        else localStorage.removeItem(ACR_WHATSAPP_STORAGE_KEY);
+
+        if (cfg.crName) localStorage.setItem(CR_NAME_STORAGE_KEY, cfg.crName);
+        else localStorage.removeItem(CR_NAME_STORAGE_KEY);
+
+        if (cfg.acrName) localStorage.setItem(ACR_NAME_STORAGE_KEY, cfg.acrName);
+        else localStorage.removeItem(ACR_NAME_STORAGE_KEY);
+
+        if (cfg.csvUrl && cfg.csvUrl !== DEFAULT_ROUTINE_CSV_URL) {
+          localStorage.setItem(ADMIN_CSV_URL_KEY, cfg.csvUrl);
+        } else {
+          localStorage.removeItem(ADMIN_CSV_URL_KEY);
+        }
+      } catch (e) {
+        console.warn('Failed to cache global config locally:', e);
+      }
+    },
+    []
+  );
+
+  const fetchGlobalConfig = useCallback(async (): Promise<string | null> => {
+    try {
+      const res = await fetch('/api/config', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return null;
+
+      const nextCrName = typeof data.crName === 'string' ? data.crName : '';
+      const nextCrWhatsapp = typeof data.crWhatsapp === 'string' ? data.crWhatsapp : '';
+      const nextAcrName = typeof data.acrName === 'string' ? data.acrName : '';
+      const nextAcrWhatsapp = typeof data.acrWhatsapp === 'string' ? data.acrWhatsapp : '';
+      const resolvedCsvUrl =
+        typeof data.csvUrl === 'string' && data.csvUrl.trim().length > 0
+          ? data.csvUrl.trim()
+          : DEFAULT_ROUTINE_CSV_URL;
+
+      setCrName(nextCrName);
+      setCrWhatsApp(nextCrWhatsapp);
+      setAcrName(nextAcrName);
+      setAcrWhatsApp(nextAcrWhatsapp);
+      setActiveCsvUrl(resolvedCsvUrl);
+      activeCsvUrlRef.current = resolvedCsvUrl;
+
+      cacheRemoteConfigLocally({
+        crName: nextCrName,
+        crWhatsapp: nextCrWhatsapp,
+        acrName: nextAcrName,
+        acrWhatsapp: nextAcrWhatsapp,
+        csvUrl: resolvedCsvUrl,
+      });
+
+      return resolvedCsvUrl;
+    } catch {
+      return null;
+    }
+  }, [cacheRemoteConfigLocally]);
+
+  const fetchGlobalConfigRef = useRef(fetchGlobalConfig);
+  fetchGlobalConfigRef.current = fetchGlobalConfig;
+
   /**
    * Race-Safe Single-Table Sync & Atomic Snapshot Engine
-   * - Appends unique `_cb` timestamp, enforces 15s timeout, and uses `{ cache: 'no-store' }`
-   * - Guards against out-of-order responses via monotonic syncGenerationRef + AbortController
-   * - Skips CSV parsing, differential logging, and React re-renders when payload hash is unchanged
    */
   const fetchAndSync = async (targetUrl?: string, isSilent = false): Promise<void> => {
     const url = (targetUrl !== undefined ? targetUrl : activeCsvUrlRef.current).trim();
@@ -1179,7 +1250,6 @@ export default function App() {
       return;
     }
 
-    // Manual or explicit sync supersedes any older in-flight background request
     if (activeAbortControllerRef.current) {
       activeAbortControllerRef.current.abort();
       activeAbortControllerRef.current = null;
@@ -1219,7 +1289,6 @@ export default function App() {
       const syncCompletedMs = Date.now();
       const nowISO = new Date(syncCompletedMs).toISOString();
 
-      // Fast no-op path: payload is byte-for-byte identical to our current parsed snapshot
       if (lastCsvHashRef.current !== null && csvHash === lastCsvHashRef.current) {
         lastSyncAtRef.current = syncCompletedMs;
         setLastSyncTime(nowISO);
@@ -1259,7 +1328,6 @@ export default function App() {
 
       const nextEvents = parsed.length > 0 ? parsed : eventsRef.current;
 
-      // Single atomic localStorage snapshot write (and clean up redundant legacy keys)
       const atomicSnapshot: CachedRoutineSnapshot = {
         events: nextEvents,
         assignments: parsedAssignments,
@@ -1286,7 +1354,6 @@ export default function App() {
       setTermFinals(parsedTermFinals);
       setLastSyncTime(nowISO);
 
-      // Run differential changelog engine: diff against snapshot
       const { newLogsCount } = processDifferentialLogs(nextEvents);
 
       setSyncStatus({
@@ -1324,18 +1391,16 @@ export default function App() {
   const fetchAndSyncRef = useRef(fetchAndSync);
   fetchAndSyncRef.current = fetchAndSync;
 
-  // Smart silent background auto-refresh:
-  // - Initial silent sync deferred until startup entrance animations finish settling
-  // - Stale check (> 3 min) on visibilitychange (visible), window focus, & network reconnect
-  // - 10-minute interval active strictly while tab/app is visible
+  // Smart silent background auto-refresh + global KV config sync
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const initialSyncTimerId = window.setTimeout(
-      () => {
-        fetchAndSyncRef.current(activeCsvUrlRef.current, true);
+      async () => {
+        const remoteCsvUrl = await fetchGlobalConfigRef.current();
+        fetchAndSyncRef.current(remoteCsvUrl || activeCsvUrlRef.current, true);
       },
       prefersReducedMotion ? 0 : 1150
     );
@@ -1344,9 +1409,10 @@ export default function App() {
 
     const startVisiblePolling = () => {
       if (pollIntervalId !== null) return;
-      pollIntervalId = window.setInterval(() => {
+      pollIntervalId = window.setInterval(async () => {
         if (document.visibilityState === 'visible') {
-          fetchAndSyncRef.current(undefined, true);
+          const remoteCsvUrl = await fetchGlobalConfigRef.current();
+          fetchAndSyncRef.current(remoteCsvUrl || undefined, true);
         }
       }, VISIBLE_AUTO_REFRESH_MS);
     };
@@ -1358,17 +1424,18 @@ export default function App() {
       }
     };
 
-    const triggerSilentSyncIfStale = () => {
+    const triggerSilentSyncIfStale = async () => {
       if (document.visibilityState !== 'visible') return;
       const elapsed = Date.now() - lastSyncAtRef.current;
       if (elapsed >= STALE_SYNC_THRESHOLD_MS) {
-        fetchAndSyncRef.current(undefined, true);
+        const remoteCsvUrl = await fetchGlobalConfigRef.current();
+        fetchAndSyncRef.current(remoteCsvUrl || undefined, true);
       }
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        triggerSilentSyncIfStale();
+        void triggerSilentSyncIfStale();
         startVisiblePolling();
       } else {
         stopVisiblePolling();
@@ -1376,14 +1443,14 @@ export default function App() {
     };
 
     const handleWindowFocus = () => {
-      triggerSilentSyncIfStale();
+      void triggerSilentSyncIfStale();
       if (document.visibilityState === 'visible') {
         startVisiblePolling();
       }
     };
 
     const handleOnline = () => {
-      triggerSilentSyncIfStale();
+      void triggerSilentSyncIfStale();
     };
 
     if (document.visibilityState === 'visible') {
@@ -1403,74 +1470,97 @@ export default function App() {
     };
   }, []);
 
-  const handleSaveAdminUrl = (newUrl: string) => {
-    const resolvedUrl = newUrl || DEFAULT_ROUTINE_CSV_URL;
+  const handleSaveGlobalConfig = async (payload: {
+    csvUrl: string;
+    crWhatsApp: string;
+    acrWhatsApp: string;
+    crName: string;
+    acrName: string;
+  }): Promise<boolean> => {
+    const resolvedUrl = payload.csvUrl || DEFAULT_ROUTINE_CSV_URL;
     try {
-      if (!newUrl || newUrl === DEFAULT_ROUTINE_CSV_URL) {
-        localStorage.removeItem(ADMIN_CSV_URL_KEY);
-      } else {
-        localStorage.setItem(ADMIN_CSV_URL_KEY, newUrl);
-      }
-    } catch (e) {
-      console.warn('Failed to save admin CSV URL:', e);
-    }
-    lastCsvHashRef.current = null;
-    setActiveCsvUrl(resolvedUrl);
-    fetchAndSync(resolvedUrl);
-  };
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pin: verifiedAdminPin,
+          crName: payload.crName,
+          crWhatsapp: payload.crWhatsApp,
+          acrName: payload.acrName,
+          acrWhatsapp: payload.acrWhatsApp,
+          csvUrl: resolvedUrl,
+        }),
+      });
 
-  const handleSaveContacts = (
-    nextCrWhatsApp: string,
-    nextAcrWhatsApp: string,
-    nextCrName: string,
-    nextAcrName: string
-  ) => {
-    const trimmedCr = nextCrWhatsApp.trim();
-    const trimmedAcr = nextAcrWhatsApp.trim();
-    const trimmedCrName = nextCrName.trim();
-    const trimmedAcrName = nextAcrName.trim();
-    try {
-      if (trimmedCr) {
-        localStorage.setItem(CR_WHATSAPP_STORAGE_KEY, trimmedCr);
-      } else {
-        localStorage.removeItem(CR_WHATSAPP_STORAGE_KEY);
+      if (!res.ok) {
+        return false;
       }
-      if (trimmedAcr) {
-        localStorage.setItem(ACR_WHATSAPP_STORAGE_KEY, trimmedAcr);
-      } else {
-        localStorage.removeItem(ACR_WHATSAPP_STORAGE_KEY);
-      }
-      if (trimmedCrName) {
-        localStorage.setItem(CR_NAME_STORAGE_KEY, trimmedCrName);
-      } else {
-        localStorage.removeItem(CR_NAME_STORAGE_KEY);
-      }
-      if (trimmedAcrName) {
-        localStorage.setItem(ACR_NAME_STORAGE_KEY, trimmedAcrName);
-      } else {
-        localStorage.removeItem(ACR_NAME_STORAGE_KEY);
-      }
-    } catch (e) {
-      console.warn('Failed to save WhatsApp contact settings:', e);
+    } catch {
+      return false;
     }
-    setCrWhatsApp(trimmedCr);
-    setAcrWhatsApp(trimmedAcr);
-    setCrName(trimmedCrName);
-    setAcrName(trimmedAcrName);
-    if (!sanitizeWhatsAppHandle(trimmedCr) && !sanitizeWhatsAppHandle(trimmedAcr)) {
+
+    cacheRemoteConfigLocally({
+      crName: payload.crName,
+      crWhatsapp: payload.crWhatsApp,
+      acrName: payload.acrName,
+      acrWhatsapp: payload.acrWhatsApp,
+      csvUrl: resolvedUrl,
+    });
+
+    setCrWhatsApp(payload.crWhatsApp);
+    setAcrWhatsApp(payload.acrWhatsApp);
+    setCrName(payload.crName);
+    setAcrName(payload.acrName);
+    if (
+      !sanitizeWhatsAppHandle(payload.crWhatsApp) &&
+      !sanitizeWhatsAppHandle(payload.acrWhatsApp)
+    ) {
       setIsCrContactOpen(false);
     }
+
+    lastCsvHashRef.current = null;
+    setActiveCsvUrl(resolvedUrl);
+    void fetchAndSync(resolvedUrl);
+    return true;
   };
 
-  const handleResetToOfficialDefault = () => {
+  const handleChangeGlobalPin = async (
+    nextPin: string
+  ): Promise<{ ok: boolean; error?: string }> => {
     try {
-      localStorage.removeItem(ADMIN_CSV_URL_KEY);
-    } catch (e) {
-      console.warn('Failed to remove custom admin CSV URL:', e);
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pin: verifiedAdminPin,
+          newPin: nextPin,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        return {
+          ok: false,
+          error: typeof errData.error === 'string' ? errData.error : 'Could not update global PIN.',
+        };
+      }
+
+      setVerifiedAdminPin(nextPin);
+      saveStoredAdminPin(nextPin);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error while updating PIN.' };
     }
-    lastCsvHashRef.current = null;
-    setActiveCsvUrl(DEFAULT_ROUTINE_CSV_URL);
-    fetchAndSync(DEFAULT_ROUTINE_CSV_URL);
+  };
+
+  const handleResetToOfficialDefault = async (): Promise<boolean> => {
+    return handleSaveGlobalConfig({
+      csvUrl: DEFAULT_ROUTINE_CSV_URL,
+      crWhatsApp,
+      acrWhatsApp,
+      crName,
+      acrName,
+    });
   };
 
   const handleResetBaseline = () => {
@@ -1512,7 +1602,7 @@ export default function App() {
     dynamicDayEndMinutes - DAY_START_MINUTES
   );
 
-  // Realtime digital clock update (initial clock state computed synchronously at mount)
+  // Realtime digital clock update
   const lastClockDayEndRef = useRef<number>(initialClockRef.current.dayEndMinutes);
   useEffect(() => {
     const updateTime = () => {
@@ -1546,17 +1636,11 @@ export default function App() {
     };
   }, [dynamicDayEndMinutes]);
 
-  // Determine whether the jump button should be in "Now" mode (live timeline operating window)
-  // vs "Next" mode (before 8:00 AM, past the week's dynamic end time incl. extraordinary classes past 5 PM, or non-operational days)
   const isNowMode = useMemo(() => {
     if (!todayName || currentMinuteOffset === null) return false;
     return operationalDays.some((d) => d.toLowerCase() === todayName.toLowerCase());
   }, [operationalDays, todayName, currentMinuteOffset]);
 
-  // Out-of-the-ordinary detection across all active routine events (respecting selected group):
-  // - hasSaturday: any active event scheduled on Saturday
-  // - hasLateEvent: any active event with start time >= 5:00 PM (17 * 60)
-  //   (regular periods ending at 5:00 PM like 4:10 PM – 5:00 PM do NOT trigger this)
   const outOfOrdinaryNotice = useMemo(() => {
     interface OffRoutineEntry {
       evt: RoutineEvent;
@@ -1588,7 +1672,7 @@ export default function App() {
 
         const startMins = timeToMinutes(evt.startTime);
         const isSaturday = evt.day.toLowerCase() === 'saturday';
-        const isLate = startMins >= DAY_END_MINUTES; // >= 17 * 60 (5:00 PM)
+        const isLate = startMins >= DAY_END_MINUTES;
         if (!isSaturday && !isLate) return;
 
         const dayNum = DAY_TO_WEEKDAY_NUM[evt.day] ?? 0;
@@ -1659,9 +1743,7 @@ export default function App() {
     } else if (!hasSaturday && hasLateEvent) {
       label = formatLateListSummary(lateEntries, true);
     } else {
-      // Both hasSaturday and hasLateEvent
       if (lateWeekdayEntries.length === 0) {
-        // Every late event is itself on Saturday
         label = formatSaturdaySummary(saturdayEntries);
       } else {
         const satPart = formatSaturdaySummary(saturdayEntries);
@@ -1670,7 +1752,6 @@ export default function App() {
       }
     }
 
-    // Choose the nearest upcoming off-routine slot to jump to on click
     const nowDate = new Date(nowMs);
     const todayDayNum = nowDate.getDay();
     const currentMins = nowDate.getHours() * 60 + nowDate.getMinutes();
@@ -1874,9 +1955,6 @@ export default function App() {
       return normalized === 'cancelled' || normalized === 'canceled';
     };
 
-    // Keep currently ongoing slot strictly separate from next upcoming slot:
-    // - In "Now" mode, only lift/highlight a tile if a matching class is actively ongoing right now.
-    // - In "Next" mode, scroll to and lift the next upcoming matching class.
     let ongoingSlot: { evt: RoutineEvent; key: string } | null = null;
     let nextUpcomingSlot: { evt: RoutineEvent; key: string } | null = null;
     const todayOperational = operationalDays.find(
@@ -1971,8 +2049,9 @@ export default function App() {
     [events, termFinals, selectedGroup, nowMs, mastheadRoll]
   );
 
-  const handleManualSync = useCallback(() => {
-    fetchAndSyncRef.current();
+  const handleManualSync = useCallback(async () => {
+    const remoteCsvUrl = await fetchGlobalConfigRef.current();
+    fetchAndSyncRef.current(remoteCsvUrl || undefined);
   }, []);
 
   const handleTriggerAdminVerification = useCallback(() => {
@@ -2004,7 +2083,7 @@ export default function App() {
         isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
       }`}
     >
-      {/* Unified background dashboard layer: GPU-composited scale strictly while modal is active */}
+      {/* Unified background dashboard layer */}
       <motion.div
         style={
           isBackdropLayerActive && !shouldReduceMotion
@@ -2028,7 +2107,6 @@ export default function App() {
             isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
           }`}
         >
-        {/* Aviation Operations Header with MSE '24 Hidden Admin Door and Discreet Refresh */}
         <Header
           onManualSync={handleManualSync}
           syncStatus={syncStatus}
@@ -2041,7 +2119,6 @@ export default function App() {
         />
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-6 flex flex-col overflow-x-clip">
-        {/* 'UP NEXT' UPCOMING SESSIONS DEPARTURES WIDGET */}
         <AtAGlanceWidget
           events={events}
           onSelectEvent={setSelectedEvent}
@@ -2055,7 +2132,6 @@ export default function App() {
           onSelectTermFinal={handleSelectTermFinal}
         />
 
-        {/* UNIFIED SCHEDULE MATRIX / TERM FINALS FULL-WIDTH VIEW */}
         <div data-tour-target="schedule-section">
           <div className="flex flex-col mb-3 px-1">
             <motion.div
@@ -2133,7 +2209,6 @@ export default function App() {
                   className="overflow-hidden -mx-1 px-1"
                 >
                   <div className="pb-0.5">
-                {/* Plain borderless muted-gray status line with optically balanced spacing above and below */}
                 <motion.div
                   initial={isColdScheduleStartup ? { opacity: 0, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
@@ -2167,9 +2242,7 @@ export default function App() {
                   )}
                 </motion.div>
 
-                {/* Group Selector & Jump to Now Controls (Harmonized h-9 row) */}
                 <div className="flex items-center gap-2 flex-nowrap self-start">
-                {/* One UI-style segmented pill selector with spring-animated sliding indicator (h-9) */}
                 <motion.div
                   initial={isColdScheduleStartup ? { opacity: 0, scale: 0.88, y: 9 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -2187,7 +2260,6 @@ export default function App() {
                     onPointerLeave={() => setHoveredGroup(null)}
                     className="relative h-full inline-flex items-center rounded-full overflow-hidden"
                   >
-                    {/* Single Solid Sliding Active Indicator Pill (clip-path inset = zero slice seams) */}
                     <motion.span
                       aria-hidden="true"
                       style={{
@@ -2250,7 +2322,6 @@ export default function App() {
                   </div>
                 </motion.div>
 
-                {/* Compact Tactile Micro-Pill "Now" / "Next" Jump Button (Harmonized h-9) */}
                 <motion.div
                   initial={isColdScheduleStartup ? { opacity: 0, scale: 0.82, y: 9, rotate: -2 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
@@ -2370,7 +2441,6 @@ export default function App() {
         </div>
       </motion.div>
 
-      {/* Scroll-linked top edge theme-colored gradient scrim (native CSS scroll-timeline with JS fallback) */}
       {SUPPORTS_SCROLL_TIMELINE ? (
         <div
           aria-hidden="true"
@@ -2384,7 +2454,6 @@ export default function App() {
         />
       )}
 
-      {/* Full-viewport gesture-linked dimmed + blurred modal backdrop for BottomSheetModal (native <dialog> uses ::backdrop) */}
       {isBottomSheetBackdropActive && (
         <motion.div
           aria-hidden="true"
@@ -2402,7 +2471,6 @@ export default function App() {
         />
       )}
 
-      {/* Bottom Sheet Modals sharing single sheetY MotionValue source of truth */}
       <BottomSheetMotionContext.Provider value={sheetMotionContextValue}>
         <AnimatePresence mode="wait">
           {selectedEvent ? (
@@ -2438,8 +2506,8 @@ export default function App() {
               currentAcrWhatsApp={acrWhatsApp}
               currentCrName={crName}
               currentAcrName={acrName}
-              onSaveUrl={handleSaveAdminUrl}
-              onSaveContacts={handleSaveContacts}
+              onSaveGlobalConfig={handleSaveGlobalConfig}
+              onChangeGlobalPin={handleChangeGlobalPin}
               onResetToOfficialDefault={handleResetToOfficialDefault}
               onForceRefresh={() => fetchAndSync()}
               onResetBaseline={handleResetBaseline}
@@ -2453,15 +2521,16 @@ export default function App() {
         </AnimatePresence>
       </BottomSheetMotionContext.Provider>
 
-      {/* Admin PIN Verification Dialog (PIN: 2024 via Triple-Tap) */}
       <AdminPinDialog
         isOpen={isPinDialogOpen}
         onClose={() => setIsPinDialogOpen(false)}
-        onSuccess={() => setIsAdminModalOpen(true)}
+        onSuccess={(pin) => {
+          setVerifiedAdminPin(pin);
+          setIsAdminModalOpen(true);
+        }}
         theme={theme}
       />
 
-      {/* Standalone HTML Exporter (accessible via Admin Config) */}
       <StandaloneHtmlExporter
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}

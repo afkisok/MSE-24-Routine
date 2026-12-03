@@ -7,7 +7,7 @@ import { verifyAdminPin } from '../utils/adminPin';
 interface AdminPinDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (verifiedPin: string) => void;
   theme: 'light' | 'dark';
 }
 
@@ -21,6 +21,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const shakeTimerRef = useRef<number | null>(null);
@@ -50,6 +51,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
       setPin('');
       setError(false);
       setShake(false);
+      setIsVerifying(false);
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -74,26 +76,62 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
     }, 600);
   };
 
+  const checkPinAgainstEdge = async (candidatePin: string) => {
+    if (isVerifying) return;
+    setIsVerifying(true);
+    try {
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', pin: candidatePin }),
+      });
+
+      if (res.ok) {
+        onSuccess(candidatePin);
+        onClose();
+        return;
+      }
+
+      if (res.status === 401) {
+        triggerInvalidPinFeedback();
+        return;
+      }
+
+      // Fallback for local Vite preview when /api/config isn't mounted
+      if (verifyAdminPin(candidatePin)) {
+        onSuccess(candidatePin);
+        onClose();
+      } else {
+        triggerInvalidPinFeedback();
+      }
+    } catch {
+      // Offline / local dev fallback
+      if (verifyAdminPin(candidatePin)) {
+        onSuccess(candidatePin);
+        onClose();
+      } else {
+        triggerInvalidPinFeedback();
+      }
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   const handleInputChange = (val: string) => {
+    if (isVerifying) return;
     const clean = val.replace(/\D/g, '').slice(0, 4);
     setPin(clean);
     if (error) setError(false);
 
     if (clean.length === 4) {
-      if (verifyAdminPin(clean)) {
-        onSuccess();
-        onClose();
-      } else {
-        triggerInvalidPinFeedback();
-      }
+      void checkPinAgainstEdge(clean);
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (verifyAdminPin(pin)) {
-      onSuccess();
-      onClose();
+    if (pin.length === 4) {
+      void checkPinAgainstEdge(pin);
     } else {
       triggerInvalidPinFeedback();
     }
@@ -145,7 +183,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                 Admin Verification
               </h2>
               <p className={`text-[11px] ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
-                Enter 4-digit PIN for access
+                {isVerifying ? 'Verifying PIN...' : 'Enter 4-digit PIN for access'}
               </p>
             </div>
           </div>

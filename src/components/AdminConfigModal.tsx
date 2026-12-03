@@ -5,7 +5,6 @@ import { DEFAULT_ROUTINE_CSV_URL } from '../types/routine';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
 import { TACTILE_SPRING, VIEW_TRANSITION } from '../utils/springs';
-import { saveStoredAdminPin } from '../utils/adminPin';
 
 interface AdminConfigModalProps {
   onClose: () => void;
@@ -14,9 +13,15 @@ interface AdminConfigModalProps {
   currentAcrWhatsApp: string;
   currentCrName: string;
   currentAcrName: string;
-  onSaveUrl: (newUrl: string) => void;
-  onSaveContacts: (crWhatsApp: string, acrWhatsApp: string, crName: string, acrName: string) => void;
-  onResetToOfficialDefault: () => void;
+  onSaveGlobalConfig: (payload: {
+    csvUrl: string;
+    crWhatsApp: string;
+    acrWhatsApp: string;
+    crName: string;
+    acrName: string;
+  }) => Promise<boolean>;
+  onChangeGlobalPin: (newPin: string) => Promise<{ ok: boolean; error?: string }>;
+  onResetToOfficialDefault: () => Promise<boolean>;
   onForceRefresh: () => void;
   onResetBaseline: () => void;
   onOpenExport?: () => void;
@@ -36,8 +41,8 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   currentAcrWhatsApp,
   currentCrName,
   currentAcrName,
-  onSaveUrl,
-  onSaveContacts,
+  onSaveGlobalConfig,
+  onChangeGlobalPin,
   onResetToOfficialDefault,
   onForceRefresh,
   onResetBaseline,
@@ -53,9 +58,12 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const [acrWhatsAppInput, setAcrWhatsAppInput] = useState(currentAcrWhatsApp);
   const [crNameInput, setCrNameInput] = useState(currentCrName);
   const [acrNameInput, setAcrNameInput] = useState(currentAcrName);
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [configError, setConfigError] = useState('');
   const [newPin, setNewPin] = useState('');
   const [showPin, setShowPin] = useState(false);
+  const [isSavingPin, setIsSavingPin] = useState(false);
   const [pinSavedSuccess, setPinSavedSuccess] = useState(false);
   const [pinError, setPinError] = useState('');
   const savedTimerRef = useRef<number | null>(null);
@@ -88,23 +96,43 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
     };
   }, []);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveContacts(
-      crWhatsAppInput.trim(),
-      acrWhatsAppInput.trim(),
-      crNameInput.trim(),
-      acrNameInput.trim()
-    );
-    onSaveUrl(urlInput.trim());
+    if (isSavingConfig) return;
+    setConfigError('');
+    setIsSavingConfig(true);
+    const ok = await onSaveGlobalConfig({
+      csvUrl: urlInput.trim(),
+      crWhatsApp: crWhatsAppInput.trim(),
+      acrWhatsApp: acrWhatsAppInput.trim(),
+      crName: crNameInput.trim(),
+      acrName: acrNameInput.trim(),
+    });
+    setIsSavingConfig(false);
+
+    if (!ok) {
+      setConfigError('Failed to publish changes globally. Check your connection or PIN.');
+      return;
+    }
+
     setSavedSuccess(true);
     if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
     savedTimerRef.current = window.setTimeout(() => setSavedSuccess(false), 2000);
   };
 
-  const handleResetToDefault = () => {
+  const handleResetToDefault = async () => {
+    if (isSavingConfig) return;
+    setConfigError('');
+    setIsSavingConfig(true);
     setUrlInput(DEFAULT_ROUTINE_CSV_URL);
-    onResetToOfficialDefault();
+    const ok = await onResetToOfficialDefault();
+    setIsSavingConfig(false);
+
+    if (!ok) {
+      setConfigError('Failed to restore default CSV URL globally.');
+      return;
+    }
+
     setSavedSuccess(true);
     if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
     savedTimerRef.current = window.setTimeout(() => setSavedSuccess(false), 2000);
@@ -117,17 +145,22 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
     if (pinSavedSuccess) setPinSavedSuccess(false);
   };
 
-  const handleSavePin = (e: React.FormEvent) => {
+  const handleSavePin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingPin) return;
     if (newPin.length !== 4) {
       setPinError('Enter a 4-digit numeric PIN.');
       return;
     }
-    const ok = saveStoredAdminPin(newPin);
-    if (!ok) {
-      setPinError('Could not save PIN on this device.');
+    setIsSavingPin(true);
+    const result = await onChangeGlobalPin(newPin);
+    setIsSavingPin(false);
+
+    if (!result.ok) {
+      setPinError(result.error || 'Could not update global PIN.');
       return;
     }
+
     setPinError('');
     setNewPin('');
     setShowPin(false);
@@ -377,10 +410,20 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             </div>
           </div>
 
+          {configError && (
+            <p
+              className={`mt-3 text-[11px] font-medium ${
+                isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+              }`}
+            >
+              {configError}
+            </p>
+          )}
+
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <motion.button
               type="submit"
-              disabled={syncStatus.status === 'syncing'}
+              disabled={syncStatus.status === 'syncing' || isSavingConfig}
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
@@ -398,11 +441,11 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               ) : (
                 <>
                   <SmoothRefreshIcon
-                    isSyncing={syncStatus.status === 'syncing'}
+                    isSyncing={syncStatus.status === 'syncing' || isSavingConfig}
                     syncStatus={syncStatus.status}
                     className="w-3.5 h-3.5 block"
                   />
-                  <span>Save & Re-sync</span>
+                  <span>{isSavingConfig ? 'Saving...' : 'Save & Re-sync'}</span>
                 </>
               )}
             </motion.button>
@@ -410,7 +453,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <motion.button
               type="button"
               onClick={onForceRefresh}
-              disabled={syncStatus.status === 'syncing'}
+              disabled={syncStatus.status === 'syncing' || isSavingConfig}
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
@@ -429,6 +472,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <motion.button
               type="button"
               onClick={handleResetToDefault}
+              disabled={isSavingConfig}
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
@@ -492,7 +536,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
             <motion.button
               type="submit"
-              disabled={newPin.length !== 4 && !pinSavedSuccess}
+              disabled={(newPin.length !== 4 && !pinSavedSuccess) || isSavingPin}
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
@@ -510,7 +554,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               ) : (
                 <>
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Change PIN</span>
+                  <span>{isSavingPin ? 'Updating...' : 'Change PIN'}</span>
                 </>
               )}
             </motion.button>
@@ -582,7 +626,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               isDark ? 'text-stone-500' : 'text-stone-400'
             }`}
           >
-            Preferences are saved locally on this device.
+            Published globally for all students.
           </p>
         </motion.div>
       </div>
