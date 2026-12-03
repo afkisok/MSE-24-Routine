@@ -159,6 +159,9 @@ html.dark .aviation-btn-secondary:hover {
 :root {
   --day-rail-spring: cubic-bezier(0.34, 1.18, 0.64, 1);
   --day-rail-spring-title: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --startup-lift-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --startup-pop-ease: cubic-bezier(0.34, 1.22, 0.64, 1);
+  --startup-badge-ease: cubic-bezier(0.34, 1.42, 0.64, 1);
   --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
 }
 
@@ -225,7 +228,207 @@ html.dark .aviation-btn-secondary:hover {
       1.001 90%,
       1
     );
+    /* Editorial lift spring (zeta ~0.68, ~5% overshoot) */
+    --startup-lift-ease: linear(
+      0,
+      0.095 5%,
+      0.305 11%,
+      0.578 18%,
+      0.822 25%,
+      0.985 33%,
+      1.052 42%,
+      1.051 50%,
+      1.028 60%,
+      1.008 72%,
+      0.999 84%,
+      1
+    );
+    /* Crisp domino-pop spring (zeta ~0.59, ~9% overshoot) */
+    --startup-pop-ease: linear(
+      0,
+      0.118 5%,
+      0.372 11%,
+      0.685 18%,
+      0.938 25%,
+      1.078 33%,
+      1.094 40%,
+      1.052 50%,
+      1.005 60%,
+      0.991 70%,
+      0.997 82%,
+      1
+    );
+    /* Cheeky badge pop spring (zeta ~0.46, ~16% overshoot) */
+    --startup-badge-ease: linear(
+      0,
+      0.148 5%,
+      0.462 11%,
+      0.835 18%,
+      1.095 25%,
+      1.164 32%,
+      1.102 41%,
+      1.002 51%,
+      0.968 61%,
+      0.988 73%,
+      1.003 85%,
+      1
+    );
   }
+}
+
+/* ============================================================================
+   COMPOSITOR-THREAD STARTUP ENTRANCE ANIMATIONS
+   Run 100% on the browser GPU compositor thread (zero per-frame JS RAF cost).
+   Uses animation-fill-mode: backwards so transform/opacity are cleanly released
+   once settled and never conflict with hover, press, dimming, or lift springs.
+   ============================================================================ */
+@keyframes startup-shell-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes startup-day-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-11px, 0, 0) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes startup-axis-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes startup-tile-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes startup-badge-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.35) rotate(-18deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes startup-text-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 9px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes startup-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes startup-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.86) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+.startup-shell-in {
+  animation: startup-shell-in 480ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-day-in {
+  animation: startup-day-in 480ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-axis-in {
+  animation: startup-axis-in 380ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-tile-in {
+  animation: startup-tile-in 460ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-badge-in {
+  animation: startup-badge-in 500ms var(--startup-badge-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-text-in {
+  animation: startup-text-in 440ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-row-in {
+  animation: startup-row-in 440ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+}
+
+.startup-pop-in {
+  animation: startup-pop-in 460ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
+}
+
+/* Tactile GPU hover/press feedback for routine slot tiles without per-tile JS spring loops */
+.slot-card-tactile {
+  transition:
+    transform 260ms var(--day-rail-spring),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .slot-card-tactile[data-highlight-active='false']:hover {
+    transform: scale(1.016);
+  }
+  .slot-card-tactile[data-narrow='true'][data-highlight-active='false']:hover {
+    transform: scale(1.022);
+  }
+  .slot-card-tactile[data-dimmed='true']:hover {
+    opacity: 0.8;
+  }
+}
+
+.slot-card-tactile[data-highlight-active='false']:active {
+  transform: scale(0.968);
+  transition-duration: 140ms;
+}
+
+.slot-card-tactile[data-narrow='true'][data-highlight-active='false']:active {
+  transform: scale(0.962);
+  transition-duration: 140ms;
 }
 
 .day-rail {

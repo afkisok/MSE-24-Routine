@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { RoutineEvent, TermFinalExam } from '../types/routine';
 import { timeToMinutes, formatTo12Hour } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
 import { formatFacultyInitials } from '../utils/facultyUtils';
 import {
   CARD_INTERACTION_SPRING,
-  EASE_OUT_EXPO,
   MICRO_FADE_TRANSITION,
-  STARTUP_BADGE_SPRING,
   startupPopTransition,
   startupTextTransition,
   TACTILE_SPRING,
@@ -57,26 +55,15 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   onSelectTermFinal,
 }) => {
   const isDark = theme === 'dark';
-  const shouldReduceMotion = useReducedMotion();
   const effectiveNowMs = nowMs ?? Date.now();
   const now = new Date(effectiveNowMs);
   const todayDayNum = now.getDay();
   const currentMins = now.getHours() * 60 + now.getMinutes();
 
   const initialModeRef = useRef(isTermFinalMode);
-  const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
   const [hasSwitchedAway, setHasSwitchedAway] = useState(false);
-  const [hasHeroEntered, setHasHeroEntered] = useState(false);
 
   const isColdStartup = !hasSwitchedAway && isTermFinalMode === initialModeRef.current;
-
-  useEffect(() => {
-    setHasSwitchedMode(true);
-    const timer = window.setTimeout(() => {
-      setHasHeroEntered(true);
-    }, 780);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (isTermFinalMode !== initialModeRef.current) {
@@ -84,8 +71,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
     }
   }, [isTermFinalMode]);
 
-  const heroEntryTransition =
-    hasHeroEntered || !isColdStartup ? CARD_INTERACTION_SPRING : startupPopTransition(0.19, 0.24);
+  const heroEntryTransition = isColdStartup
+    ? startupPopTransition(0.19, 0.24)
+    : CARD_INTERACTION_SPRING;
 
   const renderHeader = (title: string) => (
     <div className="flex items-end justify-between gap-2 mb-3 px-1">
@@ -130,31 +118,22 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             }`}
           >
             {assignmentsCount > 0 && (
-              <motion.span
+              <span
                 aria-hidden="true"
-                initial={
-                  shouldReduceMotion ? false : { opacity: 0, scale: 0.35, y: 6, rotate: -18 }
+                style={
+                  {
+                    transformOrigin: '45% 85%',
+                    '--startup-delay': '280ms',
+                  } as React.CSSProperties
                 }
-                animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0.14 }
-                    : {
-                        opacity: { duration: 0.2, delay: 0.28, ease: EASE_OUT_EXPO },
-                        scale: { ...STARTUP_BADGE_SPRING, delay: 0.28 },
-                        y: { ...STARTUP_BADGE_SPRING, delay: 0.28 },
-                        rotate: { ...STARTUP_BADGE_SPRING, delay: 0.28 },
-                      }
-                }
-                style={{ transformOrigin: '45% 85%' }}
-                className="pointer-events-none absolute -top-[7px] -right-[1px] w-[12.5px] h-[21.5px] z-20 shrink-0 block"
+                className="startup-badge-in pointer-events-none absolute -top-[7px] -right-[1px] w-[12.5px] h-[21.5px] z-20 shrink-0 block"
               >
                 <GeometricExamExclamationMark
                   outlineColor={isDark ? '#161514' : '#F4F3EF'}
                   fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
                   className="w-full h-full block"
                 />
-              </motion.span>
+              </span>
             )}
             <span className="leading-none">Assignments</span>
           </motion.button>
@@ -178,11 +157,13 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
     const isMultiRoom = rooms.length > 1;
 
     return (
-      <motion.div
-        initial={isColdStartup ? { opacity: 0, scale: 0.84, y: 8, rotate: 2 } : false}
-        animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-        transition={startupPopTransition(0.27)}
-        className="shrink-0 text-right mt-0.5"
+      <div
+        style={
+          isColdStartup
+            ? ({ '--startup-delay': '270ms' } as React.CSSProperties)
+            : undefined
+        }
+        className={`shrink-0 text-right mt-0.5 ${isColdStartup ? 'startup-pop-in' : ''}`}
       >
         <div className="text-[10px] font-medium uppercase tracking-wider leading-none text-neutral-400">
           {isMultiRoom ? 'ROOMS' : 'ROOM'}
@@ -198,7 +179,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             </span>
           ))}
         </div>
-      </motion.div>
+      </div>
     );
   };
 
@@ -241,17 +222,13 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
               return (
                 <motion.div
+                  data-tour-target="hero-tile"
+                  data-tour-class-card="true"
                   initial={isColdStartup ? { opacity: 0, y: 18, scale: 0.945 } : false}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  whileHover={{ y: -2, scale: 1.008 }}
-                  whileTap={{ scale: 0.985 }}
+                  whileHover={{ y: -2, scale: 1.008, transition: CARD_INTERACTION_SPRING }}
+                  whileTap={{ scale: 0.985, transition: CARD_INTERACTION_SPRING }}
                   transition={heroEntryTransition}
-                  onHoverStart={() => {
-                    if (!hasHeroEntered) setHasHeroEntered(true);
-                  }}
-                  onAnimationComplete={() => {
-                    if (!hasHeroEntered) setHasHeroEntered(true);
-                  }}
                   onClick={(e) => {
                     e.stopPropagation();
                     onSelectTermFinal?.(heroExam);
@@ -273,11 +250,13 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 >
                   {/* Top Row: Course Code + Title (left) & Co-Star ROOM Readout (right) */}
                   <div className="flex justify-between items-start gap-4">
-                    <motion.div
-                      initial={isColdStartup ? { opacity: 0, y: 9 } : false}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={startupTextTransition(0.24)}
-                      className="min-w-0"
+                    <div
+                      style={
+                        isColdStartup
+                          ? ({ '--startup-delay': '240ms' } as React.CSSProperties)
+                          : undefined
+                      }
+                      className={`min-w-0 ${isColdStartup ? 'startup-text-in' : ''}`}
                     >
                       <div
                         className={`text-xl font-bold tracking-tight leading-none ${
@@ -315,17 +294,21 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           </div>
                         );
                       })()}
-                    </motion.div>
+                    </div>
 
                     {renderHeroRoomBlock(heroExam.room)}
                   </div>
 
                   {/* Bottom Row: High-Contrast Day & Time Range */}
-                  <motion.div
-                    initial={isColdStartup ? { opacity: 0, y: 7 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={startupTextTransition(0.28)}
+                  <div
+                    style={
+                      isColdStartup
+                        ? ({ '--startup-delay': '280ms' } as React.CSSProperties)
+                        : undefined
+                    }
                     className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
+                      isColdStartup ? 'startup-text-in' : ''
+                    } ${
                       isDark ? 'border-white/[0.06]' : 'border-black/5'
                     }`}
                   >
@@ -336,7 +319,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     >
                       {datePrefix} · {timeRange}
                     </span>
-                  </motion.div>
+                  </div>
                 </motion.div>
               );
             })()}
@@ -354,13 +337,19 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   const dateTimeCompact = `${normalizedRelative || exam.displayDate}, ${formatTo12Hour(exam.startTime)}`;
 
                   return (
-                    <motion.div
+                    <div
                       key={exam.id}
-                      initial={isColdStartup ? { opacity: 0, y: 10, x: -6 } : false}
-                      animate={{ opacity: 1, y: 0, x: 0 }}
-                      transition={startupTextTransition(0.29 + idx * 0.045)}
+                      style={
+                        isColdStartup
+                          ? ({
+                              '--startup-delay': `${Math.round((0.29 + idx * 0.045) * 1000)}ms`,
+                            } as React.CSSProperties)
+                          : undefined
+                      }
+                      className={isColdStartup ? 'startup-row-in' : undefined}
                     >
                       <motion.div
+                        data-tour-class-card="true"
                         whileHover={{ x: 3 }}
                         whileTap={{ scale: 0.985 }}
                         transition={CARD_INTERACTION_SPRING}
@@ -406,7 +395,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           {exam.room || 'TBA'}
                         </span>
                       </motion.div>
-                    </motion.div>
+                    </div>
                   );
                 })}
               </div>
@@ -502,14 +491,14 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   const secondaryItems = upcomingList.slice(1);
 
   return (
-    <section className="mb-6 select-none">
+    <section data-tour-target="at-a-glance" className="mb-6 select-none">
       {renderHeader(isTermFinalMode ? 'Upcoming Exams' : 'Upcoming Classes')}
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         {isTermFinalMode ? (
           <motion.div
             key="term-finals-widget"
-            initial={hasSwitchedMode ? { opacity: 0, y: 6 } : false}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={VIEW_TRANSITION}
@@ -519,7 +508,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
         ) : (
           <motion.div
             key="weekly-classes-widget"
-            initial={hasSwitchedMode ? { opacity: 0, y: 6 } : false}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={VIEW_TRANSITION}
@@ -547,17 +536,13 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
             return (
               <motion.div
+                data-tour-target="hero-tile"
+                data-tour-class-card="true"
                 initial={isColdStartup ? { opacity: 0, y: 18, scale: 0.945 } : false}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                whileHover={{ y: -2, scale: 1.008 }}
-                whileTap={{ scale: 0.985 }}
+                whileHover={{ y: -2, scale: 1.008, transition: CARD_INTERACTION_SPRING }}
+                whileTap={{ scale: 0.985, transition: CARD_INTERACTION_SPRING }}
                 transition={heroEntryTransition}
-                onHoverStart={() => {
-                  if (!hasHeroEntered) setHasHeroEntered(true);
-                }}
-                onAnimationComplete={() => {
-                  if (!hasHeroEntered) setHasHeroEntered(true);
-                }}
                 onClick={(e) => {
                   e.stopPropagation();
                   onSelectEvent(event);
@@ -579,11 +564,13 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
               >
                 {/* Top Row: Course Code + Name (left) & Co-Star ROOM Readout (right) */}
                 <div className="flex justify-between items-start gap-4">
-                  <motion.div
-                    initial={isColdStartup ? { opacity: 0, y: 9 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={startupTextTransition(0.24)}
-                    className="min-w-0"
+                  <div
+                    style={
+                      isColdStartup
+                        ? ({ '--startup-delay': '240ms' } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={`min-w-0 ${isColdStartup ? 'startup-text-in' : ''}`}
                   >
                     <div
                       className={`text-xl font-bold tracking-tight leading-none ${
@@ -623,17 +610,21 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                         </div>
                       );
                     })()}
-                  </motion.div>
+                  </div>
 
                   {renderHeroRoomBlock(event.room)}
                 </div>
 
                 {/* Bottom Row: High-Contrast Day & Time Range */}
-                <motion.div
-                  initial={isColdStartup ? { opacity: 0, y: 7 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={startupTextTransition(0.28)}
+                <div
+                  style={
+                    isColdStartup
+                      ? ({ '--startup-delay': '280ms' } as React.CSSProperties)
+                      : undefined
+                  }
                   className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
+                    isColdStartup ? 'startup-text-in' : ''
+                  } ${
                     isDark ? 'border-white/[0.06]' : 'border-black/5'
                   }`}
                 >
@@ -658,7 +649,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       {alternating.groupVariant}
                     </span>
                   )}
-                </motion.div>
+                </div>
               </motion.div>
             );
           })()}
@@ -683,13 +674,19 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   /\b(exam|ct|quiz|term\s*finals?|tf)\b/.test(typeStatusCombined);
 
                 return (
-                  <motion.div
+                  <div
                     key={event.id || `${event.day}-${event.startTime}-${index}`}
-                    initial={isColdStartup ? { opacity: 0, y: 10, x: -6 } : false}
-                    animate={{ opacity: 1, y: 0, x: 0 }}
-                    transition={startupTextTransition(0.29 + index * 0.045)}
+                    style={
+                      isColdStartup
+                        ? ({
+                            '--startup-delay': `${Math.round((0.29 + index * 0.045) * 1000)}ms`,
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={isColdStartup ? 'startup-row-in' : undefined}
                   >
                     <motion.div
+                      data-tour-class-card="true"
                       whileHover={{ x: 3 }}
                       whileTap={{ scale: 0.985 }}
                       transition={CARD_INTERACTION_SPRING}
@@ -744,7 +741,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                         {event.room || 'TBA'}
                       </span>
                     </motion.div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  AnimatePresence,
   animate,
   motion,
   useMotionValue,
@@ -9,6 +10,7 @@ import {
   type MotionValue,
   type Transition,
 } from 'motion/react';
+import { TravelingDotTour, type HomeDotViewportRect } from './TravelingDotTour';
 
 interface BurstParticle {
   id: number;
@@ -32,11 +34,20 @@ interface MastheadInteractiveDotProps {
   startupDelay?: number;
   anchorX: number | null;
   anchorY: number | null;
+  headingWidth?: number | null;
+  anchorHeight?: number | null;
   flightKey: string;
   hookY?: MotionValue<number>;
   hookRotate?: MotionValue<number>;
   hookScale?: MotionValue<number>;
+  onLongPress?: () => void;
+  isClassModalOpen?: boolean;
 }
+
+const LONG_PRESS_DURATION_MS = 600;
+const LONG_PRESS_VISUAL_DELAY_MS = 135;
+const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+const STARTUP_TOUR_DELAY_MS = 560;
 
 const MAGNETIC_SPRING = { stiffness: 220, damping: 20, mass: 0.65 } as const;
 const TRAIL_SPRING = { stiffness: 240, damping: 22, mass: 0.48 } as const;
@@ -71,12 +82,22 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   hookY: externalHookY,
   hookRotate: externalHookRotate,
   hookScale: externalHookScale,
+  onLongPress,
+  isClassModalOpen = false,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const hitBoxRef = useRef<HTMLButtonElement | null>(null);
+  const dotCenterRef = useRef<HTMLSpanElement | null>(null);
 
   const [isHovered, setIsHovered] = useState(false);
   const [bursts, setBursts] = useState<BurstEffect[]>([]);
+  const [isTourActive, setIsTourActive] = useState(false);
+  const [isHoldingVisual, setIsHoldingVisual] = useState(false);
+
+  const mountTimeRef = useRef<number>(Date.now());
+  const isTourActiveRef = useRef(false);
+  const hasScheduledStartupTourRef = useRef(false);
+  const startupTourTimerRef = useRef<number | null>(null);
 
   const isHoveredRef = useRef(false);
   const isPressedRef = useRef(false);
@@ -95,6 +116,18 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   const switchFlightCountRef = useRef(0);
   const animControlsRef = useRef<Array<{ stop: () => void }>>([]);
 
+  // Long-press state tracking
+  const holdStartPosRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const holdVisualTimerRef = useRef<number | null>(null);
+  const holdTriggerTimerRef = useRef<number | null>(null);
+  const holdTriggeredRef = useRef(false);
+  const holdCancelledByMoveRef = useRef(false);
+  const isHoldingVisualRef = useRef(false);
+  const holdListenersCleanupRef = useRef<(() => void) | null>(null);
+  const onLongPressRef = useRef(onLongPress);
+  onLongPressRef.current = onLongPress;
+
+  const isLongPressEnabled = Boolean(onLongPress);
   const initialDropY = variant === 'period' ? -26 : -14;
 
   // Persistent container coordinates inside <h1> (drives playful flight across masthead switches)
@@ -145,9 +178,29 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     animControlsRef.current = [];
   }, []);
 
-  const pushControls = (...controls: Array<{ stop: () => void }>) => {
+  const pushControls = useCallback((...controls: Array<{ stop: () => void }>) => {
     animControlsRef.current.push(...controls);
-  };
+  }, []);
+
+  const clearHoldTracking = useCallback(() => {
+    if (holdVisualTimerRef.current !== null) {
+      window.clearTimeout(holdVisualTimerRef.current);
+      holdVisualTimerRef.current = null;
+    }
+    if (holdTriggerTimerRef.current !== null) {
+      window.clearTimeout(holdTriggerTimerRef.current);
+      holdTriggerTimerRef.current = null;
+    }
+    if (holdListenersCleanupRef.current) {
+      holdListenersCleanupRef.current();
+      holdListenersCleanupRef.current = null;
+    }
+    holdStartPosRef.current = null;
+    if (isHoldingVisualRef.current) {
+      isHoldingVisualRef.current = false;
+      setIsHoldingVisual(false);
+    }
+  }, []);
 
   const spawnBurst = useCallback((stage: 1 | 2 | 3, subtle = false) => {
     const id = ++burstCounterRef.current;
@@ -159,6 +212,141 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     }, 720);
     burstTimersRef.current.add(timerId);
   }, []);
+
+  const getHomeDotViewport = useCallback((): HomeDotViewportRect | null => {
+    const centerEl = dotCenterRef.current;
+    const btnEl = hitBoxRef.current;
+    if (!centerEl || !btnEl) return null;
+    const centerRect = centerEl.getBoundingClientRect();
+    const btnRect = btnEl.getBoundingClientRect();
+    return {
+      x: centerRect.left,
+      y: centerRect.top,
+      bottom: btnRect.bottom,
+    };
+  }, []);
+
+  const handleTourComplete = useCallback(
+    (options?: { immediate?: boolean }) => {
+      isTourActiveRef.current = false;
+      setIsTourActive(false);
+
+      stopDotAnimations();
+      dotOpacity.jump(1);
+      dotX.jump(0);
+
+      if (options?.immediate || shouldReduceMotion) {
+        dotY.jump(0);
+        dotScaleX.jump(1);
+        dotScaleY.jump(1);
+        dotRotate.jump(0);
+        return;
+      }
+
+      // Playful landing rebound as the traveling dot clicks back into the headline
+      dotY.jump(0);
+      dotScaleX.jump(0.38);
+      dotScaleY.jump(0.38);
+      dotRotate.jump(-9);
+      spawnBurst(1, true);
+
+      const restScale = isHoveredRef.current ? 1.18 : 1;
+      const controls: Array<{ stop: () => void }> = [
+        animate(dotY, [0, -4.6, 0.7, -1.2, 0], {
+          duration: 0.48,
+          times: [0, 0.34, 0.64, 0.82, 1],
+          ease: ['easeOut', 'easeIn', 'easeOut', 'easeIn'],
+        }),
+        animate(dotScaleX, [0.38, 1.32, 0.88, 1.08, restScale], {
+          duration: 0.48,
+          times: [0, 0.32, 0.6, 0.82, 1],
+          ease: 'easeInOut',
+        }),
+        animate(dotScaleY, [0.38, 0.74, 1.18, 0.93, restScale], {
+          duration: 0.48,
+          times: [0, 0.32, 0.6, 0.82, 1],
+          ease: 'easeInOut',
+        }),
+        animate(dotRotate, [-9, 5, -2, 0], {
+          duration: 0.46,
+          times: [0, 0.4, 0.74, 1],
+          ease: 'easeInOut',
+        }),
+      ];
+
+      if (variant === 'question') {
+        controls.push(
+          animate(hookY, [0, -2.2, 0.4, 0], {
+            duration: 0.42,
+            times: [0, 0.35, 0.72, 1],
+            ease: 'easeInOut',
+          }),
+          animate(hookRotate, [0, 4, -1.2, 0], {
+            duration: 0.44,
+            times: [0, 0.36, 0.74, 1],
+            ease: 'easeInOut',
+          })
+        );
+      }
+
+      pushControls(...controls);
+    },
+    [
+      dotOpacity,
+      dotRotate,
+      dotScaleX,
+      dotScaleY,
+      dotX,
+      dotY,
+      hookRotate,
+      hookY,
+      pushControls,
+      shouldReduceMotion,
+      spawnBurst,
+      stopDotAnimations,
+      variant,
+    ]
+  );
+
+  // Detach and launch the 3-step spatial Traveling Dot Tour ~0.55s after page load on every reload
+  useEffect(() => {
+    if (anchorX === null || anchorY === null) return;
+    if (hasScheduledStartupTourRef.current) return;
+    hasScheduledStartupTourRef.current = true;
+
+    const elapsedSinceMount = Date.now() - mountTimeRef.current;
+    const waitMs = Math.max(120, STARTUP_TOUR_DELAY_MS - elapsedSinceMount);
+
+    startupTourTimerRef.current = window.setTimeout(() => {
+      startupTourTimerRef.current = null;
+      if (hasInteractedRef.current || isFlyingRef.current || isPressedRef.current) return;
+
+      stopDotAnimations();
+      rawPointerX.set(0);
+      rawPointerY.set(0);
+      dotX.jump(0);
+      dotY.jump(0);
+      dotScaleX.jump(1);
+      dotScaleY.jump(1);
+      dotRotate.jump(0);
+      dotOpacity.jump(0);
+
+      isTourActiveRef.current = true;
+      setIsTourActive(true);
+    }, waitMs);
+  }, [
+    anchorX,
+    anchorY,
+    dotOpacity,
+    dotRotate,
+    dotScaleX,
+    dotScaleY,
+    dotX,
+    dotY,
+    rawPointerX,
+    rawPointerY,
+    stopDotAnimations,
+  ]);
 
   // Synchronously position on first measurement, launch cold startup drop-in,
   // silently re-anchor on resize/font load, and playfully fly across on masthead switches
@@ -256,7 +444,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
       rippleTimerRef.current = window.setTimeout(() => {
         rippleTimerRef.current = null;
-        if (flightIdRef.current === flightId && !hasInteractedRef.current) {
+        if (flightIdRef.current === flightId && !hasInteractedRef.current && !isTourActiveRef.current) {
           spawnBurst(1, true);
         }
       }, Math.round(impactTimeSec * 1000));
@@ -274,7 +462,13 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       return;
     }
 
-    // 3. Masthead switched -> launch the red dot in a true gravity parabolic arc to its new home
+    // 3. Masthead switched -> cancel any active tour and launch the red dot in a parabolic arc
+    if (isTourActiveRef.current) {
+      isTourActiveRef.current = false;
+      setIsTourActive(false);
+    }
+    clearHoldTracking();
+
     lastFlightKeyRef.current = flightKey;
     stopDotAnimations();
 
@@ -331,7 +525,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
     const restScale = isHoveredRef.current ? 1.18 : 1;
 
-    // Unbroken ballistic horizontal sweep with a restrained landing settle
     const cPosX = isShortHop
       ? animate(
           posX,
@@ -352,7 +545,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
           }
         );
 
-    // Smooth gravity parabolic vertical arc with a subtle, controlled landing micro-settle
     const cPosY = animate(
       posY,
       [liveStartY, liveStartY + 1, peakY, anchorY + 0.5, reboundY, anchorY],
@@ -363,7 +555,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       }
     );
 
-    // Restrained squash-and-stretch with a light buoyant apex and crisp landing settle
     const cSx = animate(
       dotScaleX,
       [1, 1.14, 0.9, 1.03, 0.92, 1.16, 0.97, restScale],
@@ -383,7 +574,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       }
     );
 
-    // Subtle directional tilt along the flight arc
     const pitchDeg = isShortHop ? 7 : Math.min(14, 8 + Math.abs(dx) * 0.045);
     const cRot = animate(
       dotRotate,
@@ -397,7 +587,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
     const controls: Array<{ stop: () => void }> = [cPosX, cPosY, cSx, cSy, cRot];
 
-    // Whisper-soft crimson comet echo while airborne during real horizontal flights
     if (!isShortHop && Math.abs(dx) >= 18) {
       const cTrail = animate(
         trailOpacity,
@@ -411,7 +600,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       controls.push(cTrail);
     }
 
-    // Touchdown polish: subtle `?` hook perk-up + whisper-soft crimson ripple on baseline impact
     const touchdownSec = flightDuration * 0.72;
     if (variant === 'question') {
       const cHookY = animate(hookY, [0, -1.6, 0.25, 0], {
@@ -453,6 +641,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   }, [
     anchorX,
     anchorY,
+    clearHoldTracking,
     dotOpacity,
     dotRotate,
     dotScaleX,
@@ -466,6 +655,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     isDark,
     posX,
     posY,
+    pushControls,
     shouldReduceMotion,
     spawnBurst,
     startupDelay,
@@ -479,14 +669,53 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   useEffect(() => {
     const burstTimers = burstTimersRef.current;
     return () => {
+      clearHoldTracking();
       stopDotAnimations();
+      if (startupTourTimerRef.current !== null) {
+        window.clearTimeout(startupTourTimerRef.current);
+      }
       if (comboResetTimerRef.current !== null) {
         window.clearTimeout(comboResetTimerRef.current);
       }
       burstTimers.forEach((timerId) => window.clearTimeout(timerId));
       burstTimers.clear();
     };
-  }, [stopDotAnimations]);
+  }, [clearHoldTracking, stopDotAnimations]);
+
+  const settleDotToRest = useCallback(() => {
+    stopDotAnimations();
+    const restScale = isHoveredRef.current ? (shouldReduceMotion ? 1.14 : 1.18) : 1;
+    if (shouldReduceMotion) {
+      dotX.set(0);
+      dotY.set(0);
+      dotScaleX.set(restScale);
+      dotScaleY.set(restScale);
+      dotRotate.set(0);
+      hookY.set(0);
+      hookRotate.set(0);
+      return;
+    }
+    pushControls(
+      animate(dotX, 0, SETTLE_SPRING),
+      animate(dotY, 0, SETTLE_SPRING),
+      animate(dotScaleX, restScale, SETTLE_SPRING),
+      animate(dotScaleY, restScale, SETTLE_SPRING),
+      animate(dotRotate, 0, SETTLE_SPRING),
+      animate(hookY, 0, SETTLE_SPRING),
+      animate(hookRotate, 0, SETTLE_SPRING)
+    );
+  }, [
+    dotRotate,
+    dotScaleX,
+    dotScaleY,
+    dotX,
+    dotY,
+    hookRotate,
+    hookY,
+    pushControls,
+    shouldReduceMotion,
+    stopDotAnimations,
+  ]);
 
   const triggerPlayfulLaunch = useCallback(() => {
     hasInteractedRef.current = true;
@@ -517,7 +746,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     stopDotAnimations();
     dotOpacity.set(1);
 
-    // If tapped mid-flight, glide base position cleanly to latest anchor
     const latest = latestAnchorRef.current;
     if (latest) {
       pushControls(
@@ -559,7 +787,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     };
 
     if (stage === 1) {
-      // Stage 1: Crisp superball single-rebound bounce with baseline impact squash
       const peakY = isPeriod ? -15 : -9.5;
       const reboundY = isPeriod ? -3.8 : -2.2;
       const duration = 0.58;
@@ -597,7 +824,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       pushControls(cY, cSx, cSy, cRot, cX);
       cY.then(finishTapFlight);
     } else if (stage === 2) {
-      // Stage 2: High playful lateral double-boing arc
       const peakY = isPeriod ? -21 : -12.5;
       const reboundY = isPeriod ? -6.5 : -3.8;
       const duration = 0.72;
@@ -639,7 +865,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       pushControls(cY, cX, cSx, cSy, cRot);
       cY.then(finishTapFlight);
     } else {
-      // Stage 3: Full 360-degree celebratory flip + twin bounce + ink burst
       const peakY = isPeriod ? -25 : -14.5;
       const reboundY = isPeriod ? -8 : -4.5;
       const duration = 0.82;
@@ -685,7 +910,6 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
       cY.then(finishTapFlight);
     }
 
-    // Sympathetic recoil on the `?` upper curve so the punctuation plays together
     if (!isPeriod) {
       const bumpY = stage === 3 ? -4.5 : stage === 2 ? -3.4 : -2.2;
       const tiltDeg = (stage === 3 ? 9 : stage === 2 ? 6.5 : 4.5) * dir;
@@ -719,6 +943,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     hookY,
     posX,
     posY,
+    pushControls,
     shouldReduceMotion,
     spawnBurst,
     stopDotAnimations,
@@ -726,17 +951,26 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     variant,
   ]);
 
+  const handleClick = useCallback(() => {
+    if (holdTriggeredRef.current || holdCancelledByMoveRef.current) {
+      holdTriggeredRef.current = false;
+      holdCancelledByMoveRef.current = false;
+      return;
+    }
+    triggerPlayfulLaunch();
+  }, [triggerPlayfulLaunch]);
+
   const handlePointerEnter = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'touch') return;
-    hasInteractedRef.current = true;
+    if (e.pointerType === 'touch' || isTourActiveRef.current) return;
     isHoveredRef.current = true;
     setIsHovered(true);
     dotOpacity.set(1);
 
-    if (shouldReduceMotion || isAnimatingTapRef.current || isFlyingRef.current) return;
+    if (shouldReduceMotion || isAnimatingTapRef.current || isFlyingRef.current || isPressedRef.current) {
+      return;
+    }
 
     stopDotAnimations();
-    // Playful hover perk-up: subtle plump + mini-hop so desktop users notice it's alive
     const hopPeak = variant === 'period' ? -4.5 : -3;
     pushControls(
       animate(dotY, [0, hopPeak, 0], {
@@ -758,7 +992,14 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'touch' || shouldReduceMotion) return;
+    if (
+      e.pointerType === 'touch' ||
+      shouldReduceMotion ||
+      isTourActiveRef.current ||
+      isHoldingVisualRef.current
+    ) {
+      return;
+    }
     const rect = hitBoxRef.current?.getBoundingClientRect();
     if (!rect) return;
     const centerX = rect.left + rect.width / 2;
@@ -771,32 +1012,32 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
 
   const handlePointerLeave = () => {
     isHoveredRef.current = false;
-    isPressedRef.current = false;
     setIsHovered(false);
     rawPointerX.set(0);
     rawPointerY.set(0);
 
-    if (isAnimatingTapRef.current || isFlyingRef.current) return;
-
-    stopDotAnimations();
-    if (shouldReduceMotion) {
-      dotScaleX.set(1);
-      dotScaleY.set(1);
-      dotY.set(0);
-      return;
+    if (isPressedRef.current) {
+      isPressedRef.current = false;
+      clearHoldTracking();
     }
 
-    pushControls(
-      animate(dotX, 0, SETTLE_SPRING),
-      animate(dotY, 0, SETTLE_SPRING),
-      animate(dotScaleX, 1, SETTLE_SPRING),
-      animate(dotScaleY, 1, SETTLE_SPRING),
-      animate(dotRotate, 0, SETTLE_SPRING)
-    );
+    if (isAnimatingTapRef.current || isFlyingRef.current || isTourActiveRef.current) return;
+    settleDotToRest();
   };
 
-  const handlePointerDown = () => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (isTourActiveRef.current) return;
+
     hasInteractedRef.current = true;
+    if (startupTourTimerRef.current !== null) {
+      window.clearTimeout(startupTourTimerRef.current);
+      startupTourTimerRef.current = null;
+    }
+
+    clearHoldTracking();
+    holdTriggeredRef.current = false;
+    holdCancelledByMoveRef.current = false;
     flightIdRef.current += 1;
     isPressedRef.current = true;
     isAnimatingTapRef.current = false;
@@ -804,55 +1045,161 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     trailOpacity.jump(0);
     dotOpacity.set(1);
 
-    if (shouldReduceMotion) return;
+    if (!shouldReduceMotion) {
+      stopDotAnimations();
+      const latest = latestAnchorRef.current;
+      if (latest) {
+        pushControls(
+          animate(posX, latest.x, PRESS_SPRING),
+          animate(posY, latest.y, PRESS_SPRING)
+        );
+      }
 
-    stopDotAnimations();
-    const latest = latestAnchorRef.current;
-    if (latest) {
+      // Tactile baseline squash anticipation before quick release
       pushControls(
-        animate(posX, latest.x, PRESS_SPRING),
-        animate(posY, latest.y, PRESS_SPRING)
+        animate(dotY, 1.8, PRESS_SPRING),
+        animate(dotScaleX, 1.34, PRESS_SPRING),
+        animate(dotScaleY, 0.68, PRESS_SPRING)
       );
+
+      if (variant === 'question') {
+        pushControls(
+          animate(hookY, 1.2, PRESS_SPRING),
+          animate(hookRotate, -4, PRESS_SPRING)
+        );
+      }
     }
 
-    // Tactile baseline squash anticipation before release
-    pushControls(
-      animate(dotY, 1.8, PRESS_SPRING),
-      animate(dotScaleX, 1.34, PRESS_SPRING),
-      animate(dotScaleY, 0.68, PRESS_SPRING)
-    );
-
-    if (variant === 'question') {
-      pushControls(
-        animate(hookY, 1.2, PRESS_SPRING),
-        animate(hookRotate, -4, PRESS_SPRING)
-      );
+    // Only arm the 600ms long-press contact modal trigger when CR or ACR WhatsApp is configured
+    if (!onLongPressRef.current) {
+      return;
     }
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const pointerId = e.pointerId;
+    holdStartPosRef.current = { x: startX, y: startY, pointerId };
+
+    const cancelActiveHold = (cancelledByScrollOrMove: boolean) => {
+      if (cancelledByScrollOrMove) {
+        holdCancelledByMoveRef.current = true;
+      }
+      isPressedRef.current = false;
+      clearHoldTracking();
+      if (!isAnimatingTapRef.current && !isFlyingRef.current && !isTourActiveRef.current) {
+        settleDotToRest();
+      }
+    };
+
+    const handleWindowMove = (ev: PointerEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || ev.pointerId !== start.pointerId) return;
+      const moved = Math.hypot(ev.clientX - start.x, ev.clientY - start.y);
+      if (moved > LONG_PRESS_MOVE_TOLERANCE_PX) {
+        cancelActiveHold(true);
+      }
+    };
+
+    const handleWindowScroll = () => {
+      cancelActiveHold(true);
+    };
+
+    const handleWindowPointerEnd = (ev: PointerEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || ev.pointerId !== start.pointerId) return;
+      const wasHoldingVisually = isHoldingVisualRef.current;
+      const didTrigger = holdTriggeredRef.current;
+      isPressedRef.current = false;
+      clearHoldTracking();
+
+      if (!didTrigger && wasHoldingVisually && !isAnimatingTapRef.current && !isFlyingRef.current) {
+        settleDotToRest();
+      }
+    };
+
+    const handleWindowPointerCancel = (ev: PointerEvent) => {
+      const start = holdStartPosRef.current;
+      if (!start || ev.pointerId !== start.pointerId) return;
+      cancelActiveHold(true);
+    };
+
+    window.addEventListener('pointermove', handleWindowMove, { passive: true });
+    window.addEventListener('scroll', handleWindowScroll, { capture: true, passive: true });
+    window.addEventListener('pointerup', handleWindowPointerEnd, { passive: true });
+    window.addEventListener('pointercancel', handleWindowPointerCancel, { passive: true });
+
+    holdListenersCleanupRef.current = () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('scroll', handleWindowScroll, { capture: true });
+      window.removeEventListener('pointerup', handleWindowPointerEnd);
+      window.removeEventListener('pointercancel', handleWindowPointerCancel);
+    };
+
+    // After a brief beat (~135ms), gently scale the red dot up as visual hold feedback
+    holdVisualTimerRef.current = window.setTimeout(() => {
+      holdVisualTimerRef.current = null;
+      if (!isPressedRef.current || holdCancelledByMoveRef.current) return;
+
+      isHoldingVisualRef.current = true;
+      setIsHoldingVisual(true);
+      rawPointerX.set(0);
+      rawPointerY.set(0);
+
+      const remainingSec = (LONG_PRESS_DURATION_MS - LONG_PRESS_VISUAL_DELAY_MS) / 1000;
+      stopDotAnimations();
+
+      if (shouldReduceMotion) {
+        dotScaleX.set(1.38);
+        dotScaleY.set(1.38);
+        return;
+      }
+
+      pushControls(
+        animate(dotY, -1.2, { duration: remainingSec, ease: [0.22, 1, 0.36, 1] }),
+        animate(dotScaleX, 1.72, { duration: remainingSec, ease: [0.22, 1, 0.36, 1] }),
+        animate(dotScaleY, 1.72, { duration: remainingSec, ease: [0.22, 1, 0.36, 1] }),
+        animate(dotRotate, 0, { duration: 0.18, ease: 'easeOut' })
+      );
+
+      if (variant === 'question') {
+        pushControls(
+          animate(hookY, -2.5, { duration: remainingSec, ease: [0.22, 1, 0.36, 1] }),
+          animate(hookRotate, 2.5, { duration: remainingSec, ease: [0.22, 1, 0.36, 1] })
+        );
+      }
+    }, LONG_PRESS_VISUAL_DELAY_MS);
+
+    // At 600ms of steady hold: light vibration + open Contact sheet
+    holdTriggerTimerRef.current = window.setTimeout(() => {
+      holdTriggerTimerRef.current = null;
+      if (!isPressedRef.current || holdCancelledByMoveRef.current) return;
+
+      holdTriggeredRef.current = true;
+      isPressedRef.current = false;
+      clearHoldTracking();
+
+      try {
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate([16, 28, 12]);
+        }
+      } catch {
+        // Ignore unsupported haptic calls
+      }
+
+      spawnBurst(2);
+      settleDotToRest();
+      onLongPressRef.current?.();
+    }, LONG_PRESS_DURATION_MS);
   };
 
   const handlePointerCancel = () => {
     isPressedRef.current = false;
+    holdCancelledByMoveRef.current = true;
+    clearHoldTracking();
     rawPointerX.set(0);
     rawPointerY.set(0);
-    if (isAnimatingTapRef.current || isFlyingRef.current) return;
-    stopDotAnimations();
-    if (shouldReduceMotion) {
-      const restScale = isHoveredRef.current ? 1.14 : 1;
-      dotY.set(0);
-      dotScaleX.set(restScale);
-      dotScaleY.set(restScale);
-      hookY.set(0);
-      hookRotate.set(0);
-      return;
-    }
-    const restScale = isHoveredRef.current ? 1.18 : 1;
-    pushControls(
-      animate(dotY, 0, SETTLE_SPRING),
-      animate(dotScaleX, restScale, SETTLE_SPRING),
-      animate(dotScaleY, restScale, SETTLE_SPRING),
-      animate(hookY, 0, SETTLE_SPRING),
-      animate(hookRotate, 0, SETTLE_SPRING)
-    );
+    if (isAnimatingTapRef.current || isFlyingRef.current || isTourActiveRef.current) return;
+    settleDotToRest();
   };
 
   const accentHex = isDark ? '#DC6B6B' : '#9E2C2C';
@@ -880,34 +1227,49 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
         </motion.div>
       )}
 
+      {/* Interactive Red Dot */}
       <motion.div
         style={{ x: posX, y: posY }}
-        className="absolute left-0 top-0 z-20 pointer-events-auto will-change-transform"
+        className={`absolute left-0 top-0 z-20 will-change-transform ${
+          isTourActive ? 'pointer-events-none' : 'pointer-events-auto'
+        }`}
       >
         <div className="-translate-x-1/2">
           <button
             ref={hitBoxRef}
             type="button"
-            onClick={triggerPlayfulLaunch}
+            tabIndex={isTourActive ? -1 : 0}
+            onClick={handleClick}
             onPointerEnter={handlePointerEnter}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
             onPointerDown={handlePointerDown}
             onPointerCancel={handlePointerCancel}
+            onContextMenu={(e) => {
+              if (isLongPressEnabled) e.preventDefault();
+            }}
+            style={{
+              WebkitTouchCallout: 'none',
+              WebkitUserSelect: 'none',
+            }}
             aria-label={
-              variant === 'question'
-                ? 'Playful interactive question mark'
-                : 'Playful interactive period'
+              isLongPressEnabled
+                ? 'Interactive red dot — tap to bounce, press and hold to contact the CR or ACR'
+                : 'Playful interactive red dot'
             }
             className={`relative inline-block align-baseline p-0 m-0 border-0 bg-transparent font-[inherit] text-[length:inherit] font-semibold leading-[1.06] tracking-[inherit] cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 ${
               isDark ? 'focus-visible:ring-[#DC6B6B]/50' : 'focus-visible:ring-[#9E2C2C]/50'
             } rounded-md`}
           >
-            {/* Generous invisible pointer/touch hitbox without shifting surrounding serif kerning */}
-            <span aria-hidden="true" className="absolute -inset-x-3 -inset-y-2 z-20" />
-
-            {/* Transient crimson ripple + micro ink droplets centered at the visible dot */}
+            {/* Enlarged invisible touch target centered directly on the visible dot for comfortable mobile holds */}
             <span
+              aria-hidden="true"
+              className="absolute left-1/2 bottom-[0.16em] -translate-x-1/2 translate-y-1/2 w-[52px] h-[52px] rounded-full z-20"
+            />
+
+            {/* Exact visual center anchor + transient crimson ripple, hold feedback ring & ink droplets */}
+            <span
+              ref={dotCenterRef}
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 bottom-[0.16em] w-0 h-0 z-0"
             >
@@ -973,11 +1335,38 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                 </React.Fragment>
               ))}
 
+              {/* Subtle long-press charging halo while user holds the dot */}
+              <AnimatePresence>
+                {isHoldingVisual && isLongPressEnabled && (
+                  <motion.span
+                    key="hold-halo"
+                    initial={{ scale: 0.55, opacity: 0 }}
+                    animate={{
+                      scale: shouldReduceMotion ? 1.5 : 2.35,
+                      opacity: isDark ? 0.52 : 0.42,
+                    }}
+                    exit={{ scale: 0.7, opacity: 0, transition: { duration: 0.16 } }}
+                    transition={{
+                      duration: (LONG_PRESS_DURATION_MS - LONG_PRESS_VISUAL_DELAY_MS) / 1000,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{
+                      borderColor: accentHex,
+                      backgroundColor: isDark
+                        ? 'rgba(220, 107, 107, 0.14)'
+                        : 'rgba(158, 44, 44, 0.1)',
+                    }}
+                    className="absolute -left-2 -top-2 w-4 h-4 rounded-full border-[1.5px] will-change-transform"
+                  />
+                )}
+              </AnimatePresence>
+
               {/* Subtle warm hover halo strictly visible while hovered */}
               <motion.span
                 animate={{
-                  scale: isHovered ? 1 : 0.4,
-                  opacity: isHovered ? (isDark ? 0.24 : 0.14) : 0,
+                  scale: isHovered && !isTourActive && !isHoldingVisual ? 1 : 0.4,
+                  opacity:
+                    isHovered && !isTourActive && !isHoldingVisual ? (isDark ? 0.24 : 0.14) : 0,
                 }}
                 transition={{ duration: 0.24, ease: 'easeOut' }}
                 style={{ backgroundColor: accentHex }}
@@ -1020,6 +1409,15 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
           </button>
         </div>
       </motion.div>
+
+      {/* 3-Step Spatial Traveling Dot Tour Portal */}
+      <TravelingDotTour
+        active={isTourActive}
+        isDark={isDark}
+        isClassModalOpen={isClassModalOpen}
+        getHomeDotViewport={getHomeDotViewport}
+        onComplete={handleTourComplete}
+      />
     </>
   );
 };

@@ -28,6 +28,8 @@ interface HeaderProps {
   theme: 'light' | 'dark';
   onToggleTheme: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onTriggerAdminVerification: () => void;
+  onOpenCrContact?: () => void;
+  isClassModalOpen?: boolean;
   mastheadLines: readonly [string, string];
   isMounted?: boolean;
 }
@@ -38,6 +40,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   theme,
   onToggleTheme,
   onTriggerAdminVerification,
+  onOpenCrContact,
+  isClassModalOpen = false,
   mastheadLines,
 }) => {
   const isDark = theme === 'dark';
@@ -72,11 +76,18 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const [dotAnchor, setDotAnchor] = useState<{
     x: number;
     y: number;
+    headingWidth: number;
+    anchorHeight: number;
     key: string;
     variant: 'period' | 'question';
   } | null>(null);
 
-  const measureDotPosition = useCallback((): { x: number; y: number } | null => {
+  const measureDotPosition = useCallback((): {
+    x: number;
+    y: number;
+    headingWidth: number;
+    anchorHeight: number;
+  } | null => {
     const headingEl = headingRef.current;
     const anchorEl = dotAnchorRef.current;
     if (!headingEl || !anchorEl) return null;
@@ -91,6 +102,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     return {
       x: (anchorRect.left - headingRect.left + anchorRect.width / 2) / safeScaleX,
       y: (anchorRect.top - headingRect.top) / safeScaleY,
+      headingWidth: headingEl.offsetWidth || headingRect.width / safeScaleX,
+      anchorHeight: anchorRect.height / safeScaleY,
     };
   }, []);
 
@@ -105,6 +118,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     setDotAnchor({
       x: measured.x,
       y: measured.y,
+      headingWidth: measured.headingWidth,
+      anchorHeight: measured.anchorHeight,
       key: mastheadKey,
       variant: punctuationVariant,
     });
@@ -121,14 +136,27 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           return {
             x: measured.x,
             y: measured.y,
+            headingWidth: measured.headingWidth,
+            anchorHeight: measured.anchorHeight,
             key: mastheadKey,
             variant: punctuationVariant,
           };
         }
-        if (Math.abs(prev.x - measured.x) < 0.25 && Math.abs(prev.y - measured.y) < 0.25) {
+        if (
+          Math.abs(prev.x - measured.x) < 0.25 &&
+          Math.abs(prev.y - measured.y) < 0.25 &&
+          Math.abs(prev.headingWidth - measured.headingWidth) < 0.5 &&
+          Math.abs(prev.anchorHeight - measured.anchorHeight) < 0.5
+        ) {
           return prev;
         }
-        return { ...prev, x: measured.x, y: measured.y };
+        return {
+          ...prev,
+          x: measured.x,
+          y: measured.y,
+          headingWidth: measured.headingWidth,
+          anchorHeight: measured.anchorHeight,
+        };
       });
     };
 
@@ -229,7 +257,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   };
 
   return (
-    <header className="select-none w-full">
+    <header className="relative z-20 select-none w-full">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-0 flex flex-col">
         {/* Top Row: Three Equal-Sized Circles (MSE '24 left, Refresh + Theme right) */}
         <div className="flex items-center justify-between gap-3">
@@ -527,10 +555,14 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               startupDelay={0.21}
               anchorX={dotAnchor?.x ?? null}
               anchorY={dotAnchor?.y ?? null}
+              headingWidth={dotAnchor?.headingWidth ?? null}
+              anchorHeight={dotAnchor?.anchorHeight ?? null}
               flightKey={dotAnchor?.key ?? mastheadKey}
               hookY={questionHookY}
               hookRotate={questionHookRotate}
               hookScale={questionHookScale}
+              onLongPress={onOpenCrContact}
+              isClassModalOpen={isClassModalOpen}
             />
           )}
         </h1>

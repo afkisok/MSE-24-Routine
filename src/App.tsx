@@ -21,12 +21,18 @@ import {
   termFinalToRoutineEvent,
 } from './utils/termFinalUtils';
 import { getScheduleMastheadLines } from './utils/mastheadCopy';
+import {
+  ACR_WHATSAPP_STORAGE_KEY,
+  CR_WHATSAPP_STORAGE_KEY,
+  sanitizeWhatsAppHandle,
+} from './utils/whatsappContact';
 import { Header } from './components/Header';
 import { AtAGlanceWidget } from './components/AtAGlanceWidget';
 import { MasterTimelineGrid } from './components/MasterTimelineGrid';
 import { TermFinalsList } from './components/TermFinalsList';
 import { EventModal } from './components/EventModal';
 import { AssignmentsModal } from './components/AssignmentsModal';
+import { CrContactModal } from './components/CrContactModal';
 import { AdminConfigModal } from './components/AdminConfigModal';
 import { AdminPinDialog } from './components/AdminPinDialog';
 import { StandaloneHtmlExporter } from './components/StandaloneHtmlExporter';
@@ -253,9 +259,30 @@ export default function App() {
 
   const [selectedEvent, setSelectedEvent] = useState<RoutineEvent | null>(null);
   const [isAssignmentsModalOpen, setIsAssignmentsModalOpen] = useState(false);
+  const [isCrContactOpen, setIsCrContactOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [isPinDialogOpen, setIsPinDialogOpen] = useState(false);
+
+  const [crWhatsApp, setCrWhatsApp] = useState<string>(() => {
+    try {
+      return localStorage.getItem(CR_WHATSAPP_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [acrWhatsApp, setAcrWhatsApp] = useState<string>(() => {
+    try {
+      return localStorage.getItem(ACR_WHATSAPP_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const hasContactConfigured = Boolean(
+    sanitizeWhatsAppHandle(crWhatsApp) || sanitizeWhatsAppHandle(acrWhatsApp)
+  );
+
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(() => {
     if (initialSnapshot && initialSnapshot.lastFetchedAt > 0) {
       return new Date(initialSnapshot.lastFetchedAt).toISOString();
@@ -279,7 +306,10 @@ export default function App() {
   });
 
   const isBottomSheetOpen = Boolean(
-    selectedEvent || isAssignmentsModalOpen || isAdminModalOpen
+    selectedEvent ||
+      isAssignmentsModalOpen ||
+      (isCrContactOpen && hasContactConfigured) ||
+      isAdminModalOpen
   );
 
   const isNonSheetModalOpen = Boolean(isPinDialogOpen || isExportModalOpen);
@@ -312,9 +342,11 @@ export default function App() {
 
   // Drive dialogDepthProgress smoothly for background depth scale when centered native <dialog>s open
   useEffect(() => {
+    const target = isNonSheetModalOpen ? 1 : 0;
+    if (Math.abs(dialogDepthProgress.get() - target) < 0.001) return;
     const controls = animate(
       dialogDepthProgress,
-      isNonSheetModalOpen ? 1 : 0,
+      target,
       shouldReduceMotion ? { duration: 0.2, ease: EASE_OUT_EXPO } : BOTTOM_SHEET_SPRING
     );
     return () => controls.stop();
@@ -413,6 +445,7 @@ export default function App() {
   const closeAllModals = () => {
     setSelectedEvent(null);
     setIsAssignmentsModalOpen(false);
+    setIsCrContactOpen(false);
     setIsAdminModalOpen(false);
     setIsPinDialogOpen(false);
     setIsExportModalOpen(false);
@@ -461,11 +494,16 @@ export default function App() {
     };
   }, []);
 
+  const hasMountedThemeRef = useRef(false);
   useLayoutEffect(() => {
-    try {
-      localStorage.setItem('aviation_theme', theme);
-    } catch (e) {
-      console.warn('localStorage write error:', e);
+    if (hasMountedThemeRef.current) {
+      try {
+        localStorage.setItem('aviation_theme', theme);
+      } catch (e) {
+        console.warn('localStorage write error:', e);
+      }
+    } else {
+      hasMountedThemeRef.current = true;
     }
     if (isDark) {
       document.documentElement.classList.add('dark');
@@ -692,7 +730,12 @@ export default function App() {
     return 'All';
   });
 
+  const hasMountedGroupRef = useRef(false);
   useEffect(() => {
+    if (!hasMountedGroupRef.current) {
+      hasMountedGroupRef.current = true;
+      return;
+    }
     try {
       localStorage.setItem('mse_routine_selected_group', selectedGroup);
     } catch (e) {
@@ -721,9 +764,31 @@ export default function App() {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [mastheadRoll] = useState(() => Math.floor(Math.random() * 100));
-  const [currentMinuteOffset, setCurrentMinuteOffset] = useState<number | null>(null);
-  const [todayName, setTodayName] = useState<string>('');
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const initialClockRef = useRef<{
+    nowMs: number;
+    todayName: string;
+    minuteOffset: number | null;
+    dayEndMinutes: number;
+  } | null>(null);
+  if (initialClockRef.current === null) {
+    const initialNow = new Date();
+    const initialDayEnd = computeDynamicDayEndMinutes(events);
+    const totalMins = initialNow.getHours() * 60 + initialNow.getMinutes();
+    initialClockRef.current = {
+      nowMs: initialNow.getTime(),
+      todayName: initialNow.toLocaleDateString('en-US', { weekday: 'long' }),
+      minuteOffset:
+        totalMins >= DAY_START_MINUTES && totalMins <= initialDayEnd
+          ? totalMins - DAY_START_MINUTES
+          : null,
+      dayEndMinutes: initialDayEnd,
+    };
+  }
+  const [currentMinuteOffset, setCurrentMinuteOffset] = useState<number | null>(
+    initialClockRef.current.minuteOffset
+  );
+  const [todayName, setTodayName] = useState<string>(initialClockRef.current.todayName);
+  const [nowMs, setNowMs] = useState<number>(initialClockRef.current.nowMs);
   const [highlightedSlot, setHighlightedSlot] = useState<{
     key: string;
     seq: number;
@@ -767,8 +832,7 @@ export default function App() {
     left: -1,
     right: -1,
   });
-  const [isGroupPillReady, setIsGroupPillReady] = useState(false);
-
+  const groupPillOpacity = useMotionValue(0);
   const groupTrackWidthMV = useMotionValue(0);
   const groupPillLeft = useSpring(0, GROUP_PILL_SPRING);
   const groupPillRight = useSpring(0, GROUP_PILL_SPRING);
@@ -878,7 +942,9 @@ export default function App() {
         groupPillRight.set(targetRight);
       }
 
-      setIsGroupPillReady((prev) => (prev ? prev : true));
+      if (groupPillOpacity.get() !== 1) {
+        groupPillOpacity.jump(1);
+      }
     };
 
     const groupChanged = prevSelectedGroupRef.current !== selectedGroup;
@@ -909,17 +975,12 @@ export default function App() {
       window.removeEventListener('resize', handleResize);
       observer?.disconnect();
     };
-  }, [selectedGroup, hoveredGroup, pressedGroup, isTermFinalView, shouldReduceMotion, groupPillLeft, groupPillRight, groupTrackWidthMV]);
+  }, [selectedGroup, hoveredGroup, pressedGroup, isTermFinalView, shouldReduceMotion, groupPillLeft, groupPillRight, groupPillOpacity, groupTrackWidthMV]);
 
-  const [hasCompletedInitialMount, setHasCompletedInitialMount] = useState(false);
   const initialTermFinalViewRef = useRef(isTermFinalView);
   const [hasSwitchedScheduleView, setHasSwitchedScheduleView] = useState(false);
   const isColdScheduleStartup =
     !hasSwitchedScheduleView && isTermFinalView === initialTermFinalViewRef.current;
-
-  useEffect(() => {
-    setHasCompletedInitialMount(true);
-  }, []);
 
   useEffect(() => {
     if (isTermFinalView !== initialTermFinalViewRef.current) {
@@ -1248,11 +1309,20 @@ export default function App() {
   fetchAndSyncRef.current = fetchAndSync;
 
   // Smart silent background auto-refresh:
-  // - Initial silent sync on mount
+  // - Initial silent sync deferred until startup entrance animations finish settling
   // - Stale check (> 3 min) on visibilitychange (visible), window focus, & network reconnect
   // - 10-minute interval active strictly while tab/app is visible
   useEffect(() => {
-    fetchAndSyncRef.current(activeCsvUrlRef.current, true);
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initialSyncTimerId = window.setTimeout(
+      () => {
+        fetchAndSyncRef.current(activeCsvUrlRef.current, true);
+      },
+      prefersReducedMotion ? 0 : 1150
+    );
 
     let pollIntervalId: number | null = null;
 
@@ -1309,6 +1379,7 @@ export default function App() {
     window.addEventListener('online', handleOnline);
 
     return () => {
+      window.clearTimeout(initialSyncTimerId);
       stopVisiblePolling();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleWindowFocus);
@@ -1330,6 +1401,30 @@ export default function App() {
     lastCsvHashRef.current = null;
     setActiveCsvUrl(resolvedUrl);
     fetchAndSync(resolvedUrl);
+  };
+
+  const handleSaveContacts = (nextCrWhatsApp: string, nextAcrWhatsApp: string) => {
+    const trimmedCr = nextCrWhatsApp.trim();
+    const trimmedAcr = nextAcrWhatsApp.trim();
+    try {
+      if (trimmedCr) {
+        localStorage.setItem(CR_WHATSAPP_STORAGE_KEY, trimmedCr);
+      } else {
+        localStorage.removeItem(CR_WHATSAPP_STORAGE_KEY);
+      }
+      if (trimmedAcr) {
+        localStorage.setItem(ACR_WHATSAPP_STORAGE_KEY, trimmedAcr);
+      } else {
+        localStorage.removeItem(ACR_WHATSAPP_STORAGE_KEY);
+      }
+    } catch (e) {
+      console.warn('Failed to save WhatsApp contact settings:', e);
+    }
+    setCrWhatsApp(trimmedCr);
+    setAcrWhatsApp(trimmedAcr);
+    if (!sanitizeWhatsAppHandle(trimmedCr) && !sanitizeWhatsAppHandle(trimmedAcr)) {
+      setIsCrContactOpen(false);
+    }
   };
 
   const handleResetToOfficialDefault = () => {
@@ -1382,23 +1477,27 @@ export default function App() {
     dynamicDayEndMinutes - DAY_START_MINUTES
   );
 
-  // Realtime digital clock update
+  // Realtime digital clock update (initial clock state computed synchronously at mount)
+  const lastClockDayEndRef = useRef<number>(initialClockRef.current.dayEndMinutes);
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
       setNowMs(now.getTime());
       const day = now.toLocaleDateString('en-US', { weekday: 'long' });
-      setTodayName(day);
+      setTodayName((prev) => (prev === day ? prev : day));
 
       const totalMinutes = now.getHours() * 60 + now.getMinutes();
-      if (totalMinutes >= DAY_START_MINUTES && totalMinutes <= dynamicDayEndMinutes) {
-        setCurrentMinuteOffset(totalMinutes - DAY_START_MINUTES);
-      } else {
-        setCurrentMinuteOffset(null);
-      }
+      const nextOffset =
+        totalMinutes >= DAY_START_MINUTES && totalMinutes <= dynamicDayEndMinutes
+          ? totalMinutes - DAY_START_MINUTES
+          : null;
+      setCurrentMinuteOffset((prev) => (prev === nextOffset ? prev : nextOffset));
     };
 
-    updateTime();
+    if (lastClockDayEndRef.current !== dynamicDayEndMinutes) {
+      lastClockDayEndRef.current = dynamicDayEndMinutes;
+      updateTime();
+    }
     const interval = setInterval(updateTime, 15000);
     const handleVisibilityTick = () => {
       if (document.visibilityState === 'visible') {
@@ -1849,6 +1948,10 @@ export default function App() {
     setIsAssignmentsModalOpen(true);
   }, []);
 
+  const handleOpenCrContact = useCallback(() => {
+    setIsCrContactOpen(true);
+  }, []);
+
   const handleSelectTermFinal = useCallback((exam: TermFinalExam) => {
     setSelectedEvent(termFinalToRoutineEvent(exam));
   }, []);
@@ -1897,6 +2000,8 @@ export default function App() {
           theme={theme}
           onToggleTheme={stableToggleTheme}
           onTriggerAdminVerification={handleTriggerAdminVerification}
+          onOpenCrContact={hasContactConfigured ? handleOpenCrContact : undefined}
+          isClassModalOpen={Boolean(selectedEvent)}
           mastheadLines={mastheadLines}
         />
 
@@ -1916,7 +2021,7 @@ export default function App() {
         />
 
         {/* UNIFIED SCHEDULE MATRIX / TERM FINALS FULL-WIDTH VIEW */}
-        <div>
+        <div data-tour-target="schedule-section">
           <div className="flex flex-col mb-3 px-1">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -1982,11 +2087,11 @@ export default function App() {
               )}
             </motion.div>
 
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {!isTermFinalView && (
                 <motion.div
                   key="weekly-controls"
-                  initial={hasCompletedInitialMount ? { height: 0, opacity: 0, y: -4 } : false}
+                  initial={{ height: 0, opacity: 0, y: -4 }}
                   animate={{ height: 'auto', opacity: 1, y: 0 }}
                   exit={{ height: 0, opacity: 0, y: -4 }}
                   transition={VIEW_TRANSITION}
@@ -2051,7 +2156,7 @@ export default function App() {
                     <motion.span
                       aria-hidden="true"
                       style={{
-                        opacity: isGroupPillReady ? 1 : 0,
+                        opacity: groupPillOpacity,
                         clipPath: groupPillClipPath,
                         WebkitClipPath: groupPillClipPath,
                       }}
@@ -2059,7 +2164,7 @@ export default function App() {
                         isDark ? 'bg-stone-100' : 'bg-stone-900'
                       }`}
                     />
-                    {(['All', 'Group A', 'Group B'] as const).map((groupOption, groupIdx) => {
+                    {(['All', 'Group A', 'Group B'] as const).map((groupOption) => {
                       const isSelected = selectedGroup === groupOption;
                       return (
                         <motion.button
@@ -2103,14 +2208,7 @@ export default function App() {
                               : 'text-stone-600 hover:text-stone-900'
                           }`}
                         >
-                          <motion.span
-                            initial={isColdScheduleStartup ? { opacity: 0, y: 5 } : false}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={startupTextTransition(0.34 + groupIdx * 0.028, 0.24)}
-                            className="inline-block"
-                          >
-                            {groupOption}
-                          </motion.span>
+                          <span className="inline-block">{groupOption}</span>
                         </motion.button>
                       );
                     })}
@@ -2189,11 +2287,11 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             {isTermFinalView ? (
               <motion.div
                 key="term-finals-view"
-                initial={hasCompletedInitialMount ? { opacity: 0, y: 10 } : false}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={VIEW_TRANSITION}
@@ -2209,7 +2307,7 @@ export default function App() {
             ) : (
               <motion.div
                 key="weekly-routine-view"
-                initial={hasCompletedInitialMount ? { opacity: 0, y: 10 } : false}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={VIEW_TRANSITION}
@@ -2286,12 +2384,23 @@ export default function App() {
               onClose={() => setIsAssignmentsModalOpen(false)}
               theme={theme}
             />
+          ) : isCrContactOpen && hasContactConfigured ? (
+            <CrContactModal
+              key="cr-contact-modal"
+              crWhatsApp={crWhatsApp}
+              acrWhatsApp={acrWhatsApp}
+              onClose={() => setIsCrContactOpen(false)}
+              theme={theme}
+            />
           ) : isAdminModalOpen ? (
             <AdminConfigModal
               key="admin-config-modal"
               onClose={() => setIsAdminModalOpen(false)}
               currentUrl={activeCsvUrl}
+              currentCrWhatsApp={crWhatsApp}
+              currentAcrWhatsApp={acrWhatsApp}
               onSaveUrl={handleSaveAdminUrl}
+              onSaveContacts={handleSaveContacts}
               onResetToOfficialDefault={handleResetToOfficialDefault}
               onForceRefresh={() => fetchAndSync()}
               onResetBaseline={handleResetBaseline}

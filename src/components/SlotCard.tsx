@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
+import { animate } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
 import {
   calculateSlotGeometry,
@@ -8,13 +8,7 @@ import {
 } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
 import { formatFacultyInitials } from '../utils/facultyUtils';
-import {
-  CARD_INTERACTION_SPRING,
-  EASE_OUT_EXPO,
-  STARTUP_BADGE_SPRING,
-  startupTileTransition,
-  VIEW_TRANSITION,
-} from '../utils/springs';
+import { VIEW_TRANSITION } from '../utils/springs';
 
 const TILE_LIFT_SPRING = {
   type: 'spring' as const,
@@ -54,6 +48,7 @@ interface SlotCardProps {
   highlightSeq?: number;
   totalDayMinutes?: number;
   startupDelay?: number;
+  animateEntrance?: boolean;
 }
 
 /**
@@ -151,9 +146,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   highlightSeq = 0,
   totalDayMinutes = TOTAL_DAY_MINUTES,
   startupDelay = 0.38,
+  animateEntrance = true,
 }) => {
-  const shouldReduceMotion = useReducedMotion();
-  const [hasEntered, setHasEntered] = useState(false);
+  const [shouldAnimateEntrance] = useState(animateEntrance);
   const [isLifting, setIsLifting] = useState(false);
 
   const { leftPercent, widthPercent, durationMinutes } = calculateSlotGeometry(
@@ -169,12 +164,10 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   const isNarrowExam = isExam && durationMinutes <= 55 && !isCancelled;
   const isDark = theme === 'dark';
 
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const shadowRef = useRef<HTMLDivElement | null>(null);
   const isLiftingRef = useRef(false);
   isLiftingRef.current = isLifting;
-
-  const liftY = useMotionValue(0);
-  const liftScale = useMotionValue(1);
-  const shadowProgress = useMotionValue(0);
 
   const isHighlightActive = isHighlighted || isLifting;
   const highlightBoxShadow = isDark
@@ -190,27 +183,39 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   }, []);
 
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const innerEl = innerRef.current;
+    const shadowEl = shadowRef.current;
+
     // Phase 1: Lift & expand with spring physics and keep poised while viewport shifts + scaled dwell
     if (isHighlighted && highlightPhase === 'lifted') {
-      setHasEntered(true);
       setIsLifting(true);
       stopHighlightAnimations();
       highlightCycleIdRef.current += 1;
 
-      if (shouldReduceMotion) {
-        liftY.jump(0);
-        liftScale.jump(1);
-        highlightControlsRef.current.push(
-          animate(shadowProgress, 1, VIEW_TRANSITION)
-        );
+      if (prefersReducedMotion) {
+        if (innerEl) innerEl.style.transform = '';
+        if (shadowEl) {
+          highlightControlsRef.current.push(
+            animate(shadowEl, { opacity: 1 }, VIEW_TRANSITION)
+          );
+        }
         return;
       }
 
-      highlightControlsRef.current.push(
-        animate(liftY, -7.5, TILE_LIFT_SPRING),
-        animate(liftScale, 1.068, TILE_LIFT_SPRING),
-        animate(shadowProgress, 1, TILE_SHADOW_LIFT_SPRING)
-      );
+      if (innerEl) {
+        highlightControlsRef.current.push(
+          animate(innerEl, { y: -7.5, scale: 1.068 }, TILE_LIFT_SPRING)
+        );
+      }
+      if (shadowEl) {
+        highlightControlsRef.current.push(
+          animate(shadowEl, { opacity: 1 }, TILE_SHADOW_LIFT_SPRING)
+        );
+      }
       return;
     }
 
@@ -219,29 +224,41 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
       stopHighlightAnimations();
       const cycleId = ++highlightCycleIdRef.current;
 
-      if (shouldReduceMotion) {
-        liftY.jump(0);
-        liftScale.jump(1);
-        const fadeOut = animate(shadowProgress, 0, VIEW_TRANSITION);
-        highlightControlsRef.current.push(fadeOut);
-        fadeOut.then(() => {
-          if (highlightCycleIdRef.current !== cycleId) return;
-          shadowProgress.jump(0);
+      if (prefersReducedMotion) {
+        if (innerEl) innerEl.style.transform = '';
+        if (shadowEl) {
+          const fadeOut = animate(shadowEl, { opacity: 0 }, VIEW_TRANSITION);
+          highlightControlsRef.current.push(fadeOut);
+          fadeOut.then(() => {
+            if (highlightCycleIdRef.current !== cycleId) return;
+            setIsLifting(false);
+          });
+        } else {
           setIsLifting(false);
-        });
+        }
         return;
       }
 
-      const dropY = animate(liftY, 0, TILE_DROP_SPRING);
-      const dropScale = animate(liftScale, 1, TILE_DROP_SPRING);
-      const dropShadow = animate(shadowProgress, 0, TILE_SHADOW_DROP_SPRING);
-      highlightControlsRef.current.push(dropY, dropScale, dropShadow);
+      const promises: Promise<void>[] = [];
+      if (innerEl) {
+        const dropInner = animate(innerEl, { y: 0, scale: 1 }, TILE_DROP_SPRING);
+        highlightControlsRef.current.push(dropInner);
+        promises.push(dropInner.finished);
+      }
+      if (shadowEl) {
+        const dropShadow = animate(shadowEl, { opacity: 0 }, TILE_SHADOW_DROP_SPRING);
+        highlightControlsRef.current.push(dropShadow);
+        promises.push(dropShadow.finished);
+      }
 
-      Promise.all([dropY, dropScale, dropShadow]).then(() => {
+      if (promises.length === 0) {
+        setIsLifting(false);
+        return;
+      }
+
+      Promise.all(promises).then(() => {
         if (highlightCycleIdRef.current !== cycleId) return;
-        liftY.jump(0);
-        liftScale.jump(1);
-        shadowProgress.jump(0);
+        if (innerEl) innerEl.style.transform = '';
         setIsLifting(false);
       });
     }
@@ -249,10 +266,6 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     isHighlighted,
     highlightPhase,
     highlightSeq,
-    liftScale,
-    liftY,
-    shadowProgress,
-    shouldReduceMotion,
     stopHighlightAnimations,
   ]);
 
@@ -263,22 +276,15 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     };
   }, [stopHighlightAnimations]);
 
-  useEffect(() => {
-    if (hasEntered) return;
-    const timer = window.setTimeout(() => {
-      setHasEntered(true);
-    }, Math.round(startupDelay * 1000) + 640);
-    return () => window.clearTimeout(timer);
-  }, [hasEntered, startupDelay]);
-
-  const entryTransition = hasEntered
-    ? CARD_INTERACTION_SPRING
-    : startupTileTransition(startupDelay, 0.22);
-
-  const examBadgeTransition = {
-    opacity: { duration: 0.18, delay: startupDelay + 0.14, ease: EASE_OUT_EXPO },
-    default: { ...STARTUP_BADGE_SPRING, delay: startupDelay + 0.14 },
-  };
+  const tileEntranceStyle = shouldAnimateEntrance
+    ? ({ '--startup-delay': `${Math.round(startupDelay * 1000)}ms` } as React.CSSProperties)
+    : undefined;
+  const badgeEntranceStyle = shouldAnimateEntrance
+    ? ({
+        transformOrigin: '45% 85%',
+        '--startup-delay': `${Math.round((startupDelay + 0.14) * 1000)}ms`,
+      } as React.CSSProperties)
+    : ({ transformOrigin: '45% 85%' } as React.CSSProperties);
 
   const courseCode = extractCourseCode(event.subject);
   const stackedCourseCode = splitCourseCodeLines(courseCode);
@@ -306,18 +312,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   // 0. CANCELED SLOT CARD: Quiet, borderless, baseline-aligned strikethrough CourseCode only
   if (isCancelled) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 12, scale: 0.9 }}
-        animate={{ opacity: isDimmed ? 0.25 : 1, y: 0, scale: 1 }}
-        whileHover={{ scale: 1.014, opacity: isDimmed ? 0.8 : 1 }}
-        whileTap={{ scale: 0.97 }}
-        transition={entryTransition}
-        onHoverStart={() => {
-          if (!hasEntered) setHasEntered(true);
-        }}
-        onAnimationComplete={() => {
-          if (!hasEntered) setHasEntered(true);
-        }}
+      <div
         onClick={(e) => {
           e.stopPropagation();
           onSelect(event);
@@ -329,6 +324,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         }}
         role="button"
         tabIndex={0}
+        data-tour-class-card="true"
+        data-dimmed={isDimmed ? 'true' : 'false'}
+        data-highlight-active="false"
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -337,55 +335,51 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={`Canceled: ${event.subject}`}
-        className={`absolute inset-y-0 z-10 select-none cursor-pointer rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between h-full px-3 py-2.5 focus-visible:outline-none focus-visible:ring-1 ${
-          isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
-        } ${getThemeClasses()}`}
+        className={`slot-card-tactile absolute inset-y-0 z-10 select-none cursor-pointer rounded-xl h-full focus-visible:outline-none focus-visible:ring-1 ${
+          isDimmed ? 'opacity-25' : 'opacity-100'
+        } ${isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'}`}
       >
-        {/* Invisible top timestamp placeholder matching active tile height */}
         <div
-          aria-hidden="true"
-          className="invisible flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums"
+          style={tileEntranceStyle}
+          className={`w-full h-full rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between px-3 py-2.5 ${
+            shouldAnimateEntrance ? 'startup-tile-in' : ''
+          } ${getThemeClasses()}`}
         >
-          <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
-        </div>
-
-        {/* Middle Course Code aligned on the exact same horizontal baseline as active tiles */}
-        <div className="my-auto w-full overflow-visible">
+          {/* Invisible top timestamp placeholder matching active tile height */}
           <div
-            className={`font-bold text-sm font-sans tracking-tight leading-tight line-through opacity-45 whitespace-nowrap overflow-visible ${
-              isDark ? 'text-stone-100' : 'text-stone-900'
-            }`}
+            aria-hidden="true"
+            className="invisible flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums"
           >
-            {courseCode}
+            <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
+          </div>
+
+          {/* Middle Course Code aligned on the exact same horizontal baseline as active tiles */}
+          <div className="my-auto w-full overflow-visible">
+            <div
+              className={`font-bold text-sm font-sans tracking-tight leading-tight line-through opacity-45 whitespace-nowrap overflow-visible ${
+                isDark ? 'text-stone-100' : 'text-stone-900'
+              }`}
+            >
+              {courseCode}
+            </div>
+          </div>
+
+          {/* Invisible bottom row placeholder preserving exact middle-row vertical centering */}
+          <div
+            aria-hidden="true"
+            className="invisible text-[11px] font-sans shrink-0 leading-none"
+          >
+            &nbsp;
           </div>
         </div>
-
-        {/* Invisible bottom row placeholder preserving exact middle-row vertical centering */}
-        <div
-          aria-hidden="true"
-          className="invisible text-[11px] font-sans shrink-0 leading-none"
-        >
-          &nbsp;
-        </div>
-      </motion.div>
+      </div>
     );
   }
 
   // 1. NARROW CT / EXAM BLOCK (<= 55 mins): Compact centered layout with two-row stacked course code
   if (isNarrowExam) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 13, scale: 0.87 }}
-        animate={{ opacity: isDimmed ? 0.25 : 1, y: 0, scale: 1 }}
-        whileHover={{ scale: 1.022, opacity: isDimmed ? 0.8 : 1 }}
-        whileTap={{ scale: 0.962 }}
-        transition={entryTransition}
-        onHoverStart={() => {
-          if (!hasEntered) setHasEntered(true);
-        }}
-        onAnimationComplete={() => {
-          if (!hasEntered) setHasEntered(true);
-        }}
+      <div
         onClick={(e) => {
           e.stopPropagation();
           onSelect(event);
@@ -397,6 +391,10 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         }}
         role="button"
         tabIndex={0}
+        data-tour-class-card="true"
+        data-narrow="true"
+        data-dimmed={isDimmed ? 'true' : 'false'}
+        data-highlight-active={isHighlightActive ? 'true' : 'false'}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -405,41 +403,40 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={`CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-        className={`absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+        className={`slot-card-tactile absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+          isDimmed ? 'opacity-25' : 'opacity-100'
+        } ${
           isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
         } ${isHighlightActive ? 'z-[35]' : 'z-[12]'}`}
       >
-        <motion.div
-          style={
-            isHighlightActive
-              ? { y: liftY, scale: liftScale }
-              : undefined
-          }
+        <div
+          ref={innerRef}
+          style={tileEntranceStyle}
           className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between items-center text-center px-2 py-2 overflow-visible ${
-            isHighlightActive ? 'will-change-transform' : ''
-          } ${getThemeClasses()}`}
+            shouldAnimateEntrance ? 'startup-tile-in' : ''
+          } ${isHighlightActive ? 'will-change-transform' : ''} ${getThemeClasses()}`}
         >
           {isHighlightActive && (
-            <motion.div
+            <div
+              ref={shadowRef}
               aria-hidden="true"
-              style={{ opacity: shadowProgress, boxShadow: highlightBoxShadow }}
+              style={{ opacity: 0, boxShadow: highlightBoxShadow }}
               className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
             />
           )}
-          <motion.span
+          <span
             aria-hidden="true"
-            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.35, y: 6, rotate: -18 }}
-            animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-            transition={examBadgeTransition}
-            style={{ transformOrigin: '45% 85%' }}
-            className="pointer-events-none absolute -top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px] z-20 shrink-0 block"
+            style={badgeEntranceStyle}
+            className={`pointer-events-none absolute -top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px] z-20 shrink-0 block ${
+              shouldAnimateEntrance ? 'startup-badge-in' : ''
+            }`}
           >
             <GeometricExamExclamationMark
               outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
               fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
               className="w-full h-full block"
             />
-          </motion.span>
+          </span>
           <div
             className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
               isDark ? 'text-stone-400' : 'text-stone-500'
@@ -464,8 +461,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           >
             {compactStartTime}
           </div>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     );
   }
 
@@ -485,18 +482,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
   // 2. STANDARD & WIDE EXAM SLOT CARD (THREE-TIER VERTICAL STACK)
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 13, scale: 0.88 }}
-      animate={{ opacity: isDimmed ? 0.25 : 1, y: 0, scale: 1 }}
-      whileHover={{ scale: 1.016, opacity: isDimmed ? 0.8 : 1 }}
-      whileTap={{ scale: 0.968 }}
-      transition={entryTransition}
-      onHoverStart={() => {
-        if (!hasEntered) setHasEntered(true);
-      }}
-      onAnimationComplete={() => {
-        if (!hasEntered) setHasEntered(true);
-      }}
+    <div
       onClick={(e) => {
         e.stopPropagation();
         onSelect(event);
@@ -508,6 +494,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
       }}
       role="button"
       tabIndex={0}
+      data-tour-class-card="true"
+      data-dimmed={isDimmed ? 'true' : 'false'}
+      data-highlight-active={isHighlightActive ? 'true' : 'false'}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -516,42 +505,41 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         }
       }}
       title={`${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-      className={`absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+      className={`slot-card-tactile absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+        isDimmed ? 'opacity-25' : 'opacity-100'
+      } ${
         isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
       } ${isHighlightActive ? 'z-[35]' : isExam ? 'z-[12]' : 'z-10'}`}
     >
-      <motion.div
-        style={
-          isHighlightActive
-            ? { y: liftY, scale: liftScale }
-            : undefined
-        }
+      <div
+        ref={innerRef}
+        style={tileEntranceStyle}
         className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out group flex flex-col justify-between px-3 py-2.5 overflow-visible ${
-          isHighlightActive ? 'will-change-transform' : ''
-        } ${getThemeClasses()}`}
+          shouldAnimateEntrance ? 'startup-tile-in' : ''
+        } ${isHighlightActive ? 'will-change-transform' : ''} ${getThemeClasses()}`}
       >
         {isHighlightActive && (
-          <motion.div
+          <div
+            ref={shadowRef}
             aria-hidden="true"
-            style={{ opacity: shadowProgress, boxShadow: highlightBoxShadow }}
+            style={{ opacity: 0, boxShadow: highlightBoxShadow }}
             className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
           />
         )}
         {isExam && (
-          <motion.span
+          <span
             aria-hidden="true"
-            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.35, y: 7, rotate: -18 }}
-            animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-            transition={examBadgeTransition}
-            style={{ transformOrigin: '45% 85%' }}
-            className="pointer-events-none absolute -top-[8px] -right-[2px] w-[17px] h-[29px] z-20 shrink-0 block"
+            style={badgeEntranceStyle}
+            className={`pointer-events-none absolute -top-[8px] -right-[2px] w-[17px] h-[29px] z-20 shrink-0 block ${
+              shouldAnimateEntrance ? 'startup-badge-in' : ''
+            }`}
           >
             <GeometricExamExclamationMark
               outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
               fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
               className="w-full h-full block"
             />
-          </motion.span>
+          </span>
         )}
         {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}
         <div
@@ -622,8 +610,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
             </>
           )}
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 });
 

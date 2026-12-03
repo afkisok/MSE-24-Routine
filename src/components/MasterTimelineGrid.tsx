@@ -13,7 +13,6 @@ import { SlotCard } from './SlotCard';
 import {
   EASE_OUT_EXPO,
   startupPopTransition,
-  startupTextTransition,
   TIMELINE_SCROLL_SPRING,
 } from '../utils/springs';
 import {
@@ -167,6 +166,9 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
   isInitialStartup = true,
 }) => {
   const [useStartupTiming] = useState(isInitialStartup);
+  const [isCompactViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  );
   const baseDelay = useStartupTiming ? 0.35 : 0;
   const safeTotalMinutes = Math.max(TOTAL_DAY_MINUTES, totalDayMinutes);
   const periodMarkers: PeriodMarker[] = getAcademicPeriodMarkers(safeTotalMinutes);
@@ -374,7 +376,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
 
     const updateWidth = () => {
       if (el.clientWidth > 0) {
-        setAxisWidthPx(el.clientWidth);
+        const nextWidth = el.clientWidth;
+        setAxisWidthPx((prev) => (Math.abs(prev - nextWidth) < 1 ? prev : nextWidth));
       }
       syncScrollState(activeScrollRef.current, true);
     };
@@ -398,11 +401,16 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
 
   return (
     <div className="flex flex-col">
-      <motion.div
-        initial={useStartupTiming ? { opacity: 0, y: 16, scale: 0.975 } : false}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={startupTextTransition(baseDelay)}
+      <div
+        data-tour-target="routine-grid"
+        style={
+          useStartupTiming
+            ? ({ '--startup-delay': `${Math.round(baseDelay * 1000)}ms` } as React.CSSProperties)
+            : undefined
+        }
         className={`routine-matrix-shell relative rounded-[20px] overflow-hidden flex items-stretch select-none border transition-colors ${
+          useStartupTiming ? 'startup-shell-in' : ''
+        } ${
           isDark
             ? 'bg-[#100F0E] border-transparent'
             : 'bg-[#EAE8E2] border-transparent'
@@ -455,14 +463,16 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               isScrolled ? 'pointer-events-none' : ''
             }`}
           >
-            <motion.span
-              initial={{ opacity: 0, y: -3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={startupTextTransition(baseDelay + 0.03, 0.28)}
-              className="inline-block"
+            <span
+              style={
+                {
+                  '--startup-delay': `${Math.round((baseDelay + 0.03) * 1000)}ms`,
+                } as React.CSSProperties
+              }
+              className="startup-axis-in inline-block"
             >
               Day
-            </motion.span>
+            </span>
           </span>
         </div>
 
@@ -507,11 +517,13 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               key={`static-${day}`}
               className="h-24 p-2 flex items-center justify-center bg-transparent"
             >
-              <motion.div
-                initial={{ opacity: 0, x: -12, scale: 0.86 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                transition={startupPopTransition(baseDelay + 0.03 + dayIdx * 0.042)}
-                className="w-[96px] h-full"
+              <div
+                style={
+                  {
+                    '--startup-delay': `${Math.round((baseDelay + 0.03 + dayIdx * 0.042) * 1000)}ms`,
+                  } as React.CSSProperties
+                }
+                className="startup-day-in w-[96px] h-full"
               >
                 <div className="day-pill-tactile group relative w-full h-full">
                   {/* Overshoot-safe rounded outer mask (6px left bleed lets expand spring breathe past 96px without clipping left edge) */}
@@ -553,7 +565,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </div>
             </div>
           );
         })}
@@ -570,6 +582,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
 
         <div
           ref={activeScrollRef}
+          data-tour-grid-scroller="true"
           onScroll={(e) => handleTrackScroll(e.currentTarget)}
           className={`flex-1 overflow-x-auto timeline-touch-track transition-colors [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
             isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
@@ -621,17 +634,22 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                       isCollidingWithNow ? 'opacity-0' : 'opacity-100'
                     } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
                   >
-                    <motion.span
-                      initial={{ opacity: 0, y: -6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={startupTextTransition(
-                        baseDelay + Math.min(0.22, 0.03 + markerIdx * 0.022),
-                        0.24
-                      )}
-                      className="inline-block"
+                    <span
+                      style={
+                        !isCompactViewport || marker.leftPercent <= 58
+                          ? ({
+                              '--startup-delay': `${Math.round(
+                                (baseDelay + Math.min(0.22, 0.03 + markerIdx * 0.022)) * 1000
+                              )}ms`,
+                            } as React.CSSProperties)
+                          : undefined
+                      }
+                      className={`inline-block ${
+                        !isCompactViewport || marker.leftPercent <= 58 ? 'startup-axis-in' : ''
+                      }`}
                     >
                       {formatTo12Hour(marker.timeStr)}
-                    </motion.span>
+                    </span>
                   </div>
                 );
               })}
@@ -796,6 +814,11 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                             (selectedGroup === 'Group B' && groupVariant === 'A');
                           const eventKey = evt.id || `${day}-${evt.startTime}-${idx}`;
                           const isHighlighted = highlightedEventKey === eventKey;
+                          const slotLeftPercent = isCompactViewport
+                            ? calculateSlotGeometry(evt.startTime, evt.endTime, safeTotalMinutes)
+                                .leftPercent
+                            : 0;
+                          const shouldAnimateSlot = !isCompactViewport || slotLeftPercent <= 58;
 
                           return (
                             <SlotCard
@@ -811,6 +834,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                               startupDelay={
                                 baseDelay + Math.min(0.28, 0.05 + dayIdx * 0.042 + idx * 0.028)
                               }
+                              animateEntrance={shouldAnimateSlot}
                             />
                           );
                         })
@@ -825,7 +849,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           </div>
         </div>
       </div>
-      </motion.div>
+      </div>
   </div>
 );
 });

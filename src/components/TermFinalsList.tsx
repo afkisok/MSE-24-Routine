@@ -1,13 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { TermFinalExam } from '../types/routine';
 import { formatTo12Hour } from '../utils/timeCalculations';
-import {
-  CARD_INTERACTION_SPRING,
-  startupPopTransition,
-  startupTextTransition,
-  startupTileTransition,
-} from '../utils/springs';
+import { CARD_INTERACTION_SPRING } from '../utils/springs';
 import {
   isTermFinalPast,
   isTermFinalUpcoming,
@@ -37,19 +32,10 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
   isInitialStartup = true,
 }) => {
   const [useStartupTiming] = useState(isInitialStartup);
-  const [hasEntered, setHasEntered] = useState(!isInitialStartup);
   const [hoveredDateISO, setHoveredDateISO] = useState<string | null>(null);
   const baseDelay = useStartupTiming ? 0.35 : 0;
   const isDark = theme === 'dark';
   const sorted = sortTermFinalsChronologically(termFinals);
-
-  useEffect(() => {
-    if (hasEntered) return;
-    const timer = window.setTimeout(() => {
-      setHasEntered(true);
-    }, 820);
-    return () => window.clearTimeout(timer);
-  }, [hasEntered]);
 
   // Identify the date of the next chronological upcoming active exam
   const nextUpcomingExam = sorted.find((exam) => isTermFinalUpcoming(exam, nowMs)) || null;
@@ -75,11 +61,15 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
   }
 
   return (
-    <motion.div
-      initial={useStartupTiming ? { opacity: 0, y: 16, scale: 0.975 } : false}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={startupTextTransition(baseDelay)}
+    <div
+      style={
+        useStartupTiming
+          ? ({ '--startup-delay': `${Math.round(baseDelay * 1000)}ms` } as React.CSSProperties)
+          : undefined
+      }
       className={`rounded-[var(--se-tray-radius)] p-2 border select-none transition-colors ${
+        useStartupTiming ? 'startup-shell-in' : ''
+      } ${
         isDark
           ? 'bg-[#100F0E] border-transparent shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
           : 'bg-[#EAE8E2] border-transparent shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'
@@ -100,39 +90,45 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
               className="group/row flex items-stretch gap-2 w-full min-w-0"
             >
               {/* Left Date Badge Tile (Fixed compact w-20, centered vertically) */}
-              <motion.div
-                initial={{ opacity: 0, x: -12, scale: 0.86 }}
-                animate={{
-                  opacity: isEntireDatePast ? (isRowHovered ? 0.8 : 0.45) : 1,
-                  x: 0,
-                  scale: 1,
-                }}
-                whileHover={{ scale: 1.015 }}
-                transition={hasEntered ? CARD_INTERACTION_SPRING : startupPopTransition(rowDelay)}
-                onHoverStart={() => {
-                  if (!hasEntered) setHasEntered(true);
-                  setHoveredDateISO(group.dateISO);
-                }}
-                onHoverEnd={() => {
-                  setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
-                }}
-                className={`w-20 shrink-0 rounded-xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-200 ease-out border ${
-                  isNextDate
-                    ? isDark
-                      ? 'bg-stone-100 border-transparent text-stone-900 group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
-                      : 'bg-stone-900 border-transparent text-white group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.2)]'
-                    : isDark
-                    ? 'bg-[#1E1D1C] border-transparent text-stone-100 group-hover/row:bg-[#252422] hover:bg-[#262523] hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.42)]'
-                    : 'bg-white border-transparent text-stone-900 group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.09)]'
-                }`}
+              <div
+                style={
+                  {
+                    '--startup-delay': `${Math.round(rowDelay * 1000)}ms`,
+                  } as React.CSSProperties
+                }
+                className="startup-day-in w-20 shrink-0"
               >
-                <span className="text-sm font-bold tracking-tight leading-none whitespace-nowrap">
-                  {group.displayDate}
-                </span>
-                <span className="mt-1.5 text-[11px] font-medium tracking-normal opacity-80 leading-none">
-                  {group.weekdayShort}
-                </span>
-              </motion.div>
+                <motion.div
+                  initial={false}
+                  animate={{
+                    opacity: isEntireDatePast ? (isRowHovered ? 0.8 : 0.45) : 1,
+                  }}
+                  whileHover={{ scale: 1.015, transition: CARD_INTERACTION_SPRING }}
+                  transition={CARD_INTERACTION_SPRING}
+                  onHoverStart={() => {
+                    setHoveredDateISO(group.dateISO);
+                  }}
+                  onHoverEnd={() => {
+                    setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
+                  }}
+                  className={`w-full h-full rounded-xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,box-shadow] duration-200 ease-out border ${
+                    isNextDate
+                      ? isDark
+                        ? 'bg-stone-100 border-transparent text-stone-900 group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
+                        : 'bg-stone-900 border-transparent text-white group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.2)]'
+                      : isDark
+                      ? 'bg-[#1E1D1C] border-transparent text-stone-100 group-hover/row:bg-[#252422] hover:bg-[#262523] hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.42)]'
+                      : 'bg-white border-transparent text-stone-900 group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.09)]'
+                  }`}
+                >
+                  <span className="text-sm font-bold tracking-tight leading-none whitespace-nowrap">
+                    {group.displayDate}
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-medium tracking-normal opacity-80 leading-none">
+                    {group.weekdayShort}
+                  </span>
+                </motion.div>
+              </div>
 
               {/* Right Full-Width Exam Card(s) */}
               <div className="flex-1 min-w-0 flex flex-col justify-center gap-2">
@@ -140,31 +136,29 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                   const isCancelled = exam.status === 'Cancelled';
                   const isPast = !isCancelled && isTermFinalPast(exam, nowMs);
                   const timeWindow = `${formatTo12Hour(exam.startTime)} – ${formatTo12Hour(exam.endTime)}`;
-                  const tileTransition = hasEntered
-                    ? CARD_INTERACTION_SPRING
-                    : startupTileTransition(rowDelay + 0.03 + examIdx * 0.03);
+                  const tileDelayMs = Math.round((rowDelay + 0.03 + examIdx * 0.03) * 1000);
 
                   return (
-                    <motion.div
+                    <div
                       key={exam.id}
-                      initial={{ opacity: 0, y: 13, scale: 0.94 }}
-                      animate={{ opacity: isPast ? 0.45 : 1, y: 0, scale: 1 }}
+                      style={{ '--startup-delay': `${tileDelayMs}ms` } as React.CSSProperties}
+                      className="startup-tile-in w-full"
+                    >
+                    <motion.div
+                      initial={false}
+                      animate={{ opacity: isPast ? 0.45 : 1 }}
                       whileHover={
                         isCancelled
-                          ? { y: -1, scale: 1.004, opacity: 0.9 }
-                          : { y: -1.5, scale: 1.007, opacity: isPast ? 0.85 : 1 }
+                          ? { y: -1, scale: 1.004, opacity: 0.9, transition: CARD_INTERACTION_SPRING }
+                          : { y: -1.5, scale: 1.007, opacity: isPast ? 0.85 : 1, transition: CARD_INTERACTION_SPRING }
                       }
-                      whileTap={{ scale: 0.988 }}
-                      transition={tileTransition}
+                      whileTap={{ scale: 0.988, transition: CARD_INTERACTION_SPRING }}
+                      transition={CARD_INTERACTION_SPRING}
                       onHoverStart={() => {
-                        if (!hasEntered) setHasEntered(true);
                         setHoveredDateISO(group.dateISO);
                       }}
                       onHoverEnd={() => {
                         setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
-                      }}
-                      onAnimationComplete={() => {
-                        if (!hasEntered) setHasEntered(true);
                       }}
                       onClick={() => onSelectExam(exam)}
                       role="button"
@@ -255,6 +249,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                         </div>
                       )}
                     </motion.div>
+                    </div>
                   );
                 })}
               </div>
@@ -262,6 +257,6 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
           );
         })}
       </div>
-    </motion.div>
+    </div>
   );
 });

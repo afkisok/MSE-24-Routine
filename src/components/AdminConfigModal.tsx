@@ -10,7 +10,10 @@ import { saveStoredAdminPin } from '../utils/adminPin';
 interface AdminConfigModalProps {
   onClose: () => void;
   currentUrl: string;
+  currentCrWhatsApp: string;
+  currentAcrWhatsApp: string;
   onSaveUrl: (newUrl: string) => void;
+  onSaveContacts: (crWhatsApp: string, acrWhatsApp: string) => void;
   onResetToOfficialDefault: () => void;
   onForceRefresh: () => void;
   onResetBaseline: () => void;
@@ -27,7 +30,10 @@ interface AdminConfigModalProps {
 export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   onClose,
   currentUrl,
+  currentCrWhatsApp,
+  currentAcrWhatsApp,
   onSaveUrl,
+  onSaveContacts,
   onResetToOfficialDefault,
   onForceRefresh,
   onResetBaseline,
@@ -39,6 +45,8 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 }) => {
   const isDark = theme === 'dark';
   const [urlInput, setUrlInput] = useState(currentUrl);
+  const [crWhatsAppInput, setCrWhatsAppInput] = useState(currentCrWhatsApp);
+  const [acrWhatsAppInput, setAcrWhatsAppInput] = useState(currentAcrWhatsApp);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [newPin, setNewPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -52,6 +60,14 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   }, [currentUrl]);
 
   useEffect(() => {
+    setCrWhatsAppInput(currentCrWhatsApp);
+  }, [currentCrWhatsApp]);
+
+  useEffect(() => {
+    setAcrWhatsAppInput(currentAcrWhatsApp);
+  }, [currentAcrWhatsApp]);
+
+  useEffect(() => {
     return () => {
       if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
       if (pinSavedTimerRef.current !== null) window.clearTimeout(pinSavedTimerRef.current);
@@ -60,6 +76,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    onSaveContacts(crWhatsAppInput.trim(), acrWhatsAppInput.trim());
     onSaveUrl(urlInput.trim());
     setSavedSuccess(true);
     if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
@@ -238,6 +255,58 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
             }`}
           />
+
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="admin-cr-whatsapp-input"
+                className={`block text-[11px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-stone-400' : 'text-stone-500'
+                }`}
+              >
+                CR WhatsApp (Number or Username)
+              </label>
+              <input
+                id="admin-cr-whatsapp-input"
+                type="text"
+                value={crWhatsAppInput}
+                onChange={(e) => setCrWhatsAppInput(e.target.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                placeholder="8801XXXXXXXXX or @username"
+                autoComplete="off"
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                  isDark
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                }`}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-acr-whatsapp-input"
+                className={`block text-[11px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-stone-400' : 'text-stone-500'
+                }`}
+              >
+                ACR WhatsApp (Number or Username)
+              </label>
+              <input
+                id="admin-acr-whatsapp-input"
+                type="text"
+                value={acrWhatsAppInput}
+                onChange={(e) => setAcrWhatsAppInput(e.target.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                placeholder="8801XXXXXXXXX or @username"
+                autoComplete="off"
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                  isDark
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                }`}
+              />
+            </div>
+          </div>
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <motion.button
