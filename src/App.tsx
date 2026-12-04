@@ -535,7 +535,7 @@ export default function App() {
     const targetColor = isDark
       ? isAnyModalOpen
         ? '#0C0C0B'
-        : '#181716'
+        : '#161514'
       : isAnyModalOpen
       ? '#868683'
       : '#F4F3EF';
