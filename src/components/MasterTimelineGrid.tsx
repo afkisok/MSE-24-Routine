@@ -332,6 +332,33 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
     }, 150);
     return () => window.clearTimeout(timer);
   }, []);
+
+  const prevSelectedGroupRef = useRef(selectedGroup);
+  const allowGroupTransitionRef = useRef(false);
+  const groupTransitionTimerRef = useRef<number | null>(null);
+
+  if (prevSelectedGroupRef.current !== selectedGroup) {
+    prevSelectedGroupRef.current = selectedGroup;
+    allowGroupTransitionRef.current = true;
+    if (groupTransitionTimerRef.current !== null) {
+      window.clearTimeout(groupTransitionTimerRef.current);
+    }
+    groupTransitionTimerRef.current = window.setTimeout(() => {
+      allowGroupTransitionRef.current = false;
+      groupTransitionTimerRef.current = null;
+    }, 450);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (groupTransitionTimerRef.current !== null) {
+        window.clearTimeout(groupTransitionTimerRef.current);
+        groupTransitionTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const allowGroupTransition = allowGroupTransitionRef.current;
   const baseDelay = useStartupTiming ? 0.35 : 0;
   const safeTotalMinutes = Math.max(TOTAL_DAY_MINUTES, totalDayMinutes);
   const periodMarkers: PeriodMarker[] = getAcademicPeriodMarkers(safeTotalMinutes);
@@ -980,7 +1007,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                           No classes scheduled for {day}
                         </div>
                       ) : (
-                        <AnimatePresence initial={false}>
+                        <AnimatePresence initial={false} custom={allowGroupTransition}>
                           {positionedItems.map(({ event: evt, originalIdx, isDimmed, laneIndex, laneCount }) => {
                             const eventKey = evt.id || `${day}-${evt.startTime}-${originalIdx}`;
                             const isHighlighted = highlightedEventKey === eventKey;
@@ -1008,6 +1035,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                                   Math.min(0.28, 0.05 + dayIdx * 0.042 + originalIdx * 0.028)
                                 }
                                 animateEntrance={shouldAnimateSlot}
+                                animateDynamicMount={allowGroupTransition}
                                 laneIndex={laneIndex}
                                 laneCount={laneCount}
                               />

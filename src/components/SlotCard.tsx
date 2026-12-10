@@ -8,7 +8,7 @@ import {
 } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
 import { formatFacultyInitials } from '../utils/facultyUtils';
-import { CARD_INTERACTION_SPRING, EASE_OUT_EXPO, VIEW_TRANSITION } from '../utils/springs';
+import { EASE_OUT_EXPO, VIEW_TRANSITION } from '../utils/springs';
 
 const TILE_LIFT_SPRING = {
   type: 'spring' as const,
@@ -38,7 +38,45 @@ const TILE_SHADOW_DROP_SPRING = {
   mass: 0.92,
 };
 
+// Critically damped (ζ ≈ 1.12): smooth vertical slide-over with zero overshoot or bounce
+const SLOT_SLIDE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 340,
+  damping: 38,
+  mass: 0.85,
+};
+
 const SPLIT_GAP_PERCENT = 3.75; // ~3px gap inside the 80px timeline day track
+
+interface SlotMotionCustom {
+  topPercent: number;
+  heightPercent: number;
+  allowDynamicTransition: boolean;
+}
+
+const SLOT_CONTAINER_VARIANTS = {
+  enter: (c: SlotMotionCustom) => ({
+    opacity: 0,
+    top: `${c.topPercent}%`,
+    height: `${c.heightPercent}%`,
+  }),
+  visible: (c: SlotMotionCustom) => ({
+    opacity: 1,
+    top: `${c.topPercent}%`,
+    height: `${c.heightPercent}%`,
+  }),
+  exit: (c: SlotMotionCustom | boolean) => {
+    const allowFade = typeof c === 'boolean' ? c : c.allowDynamicTransition;
+    return {
+      opacity: 0,
+      zIndex: 9,
+      pointerEvents: 'none' as const,
+      transition: allowFade
+        ? { duration: 0.18, ease: EASE_OUT_EXPO }
+        : { duration: 0 },
+    };
+  },
+};
 
 interface SlotCardProps {
   event: RoutineEvent;
@@ -51,6 +89,7 @@ interface SlotCardProps {
   totalDayMinutes?: number;
   startupDelay?: number;
   animateEntrance?: boolean;
+  animateDynamicMount?: boolean;
   laneIndex?: number;
   laneCount?: number;
 }
@@ -151,6 +190,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   totalDayMinutes = TOTAL_DAY_MINUTES,
   startupDelay = 0.38,
   animateEntrance = true,
+  animateDynamicMount = false,
   laneIndex = 0,
   laneCount = 1,
 }) => {
@@ -183,21 +223,27 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   const laneTransition = shouldReduceMotion
     ? { duration: 0.16, ease: EASE_OUT_EXPO }
     : {
-        top: CARD_INTERACTION_SPRING,
-        height: CARD_INTERACTION_SPRING,
-        scale: CARD_INTERACTION_SPRING,
-        opacity: { duration: 0.2, ease: EASE_OUT_EXPO },
+        top: SLOT_SLIDE_SPRING,
+        height: SLOT_SLIDE_SPRING,
+        opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
       };
 
-  const exitTransition = { duration: 0.18, ease: EASE_OUT_EXPO };
+  const contentEnterTransition = {
+    duration: shouldReduceMotion ? 0.12 : 0.2,
+    delay: shouldReduceMotion ? 0 : 0.04,
+    ease: EASE_OUT_EXPO,
+  };
 
-  const contentTransition = shouldReduceMotion
-    ? { duration: 0.14, ease: EASE_OUT_EXPO }
-    : {
-        y: CARD_INTERACTION_SPRING,
-        scale: CARD_INTERACTION_SPRING,
-        opacity: { duration: 0.16, ease: EASE_OUT_EXPO },
-      };
+  const contentExitTransition = {
+    duration: shouldReduceMotion ? 0.1 : 0.12,
+    ease: EASE_OUT_EXPO,
+  };
+
+  const slotMotionCustom: SlotMotionCustom = {
+    topPercent,
+    heightPercent,
+    allowDynamicTransition: animateDynamicMount,
+  };
 
   const innerRef = useRef<HTMLDivElement | null>(null);
   const shadowRef = useRef<HTMLDivElement | null>(null);
@@ -393,28 +439,11 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         zIndex: baseZIndex,
         boxSizing: 'border-box',
       }}
-      initial={
-        shouldReduceMotion
-          ? { opacity: 0, top: `${topPercent}%`, height: `${heightPercent}%` }
-          : { opacity: 0, scale: 0.94, top: `${topPercent}%`, height: `${heightPercent}%` }
-      }
-      animate={{
-        opacity: 1,
-        scale: 1,
-        top: `${topPercent}%`,
-        height: `${heightPercent}%`,
-      }}
-      exit={
-        shouldReduceMotion
-          ? { opacity: 0, zIndex: 9, pointerEvents: 'none', transition: exitTransition }
-          : {
-              opacity: 0,
-              scale: 0.94,
-              zIndex: 9,
-              pointerEvents: 'none',
-              transition: exitTransition,
-            }
-      }
+      variants={SLOT_CONTAINER_VARIANTS}
+      custom={slotMotionCustom}
+      initial={animateDynamicMount ? 'enter' : false}
+      animate="visible"
+      exit="exit"
       transition={laneTransition}
       className="absolute overflow-visible"
     >
@@ -482,10 +511,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               {contentMode === 'cancelled-split' && (
                 <motion.div
                   key="cancelled-split"
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
-                  transition={contentTransition}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: contentEnterTransition }}
+                  exit={{ opacity: 0, transition: contentExitTransition }}
                   className="w-full h-full flex items-center justify-between gap-2"
                 >
                   <span
@@ -510,10 +538,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               {contentMode === 'cancelled-single' && (
                 <motion.div
                   key="cancelled-single"
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
-                  transition={contentTransition}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: contentEnterTransition }}
+                  exit={{ opacity: 0, transition: contentExitTransition }}
                   className="w-full h-full flex flex-col justify-between"
                 >
                   <div
@@ -543,10 +570,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               {contentMode === 'narrow-exam' && (
                 <motion.div
                   key="narrow-exam"
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
-                  transition={contentTransition}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: contentEnterTransition }}
+                  exit={{ opacity: 0, transition: contentExitTransition }}
                   className="w-full h-full flex flex-col justify-between items-center text-center"
                 >
                   <div
@@ -579,10 +605,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               {contentMode === 'split' && (
                 <motion.div
                   key="split"
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
-                  transition={contentTransition}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: contentEnterTransition }}
+                  exit={{ opacity: 0, transition: contentExitTransition }}
                   className="w-full h-full flex flex-col justify-between"
                 >
                   {/* COMPACT SPLIT TOP ROW: Start time + concise group/exam indicator */}
@@ -650,10 +675,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
               {contentMode === 'single' && (
                 <motion.div
                   key="single"
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
-                  transition={contentTransition}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: contentEnterTransition }}
+                  exit={{ opacity: 0, transition: contentExitTransition }}
                   className="w-full h-full flex flex-col justify-between"
                 >
                   {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}

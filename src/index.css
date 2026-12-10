@@ -402,22 +402,32 @@ html.dark .aviation-btn-secondary:hover {
   animation: startup-pop-in 460ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
 }
 
-/* Tactile GPU hover/press feedback for routine slot tiles without per-tile JS spring loops */
+/* Tactile GPU hover/press feedback & gradual opposite-group dimming for routine slot tiles */
 .slot-card-tactile {
   transition:
-    transform 260ms var(--day-rail-spring),
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    filter 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slot-card-tactile[data-dimmed='true'] {
+  transform: scale(0.982);
+  filter: saturate(0.35);
 }
 
 @media (hover: hover) {
   .slot-card-tactile[data-highlight-active='false']:hover {
     transform: scale(1.016);
+    transition-duration: 240ms;
   }
   .slot-card-tactile[data-narrow='true'][data-highlight-active='false']:hover {
     transform: scale(1.022);
+    transition-duration: 240ms;
   }
   .slot-card-tactile[data-dimmed='true']:hover {
     opacity: 0.8;
+    filter: saturate(1);
+    transition-duration: 220ms;
   }
 }
 
