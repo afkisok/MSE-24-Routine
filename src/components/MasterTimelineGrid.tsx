@@ -23,8 +23,164 @@ import {
   PeriodMarker,
   formatTo12Hour,
   formatMinutesTo12Hour,
+  timeToMinutes,
 } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
+
+interface DayGroupedEventItem {
+  event: RoutineEvent;
+  isCancelled: boolean;
+  groupVariant: 'A' | 'B' | 'A/B' | null;
+}
+
+interface PositionedDayEventItem extends DayGroupedEventItem {
+  originalIdx: number;
+  isDimmed: boolean;
+  laneIndex: number;
+  laneCount: number;
+}
+
+function getGroupPriorityRank(variant: 'A' | 'B' | 'A/B' | null): number {
+  if (variant === 'A') return 0;
+  if (variant === 'B') return 1;
+  if (variant === 'A/B') return 2;
+  return 3;
+}
+
+/**
+ * Splits colliding time-interval events (e.g. Group A + Group B labs in All mode)
+ * into non-overlapping vertical lanes while keeping non-colliding slots full-height.
+ */
+function computeDayLaneAssignments(
+  dayItems: DayGroupedEventItem[],
+  selectedGroup: 'All' | 'Group A' | 'Group B'
+): PositionedDayEventItem[] {
+  if (dayItems.length === 0) return [];
+
+  const indexed = dayItems.map((item, originalIdx) => {
+    const isDimmed =
+      (selectedGroup === 'Group A' && item.groupVariant === 'B') ||
+      (selectedGroup === 'Group B' && item.groupVariant === 'A');
+    const startMins = timeToMinutes(item.event.startTime);
+    const rawEndMins = timeToMinutes(item.event.endTime);
+    const endMins = rawEndMins > startMins ? rawEndMins : startMins + 50;
+    return {
+      ...item,
+      originalIdx,
+      isDimmed,
+      startMins,
+      endMins,
+    };
+  });
+
+  // In Group A / Group B single-group views, suppress dimmed opposite-group cards that
+  // collide with an active card so the active group keeps the full vertical slot height.
+  const visibleItems =
+    selectedGroup === 'All'
+      ? indexed
+      : (() => {
+          const activeItems = indexed.filter((item) => !item.isDimmed);
+          return indexed.filter(
+            (item) =>
+              !item.isDimmed ||
+              !activeItems.some(
+                (active) => item.startMins < active.endMins && active.startMins < item.endMins
+              )
+          );
+        })();
+
+  if (visibleItems.length === 0) return [];
+
+  const sortedByTime = [...visibleItems].sort(
+    (a, b) => a.startMins - b.startMins || a.endMins - b.endMins || a.originalIdx - b.originalIdx
+  );
+
+  // Connected-component clustering by overlapping intervals (startA < endB && startB < endA)
+  const clusters: Array<typeof sortedByTime> = [];
+  let currentCluster: typeof sortedByTime = [];
+  let clusterMaxEnd = -Infinity;
+
+  for (const item of sortedByTime) {
+    if (currentCluster.length === 0 || item.startMins < clusterMaxEnd) {
+      currentCluster.push(item);
+      clusterMaxEnd = Math.max(clusterMaxEnd, item.endMins);
+    } else {
+      clusters.push(currentCluster);
+      currentCluster = [item];
+      clusterMaxEnd = item.endMins;
+    }
+  }
+  if (currentCluster.length > 0) {
+    clusters.push(currentCluster);
+  }
+
+  const positioned: PositionedDayEventItem[] = [];
+
+  for (const cluster of clusters) {
+    if (cluster.length === 1) {
+      const only = cluster[0];
+      positioned.push({
+        event: only.event,
+        isCancelled: only.isCancelled,
+        groupVariant: only.groupVariant,
+        originalIdx: only.originalIdx,
+        isDimmed: only.isDimmed,
+        laneIndex: 0,
+        laneCount: 1,
+      });
+      continue;
+    }
+
+    // Order colliding items so Group A sits cleanly in the top lane and Group B in the bottom lane
+    const prioritized = [...cluster].sort(
+      (a, b) =>
+        Number(a.isDimmed) - Number(b.isDimmed) ||
+        Number(a.isCancelled) - Number(b.isCancelled) ||
+        getGroupPriorityRank(a.groupVariant) - getGroupPriorityRank(b.groupVariant) ||
+        a.startMins - b.startMins ||
+        a.originalIdx - b.originalIdx
+    );
+
+    const lanes: Array<typeof prioritized> = [];
+    const laneByOrigIdx = new Map<number, number>();
+
+    for (const item of prioritized) {
+      let assignedLane = -1;
+      for (let laneIdx = 0; laneIdx < lanes.length; laneIdx++) {
+        const fitsInLane = lanes[laneIdx].every(
+          (placed) => placed.endMins <= item.startMins || item.endMins <= placed.startMins
+        );
+        if (fitsInLane) {
+          assignedLane = laneIdx;
+          break;
+        }
+      }
+      if (assignedLane === -1) {
+        assignedLane = lanes.length;
+        lanes.push([]);
+      }
+      lanes[assignedLane].push(item);
+      laneByOrigIdx.set(item.originalIdx, assignedLane);
+    }
+
+    const laneCount = lanes.length;
+    for (const item of prioritized) {
+      positioned.push({
+        event: item.event,
+        isCancelled: item.isCancelled,
+        groupVariant: item.groupVariant,
+        originalIdx: item.originalIdx,
+        isDimmed: item.isDimmed,
+        laneIndex: laneByOrigIdx.get(item.originalIdx) ?? 0,
+        laneCount,
+      });
+    }
+  }
+
+  return positioned.sort(
+    (a, b) => a.laneIndex - b.laneIndex || a.originalIdx - b.originalIdx
+  );
+}
 
 interface MasterTimelineGridProps {
   days: Array<'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Saturday'>;
@@ -205,6 +361,14 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
 
     return grouped;
   }, [events]);
+
+  const positionedEventsByDay = useMemo(() => {
+    const positioned = new Map<string, PositionedDayEventItem[]>();
+    eventsByDay.forEach((items, dayKey) => {
+      positioned.set(dayKey, computeDayLaneAssignments(items, selectedGroup));
+    });
+    return positioned;
+  }, [eventsByDay, selectedGroup]);
 
   const shouldReduceMotion = useReducedMotion();
   const minTrackWidthPx = Math.round((safeTotalMinutes / TOTAL_DAY_MINUTES) * 1145) + 48;
@@ -681,6 +845,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           {days.map((day, dayIdx) => {
             const isToday = day.toLowerCase() === todayName.toLowerCase();
             const dayItems = eventsByDay.get(day.toLowerCase()) ?? [];
+            const positionedItems = positionedEventsByDay.get(day.toLowerCase()) ?? [];
             const isHighlightedOverlappingNow =
               isToday &&
               isNowVisible &&
@@ -799,7 +964,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                   {/* Scheduled Flight / Class Slots (py-1 inside py-1 row matches day tile p-2 height exactly) */}
                   <div className="w-full h-full py-1">
                     <div className="relative w-full h-full">
-                      {dayItems.length === 0 ? (
+                      {positionedItems.length === 0 ? (
                         <div
                           className={`h-full flex items-center justify-center text-xs font-sans ${
                             isDark ? 'text-stone-500' : 'text-stone-400'
@@ -808,11 +973,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                           No classes scheduled for {day}
                         </div>
                       ) : (
-                        dayItems.map(({ event: evt, groupVariant }, idx) => {
-                          const isDimmed =
-                            (selectedGroup === 'Group A' && groupVariant === 'B') ||
-                            (selectedGroup === 'Group B' && groupVariant === 'A');
-                          const eventKey = evt.id || `${day}-${evt.startTime}-${idx}`;
+                        positionedItems.map(({ event: evt, originalIdx, isDimmed, laneIndex, laneCount }) => {
+                          const eventKey = evt.id || `${day}-${evt.startTime}-${originalIdx}`;
                           const isHighlighted = highlightedEventKey === eventKey;
                           const slotLeftPercent = isCompactViewport
                             ? calculateSlotGeometry(evt.startTime, evt.endTime, safeTotalMinutes)
@@ -832,9 +994,12 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                               highlightSeq={highlightSeq}
                               totalDayMinutes={safeTotalMinutes}
                               startupDelay={
-                                baseDelay + Math.min(0.28, 0.05 + dayIdx * 0.042 + idx * 0.028)
+                                baseDelay +
+                                Math.min(0.28, 0.05 + dayIdx * 0.042 + originalIdx * 0.028)
                               }
                               animateEntrance={shouldAnimateSlot}
+                              laneIndex={laneIndex}
+                              laneCount={laneCount}
                             />
                           );
                         })
