@@ -325,6 +325,13 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
   const [isCompactViewport] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 640
   );
+  const isDynamicMountRef = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      isDynamicMountRef.current = true;
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, []);
   const baseDelay = useStartupTiming ? 0.35 : 0;
   const safeTotalMinutes = Math.max(TOTAL_DAY_MINUTES, totalDayMinutes);
   const periodMarkers: PeriodMarker[] = getAcademicPeriodMarkers(safeTotalMinutes);
@@ -973,36 +980,40 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                           No classes scheduled for {day}
                         </div>
                       ) : (
-                        positionedItems.map(({ event: evt, originalIdx, isDimmed, laneIndex, laneCount }) => {
-                          const eventKey = evt.id || `${day}-${evt.startTime}-${originalIdx}`;
-                          const isHighlighted = highlightedEventKey === eventKey;
-                          const slotLeftPercent = isCompactViewport
-                            ? calculateSlotGeometry(evt.startTime, evt.endTime, safeTotalMinutes)
-                                .leftPercent
-                            : 0;
-                          const shouldAnimateSlot = !isCompactViewport || slotLeftPercent <= 58;
+                        <AnimatePresence initial={false}>
+                          {positionedItems.map(({ event: evt, originalIdx, isDimmed, laneIndex, laneCount }) => {
+                            const eventKey = evt.id || `${day}-${evt.startTime}-${originalIdx}`;
+                            const isHighlighted = highlightedEventKey === eventKey;
+                            const slotLeftPercent = isCompactViewport
+                              ? calculateSlotGeometry(evt.startTime, evt.endTime, safeTotalMinutes)
+                                  .leftPercent
+                              : 0;
+                            const shouldAnimateSlot =
+                              !isDynamicMountRef.current &&
+                              (!isCompactViewport || slotLeftPercent <= 58);
 
-                          return (
-                            <SlotCard
-                              key={eventKey}
-                              event={evt}
-                              onSelect={onSelectEvent}
-                              theme={theme}
-                              isDimmed={isDimmed}
-                              isHighlighted={isHighlighted}
-                              highlightPhase={isHighlighted ? highlightPhase : null}
-                              highlightSeq={highlightSeq}
-                              totalDayMinutes={safeTotalMinutes}
-                              startupDelay={
-                                baseDelay +
-                                Math.min(0.28, 0.05 + dayIdx * 0.042 + originalIdx * 0.028)
-                              }
-                              animateEntrance={shouldAnimateSlot}
-                              laneIndex={laneIndex}
-                              laneCount={laneCount}
-                            />
-                          );
-                        })
+                            return (
+                              <SlotCard
+                                key={eventKey}
+                                event={evt}
+                                onSelect={onSelectEvent}
+                                theme={theme}
+                                isDimmed={isDimmed}
+                                isHighlighted={isHighlighted}
+                                highlightPhase={isHighlighted ? highlightPhase : null}
+                                highlightSeq={highlightSeq}
+                                totalDayMinutes={safeTotalMinutes}
+                                startupDelay={
+                                  baseDelay +
+                                  Math.min(0.28, 0.05 + dayIdx * 0.042 + originalIdx * 0.028)
+                                }
+                                animateEntrance={shouldAnimateSlot}
+                                laneIndex={laneIndex}
+                                laneCount={laneCount}
+                              />
+                            );
+                          })}
+                        </AnimatePresence>
                       )}
                     </div>
                   </div>

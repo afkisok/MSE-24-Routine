@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { animate } from 'motion/react';
+import { animate, AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
 import {
   calculateSlotGeometry,
@@ -8,7 +8,7 @@ import {
 } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
 import { formatFacultyInitials } from '../utils/facultyUtils';
-import { VIEW_TRANSITION } from '../utils/springs';
+import { CARD_INTERACTION_SPRING, EASE_OUT_EXPO, VIEW_TRANSITION } from '../utils/springs';
 
 const TILE_LIFT_SPRING = {
   type: 'spring' as const,
@@ -37,6 +37,8 @@ const TILE_SHADOW_DROP_SPRING = {
   damping: 22,
   mass: 0.92,
 };
+
+const SPLIT_GAP_PERCENT = 3.75; // ~3px gap inside the 80px timeline day track
 
 interface SlotCardProps {
   event: RoutineEvent;
@@ -154,6 +156,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 }) => {
   const [shouldAnimateEntrance] = useState(animateEntrance);
   const [isLifting, setIsLifting] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const { leftPercent, widthPercent, durationMinutes } = calculateSlotGeometry(
     event.startTime,
@@ -162,27 +165,39 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   );
 
   const meta = parseAlternatingSchedule(event.type, event.subject, event.syllabus);
-  const isSplit = laneCount > 1;
+  const safeLaneCount = Math.max(1, laneCount);
+  const isSplit = safeLaneCount > 1;
   const isCancelled = event.status === 'Cancelled';
   const isExam = meta.category === 'EXAM';
   const isLab = meta.category === 'LAB';
   const isNarrowExam = isExam && durationMinutes <= 55 && !isCancelled && !isSplit;
   const isDark = theme === 'dark';
 
-  const splitGapPx = 3;
-  const splitTotalGapPx = Math.max(0, laneCount - 1) * splitGapPx;
-  const splitHeightExpr = `(100% - ${splitTotalGapPx}px) / ${laneCount}`;
-  const laneStyle: React.CSSProperties = isSplit
-    ? {
-        top:
-          laneIndex === 0
-            ? '0px'
-            : `calc(${laneIndex} * (${splitHeightExpr} + ${splitGapPx}px))`,
-        height: `calc(${splitHeightExpr})`,
-      }
-    : {};
-  const verticalPositionClass = isSplit ? '' : 'inset-y-0 h-full';
+  const totalGapPercent = (safeLaneCount - 1) * SPLIT_GAP_PERCENT;
+  const heightPercent =
+    safeLaneCount === 1 ? 100 : (100 - totalGapPercent) / safeLaneCount;
+  const topPercent =
+    safeLaneCount === 1 ? 0 : laneIndex * (heightPercent + SPLIT_GAP_PERCENT);
   const radiusClass = isSplit ? 'rounded-[10px]' : 'rounded-xl';
+
+  const laneTransition = shouldReduceMotion
+    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    : {
+        top: CARD_INTERACTION_SPRING,
+        height: CARD_INTERACTION_SPRING,
+        scale: CARD_INTERACTION_SPRING,
+        opacity: { duration: 0.2, ease: EASE_OUT_EXPO },
+      };
+
+  const exitTransition = { duration: 0.18, ease: EASE_OUT_EXPO };
+
+  const contentTransition = shouldReduceMotion
+    ? { duration: 0.14, ease: EASE_OUT_EXPO }
+    : {
+        y: CARD_INTERACTION_SPRING,
+        scale: CARD_INTERACTION_SPRING,
+        opacity: { duration: 0.16, ease: EASE_OUT_EXPO },
+      };
 
   const innerRef = useRef<HTMLDivElement | null>(null);
   const shadowRef = useRef<HTMLDivElement | null>(null);
@@ -329,189 +344,6 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
       : 'bg-white border-transparent text-stone-900 hover:bg-stone-50';
   };
 
-  // 0. CANCELED SLOT CARD: Quiet, borderless, baseline-aligned strikethrough CourseCode only
-  if (isCancelled) {
-    return (
-      <div
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(event);
-        }}
-        style={{
-          left: `${leftPercent}%`,
-          width: `${widthPercent}%`,
-          ...laneStyle,
-          boxSizing: 'border-box',
-        }}
-        role="button"
-        tabIndex={0}
-        data-tour-class-card="true"
-        data-dimmed={isDimmed ? 'true' : 'false'}
-        data-highlight-active="false"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            e.stopPropagation();
-            onSelect(event);
-          }
-        }}
-        title={`Canceled: ${event.subject}`}
-        className={`slot-card-tactile absolute ${verticalPositionClass} z-10 select-none cursor-pointer ${radiusClass} focus-visible:outline-none focus-visible:ring-1 ${
-          isDimmed ? 'opacity-25' : 'opacity-100'
-        } ${isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'}`}
-      >
-        <div
-          style={tileEntranceStyle}
-          className={`w-full h-full ${radiusClass} border transition-colors duration-200 ease-out ${
-            isSplit
-              ? 'flex items-center justify-between gap-2 px-2.5 py-[5px]'
-              : 'flex flex-col justify-between px-3 py-2.5'
-          } ${shouldAnimateEntrance ? 'startup-tile-in' : ''} ${getThemeClasses()}`}
-        >
-          {isSplit ? (
-            <>
-              <span
-                className={`font-bold text-[12.5px] font-sans tracking-tight leading-none line-through opacity-45 whitespace-nowrap truncate ${
-                  isDark ? 'text-stone-100' : 'text-stone-900'
-                }`}
-              >
-                {courseCode}
-              </span>
-              {meta.groupVariant && (
-                <span
-                  className={`text-[10px] font-sans font-medium leading-none opacity-45 shrink-0 ${
-                    isDark ? 'text-stone-400' : 'text-stone-500'
-                  }`}
-                >
-                  {meta.groupVariant}
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              {/* Invisible top timestamp placeholder matching active tile height */}
-              <div
-                aria-hidden="true"
-                className="invisible flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums"
-              >
-                <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
-              </div>
-
-              {/* Middle Course Code aligned on the exact same horizontal baseline as active tiles */}
-              <div className="my-auto w-full overflow-visible">
-                <div
-                  className={`font-bold text-sm font-sans tracking-tight leading-tight line-through opacity-45 whitespace-nowrap overflow-visible ${
-                    isDark ? 'text-stone-100' : 'text-stone-900'
-                  }`}
-                >
-                  {courseCode}
-                </div>
-              </div>
-
-              {/* Invisible bottom row placeholder preserving exact middle-row vertical centering */}
-              <div
-                aria-hidden="true"
-                className="invisible text-[11px] font-sans shrink-0 leading-none"
-              >
-                &nbsp;
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // 1. NARROW CT / EXAM BLOCK (<= 55 mins): Compact centered layout with two-row stacked course code
-  if (isNarrowExam) {
-    return (
-      <div
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(event);
-        }}
-        style={{
-          left: `${leftPercent}%`,
-          width: `${widthPercent}%`,
-          boxSizing: 'border-box',
-        }}
-        role="button"
-        tabIndex={0}
-        data-tour-class-card="true"
-        data-narrow="true"
-        data-dimmed={isDimmed ? 'true' : 'false'}
-        data-highlight-active={isHighlightActive ? 'true' : 'false'}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            e.stopPropagation();
-            onSelect(event);
-          }
-        }}
-        title={`CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-        className={`slot-card-tactile absolute inset-y-0 select-none cursor-pointer rounded-xl h-full overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
-          isDimmed ? 'opacity-25' : 'opacity-100'
-        } ${
-          isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
-        } ${isHighlightActive ? 'z-[35]' : 'z-[12]'}`}
-      >
-        <div
-          ref={innerRef}
-          style={tileEntranceStyle}
-          className={`relative w-full h-full rounded-xl border transition-colors duration-200 ease-out flex flex-col justify-between items-center text-center px-2 py-2 overflow-visible ${
-            shouldAnimateEntrance ? 'startup-tile-in' : ''
-          } ${isHighlightActive ? 'will-change-transform' : ''} ${getThemeClasses()}`}
-        >
-          {isHighlightActive && (
-            <div
-              ref={shadowRef}
-              aria-hidden="true"
-              style={{ opacity: 0, boxShadow: highlightBoxShadow }}
-              className="pointer-events-none absolute inset-0 rounded-xl will-change-[opacity]"
-            />
-          )}
-          <span
-            aria-hidden="true"
-            style={badgeEntranceStyle}
-            className={`pointer-events-none absolute -top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px] z-20 shrink-0 block ${
-              shouldAnimateEntrance ? 'startup-badge-in' : ''
-            }`}
-          >
-            <GeometricExamExclamationMark
-              outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
-              fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
-              className="w-full h-full block"
-            />
-          </span>
-          <div
-            className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
-              isDark ? 'text-stone-400' : 'text-stone-500'
-            }`}
-          >
-            {wideExamPillLabel}
-          </div>
-          <div
-            className={`flex flex-col items-center justify-center font-sans font-bold text-[11px] sm:text-xs tracking-tight leading-[1.08] ${
-              isDark ? 'text-stone-100' : 'text-stone-900'
-            }`}
-          >
-            <span className="whitespace-nowrap">{stackedCourseCode.line1}</span>
-            {stackedCourseCode.line2 && (
-              <span className="tabular-nums whitespace-nowrap">{stackedCourseCode.line2}</span>
-            )}
-          </div>
-          <div
-            className={`text-[9px] font-sans font-medium tabular-nums whitespace-nowrap shrink-0 leading-none ${
-              isDark ? 'text-stone-400' : 'text-stone-500'
-            }`}
-          >
-            {compactStartTime}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // Subline label for laboratory without rounded pill capsule
   let labSubline = '';
   if (isLab) {
@@ -526,207 +358,379 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     }
   }
 
-  // 2. STANDARD & WIDE EXAM SLOT CARD (THREE-TIER VERTICAL STACK)
+  const baseZIndex = isHighlightActive ? 35 : isCancelled ? 10 : isExam ? 12 : 10;
+  const titleText = isCancelled
+    ? `Canceled: ${event.subject}`
+    : isNarrowExam
+    ? `CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`
+    : `${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`;
+
+  const paddingClass = isCancelled
+    ? isSplit
+      ? 'px-2.5 py-[5px]'
+      : 'px-3 py-2.5'
+    : isNarrowExam
+    ? 'px-2 py-2'
+    : isSplit
+    ? 'px-2.5 py-[5px]'
+    : 'px-3 py-2.5';
+
+  const contentMode = isCancelled
+    ? isSplit
+      ? 'cancelled-split'
+      : 'cancelled-single'
+    : isNarrowExam
+    ? 'narrow-exam'
+    : isSplit
+    ? 'split'
+    : 'single';
+
   return (
-    <div
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect(event);
-      }}
+    <motion.div
       style={{
         left: `${leftPercent}%`,
         width: `${widthPercent}%`,
-        ...laneStyle,
+        zIndex: baseZIndex,
         boxSizing: 'border-box',
       }}
-      role="button"
-      tabIndex={0}
-      data-tour-class-card="true"
-      data-dimmed={isDimmed ? 'true' : 'false'}
-      data-highlight-active={isHighlightActive ? 'true' : 'false'}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          e.stopPropagation();
-          onSelect(event);
-        }
+      initial={
+        shouldReduceMotion
+          ? { opacity: 0, top: `${topPercent}%`, height: `${heightPercent}%` }
+          : { opacity: 0, scale: 0.94, top: `${topPercent}%`, height: `${heightPercent}%` }
+      }
+      animate={{
+        opacity: 1,
+        scale: 1,
+        top: `${topPercent}%`,
+        height: `${heightPercent}%`,
       }}
-      title={`${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`}
-      className={`slot-card-tactile absolute ${verticalPositionClass} select-none cursor-pointer ${radiusClass} overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
-        isDimmed ? 'opacity-25' : 'opacity-100'
-      } ${
-        isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
-      } ${isHighlightActive ? 'z-[35]' : isExam ? 'z-[12]' : 'z-10'}`}
+      exit={
+        shouldReduceMotion
+          ? { opacity: 0, zIndex: 9, pointerEvents: 'none', transition: exitTransition }
+          : {
+              opacity: 0,
+              scale: 0.94,
+              zIndex: 9,
+              pointerEvents: 'none',
+              transition: exitTransition,
+            }
+      }
+      transition={laneTransition}
+      className="absolute overflow-visible"
     >
       <div
-        ref={innerRef}
-        style={tileEntranceStyle}
-        className={`relative w-full h-full ${radiusClass} border transition-colors duration-200 ease-out group flex flex-col justify-between ${
-          isSplit ? 'px-2.5 py-[5px]' : 'px-3 py-2.5'
-        } overflow-visible ${shouldAnimateEntrance ? 'startup-tile-in' : ''} ${
-          isHighlightActive ? 'will-change-transform' : ''
-        } ${getThemeClasses()}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(event);
+        }}
+        role="button"
+        tabIndex={0}
+        data-tour-class-card="true"
+        data-narrow={isNarrowExam ? 'true' : undefined}
+        data-dimmed={isDimmed ? 'true' : 'false'}
+        data-highlight-active={!isCancelled && isHighlightActive ? 'true' : 'false'}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            onSelect(event);
+          }
+        }}
+        title={titleText}
+        className={`slot-card-tactile relative w-full h-full select-none cursor-pointer ${radiusClass} overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
+          isDimmed ? 'opacity-25' : 'opacity-100'
+        } ${isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'}`}
       >
-        {isHighlightActive && (
-          <div
-            ref={shadowRef}
-            aria-hidden="true"
-            style={{ opacity: 0, boxShadow: highlightBoxShadow }}
-            className={`pointer-events-none absolute inset-0 ${radiusClass} will-change-[opacity]`}
-          />
-        )}
-        {isExam && (
-          <span
-            aria-hidden="true"
-            style={badgeEntranceStyle}
-            className={`pointer-events-none absolute z-20 shrink-0 block ${
-              isSplit
-                ? '-top-[6px] -right-[1.5px] w-[13px] h-[22px]'
-                : '-top-[8px] -right-[2px] w-[17px] h-[29px]'
-            } ${shouldAnimateEntrance ? 'startup-badge-in' : ''}`}
-          >
-            <GeometricExamExclamationMark
-              outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
-              fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
-              className="w-full h-full block"
+        <div
+          ref={isCancelled ? undefined : innerRef}
+          style={tileEntranceStyle}
+          className={`relative w-full h-full ${radiusClass} border transition-[color,background-color,border-color,padding,border-radius] duration-200 ease-out group ${paddingClass} overflow-visible ${
+            shouldAnimateEntrance ? 'startup-tile-in' : ''
+          } ${!isCancelled && isHighlightActive ? 'will-change-transform' : ''} ${getThemeClasses()}`}
+        >
+          {!isCancelled && isHighlightActive && (
+            <div
+              ref={shadowRef}
+              aria-hidden="true"
+              style={{ opacity: 0, boxShadow: highlightBoxShadow }}
+              className={`pointer-events-none absolute inset-0 ${radiusClass} will-change-[opacity]`}
             />
-          </span>
-        )}
-        {isSplit ? (
-          <>
-            {/* COMPACT SPLIT TOP ROW: Start time + concise group/exam indicator (no secondary fluff) */}
-            <div
-              className={`flex items-center gap-1 min-w-0 shrink-0 text-[10px] font-sans font-medium leading-none tabular-nums ${
-                isExam ? 'pr-3.5' : ''
-              } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
+          )}
+          {!isCancelled && isExam && (
+            <span
+              aria-hidden="true"
+              style={badgeEntranceStyle}
+              className={`pointer-events-none absolute z-20 shrink-0 block transition-[top,right,width,height] duration-200 ease-out ${
+                isNarrowExam
+                  ? '-top-[7.5px] -right-[1.5px] w-[14.5px] h-[25px]'
+                  : isSplit
+                  ? '-top-[6px] -right-[1.5px] w-[13px] h-[22px]'
+                  : '-top-[8px] -right-[2px] w-[17px] h-[29px]'
+              } ${shouldAnimateEntrance ? 'startup-badge-in' : ''}`}
             >
-              <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
-              {isExam ? (
-                <>
-                  <span
-                    className={`shrink-0 leading-none ${
-                      isDark ? 'text-stone-600' : 'text-stone-400'
-                    }`}
-                  >
-                    ·
-                  </span>
-                  <span className="truncate min-w-0 leading-none font-semibold">
-                    {wideExamPillLabel}
-                  </span>
-                </>
-              ) : isLab ? (
-                <>
-                  <span
-                    className={`shrink-0 leading-none ${
-                      isDark ? 'text-stone-600' : 'text-stone-400'
-                    }`}
-                  >
-                    ·
-                  </span>
-                  <span className="truncate min-w-0 leading-none font-semibold">
-                    {meta.groupVariant || 'Lab'}
-                  </span>
-                </>
-              ) : null}
-            </div>
+              <GeometricExamExclamationMark
+                outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+                fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
+                className="w-full h-full block"
+              />
+            </span>
+          )}
 
-            {/* COMPACT SPLIT BOTTOM ROW: Bold Course Code on left, Room · Initials on right */}
-            <div className="flex items-baseline justify-between gap-2 min-w-0 w-full shrink-0">
-              <span
-                className={`font-bold text-[12.5px] font-sans tracking-tight leading-none whitespace-nowrap shrink-0 ${
-                  isDark ? 'text-stone-100' : 'text-stone-900'
-                }`}
-              >
-                {courseCode}
-              </span>
-              <span
-                className={`text-[10px] font-sans tabular-nums leading-none truncate min-w-0 text-right ${
-                  isDark ? 'text-stone-400' : 'text-stone-500'
-                }`}
-              >
-                <span className="font-medium">{event.room || 'TBA'}</span>
-                {facultyInitials && (
-                  <>
-                    <span className={isDark ? 'text-stone-600' : 'text-stone-400'}> · </span>
-                    <span className="font-normal">{facultyInitials}</span>
-                  </>
-                )}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}
-            <div
-              className={`flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums ${
-                isExam ? 'pr-4' : ''
-              } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
-            >
-              <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
-              {isExam ? (
-                <>
+          {/* Clipped inner container prevents multi-line text overflow while springing between 38.5px and 80px */}
+          <div className="relative w-full h-full overflow-hidden">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {contentMode === 'cancelled-split' && (
+                <motion.div
+                  key="cancelled-split"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
+                  transition={contentTransition}
+                  className="w-full h-full flex items-center justify-between gap-2"
+                >
                   <span
-                    className={`shrink-0 leading-none ${
-                      isDark ? 'text-stone-600' : 'text-stone-400'
+                    className={`font-bold text-[12.5px] font-sans tracking-tight leading-none line-through opacity-45 whitespace-nowrap truncate ${
+                      isDark ? 'text-stone-100' : 'text-stone-900'
                     }`}
                   >
-                    ·
+                    {courseCode}
                   </span>
-                  <span className="truncate min-w-0 leading-none font-semibold">
-                    {wideExamPillLabel}
-                  </span>
-                </>
-              ) : isLab ? (
-                <>
-                  <span
-                    className={`shrink-0 leading-none ${
-                      isDark ? 'text-stone-600' : 'text-stone-400'
-                    }`}
-                  >
-                    ·
-                  </span>
-                  <span className="truncate min-w-0 leading-none tracking-tight">
-                    {labSubline}
-                  </span>
-                </>
-              ) : null}
-            </div>
-
-            {/* MIDDLE AREA: Left-aligned bold Course Code */}
-            <div className="my-auto w-full overflow-visible">
-              <div
-                className={`font-bold text-sm font-sans tracking-tight leading-tight whitespace-nowrap overflow-visible ${
-                  isDark ? 'text-stone-100' : 'text-stone-900'
-                }`}
-              >
-                {courseCode}
-              </div>
-            </div>
-
-            {/* BOTTOM ROW: Room and Faculty initials together (e.g. "MSE 312 · SA") */}
-            <div
-              className={`text-[11px] font-sans tabular-nums shrink-0 min-w-0 flex items-center gap-1 leading-none overflow-hidden ${
-                isDark ? 'text-stone-400' : 'text-stone-500'
-              }`}
-            >
-              <span className="font-medium shrink-0 whitespace-nowrap">{event.room || 'TBA'}</span>
-              {facultyInitials && (
-                <>
-                  <span
-                    className={`shrink-0 ${
-                      isDark ? 'text-stone-600' : 'text-stone-400'
-                    }`}
-                  >
-                    ·
-                  </span>
-                  <span className="font-normal truncate min-w-0">{facultyInitials}</span>
-                </>
+                  {meta.groupVariant && (
+                    <span
+                      className={`text-[10px] font-sans font-medium leading-none opacity-45 shrink-0 ${
+                        isDark ? 'text-stone-400' : 'text-stone-500'
+                      }`}
+                    >
+                      {meta.groupVariant}
+                    </span>
+                  )}
+                </motion.div>
               )}
-            </div>
-          </>
-        )}
+
+              {contentMode === 'cancelled-single' && (
+                <motion.div
+                  key="cancelled-single"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
+                  transition={contentTransition}
+                  className="w-full h-full flex flex-col justify-between"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="invisible flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums"
+                  >
+                    <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
+                  </div>
+                  <div className="my-auto w-full overflow-visible">
+                    <div
+                      className={`font-bold text-sm font-sans tracking-tight leading-tight line-through opacity-45 whitespace-nowrap overflow-visible ${
+                        isDark ? 'text-stone-100' : 'text-stone-900'
+                      }`}
+                    >
+                      {courseCode}
+                    </div>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="invisible text-[11px] font-sans shrink-0 leading-none"
+                  >
+                    &nbsp;
+                  </div>
+                </motion.div>
+              )}
+
+              {contentMode === 'narrow-exam' && (
+                <motion.div
+                  key="narrow-exam"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
+                  transition={contentTransition}
+                  className="w-full h-full flex flex-col justify-between items-center text-center"
+                >
+                  <div
+                    className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
+                      isDark ? 'text-stone-400' : 'text-stone-500'
+                    }`}
+                  >
+                    {wideExamPillLabel}
+                  </div>
+                  <div
+                    className={`flex flex-col items-center justify-center font-sans font-bold text-[11px] sm:text-xs tracking-tight leading-[1.08] ${
+                      isDark ? 'text-stone-100' : 'text-stone-900'
+                    }`}
+                  >
+                    <span className="whitespace-nowrap">{stackedCourseCode.line1}</span>
+                    {stackedCourseCode.line2 && (
+                      <span className="tabular-nums whitespace-nowrap">{stackedCourseCode.line2}</span>
+                    )}
+                  </div>
+                  <div
+                    className={`text-[9px] font-sans font-medium tabular-nums whitespace-nowrap shrink-0 leading-none ${
+                      isDark ? 'text-stone-400' : 'text-stone-500'
+                    }`}
+                  >
+                    {compactStartTime}
+                  </div>
+                </motion.div>
+              )}
+
+              {contentMode === 'split' && (
+                <motion.div
+                  key="split"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
+                  transition={contentTransition}
+                  className="w-full h-full flex flex-col justify-between"
+                >
+                  {/* COMPACT SPLIT TOP ROW: Start time + concise group/exam indicator */}
+                  <div
+                    className={`flex items-center gap-1 min-w-0 shrink-0 text-[10px] font-sans font-medium leading-none tabular-nums ${
+                      isExam ? 'pr-3.5' : ''
+                    } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
+                  >
+                    <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
+                    {isExam ? (
+                      <>
+                        <span
+                          className={`shrink-0 leading-none ${
+                            isDark ? 'text-stone-600' : 'text-stone-400'
+                          }`}
+                        >
+                          ·
+                        </span>
+                        <span className="truncate min-w-0 leading-none font-semibold">
+                          {wideExamPillLabel}
+                        </span>
+                      </>
+                    ) : isLab ? (
+                      <>
+                        <span
+                          className={`shrink-0 leading-none ${
+                            isDark ? 'text-stone-600' : 'text-stone-400'
+                          }`}
+                        >
+                          ·
+                        </span>
+                        <span className="truncate min-w-0 leading-none font-semibold">
+                          {meta.groupVariant || 'Lab'}
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {/* COMPACT SPLIT BOTTOM ROW: Bold Course Code on left, Room · Initials on right */}
+                  <div className="flex items-baseline justify-between gap-2 min-w-0 w-full shrink-0">
+                    <span
+                      className={`font-bold text-[12.5px] font-sans tracking-tight leading-none whitespace-nowrap shrink-0 ${
+                        isDark ? 'text-stone-100' : 'text-stone-900'
+                      }`}
+                    >
+                      {courseCode}
+                    </span>
+                    <span
+                      className={`text-[10px] font-sans tabular-nums leading-none truncate min-w-0 text-right ${
+                        isDark ? 'text-stone-400' : 'text-stone-500'
+                      }`}
+                    >
+                      <span className="font-medium">{event.room || 'TBA'}</span>
+                      {facultyInitials && (
+                        <>
+                          <span className={isDark ? 'text-stone-600' : 'text-stone-400'}> · </span>
+                          <span className="font-normal">{facultyInitials}</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+
+              {contentMode === 'single' && (
+                <motion.div
+                  key="single"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.97 }}
+                  transition={contentTransition}
+                  className="w-full h-full flex flex-col justify-between"
+                >
+                  {/* TOP ROW: Left-aligned muted metadata line (e.g. "9:40 AM", "10:40 AM · Lab (A)", "9:40 AM · Exam") */}
+                  <div
+                    className={`flex items-center gap-1 min-w-0 shrink-0 text-[11px] font-sans font-medium leading-none tabular-nums ${
+                      isExam ? 'pr-4' : ''
+                    } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
+                  >
+                    <span className="whitespace-nowrap shrink-0 leading-none">{formattedStartTime}</span>
+                    {isExam ? (
+                      <>
+                        <span
+                          className={`shrink-0 leading-none ${
+                            isDark ? 'text-stone-600' : 'text-stone-400'
+                          }`}
+                        >
+                          ·
+                        </span>
+                        <span className="truncate min-w-0 leading-none font-semibold">
+                          {wideExamPillLabel}
+                        </span>
+                      </>
+                    ) : isLab ? (
+                      <>
+                        <span
+                          className={`shrink-0 leading-none ${
+                            isDark ? 'text-stone-600' : 'text-stone-400'
+                          }`}
+                        >
+                          ·
+                        </span>
+                        <span className="truncate min-w-0 leading-none tracking-tight">
+                          {labSubline}
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {/* MIDDLE AREA: Left-aligned bold Course Code */}
+                  <div className="my-auto w-full overflow-visible">
+                    <div
+                      className={`font-bold text-sm font-sans tracking-tight leading-tight whitespace-nowrap overflow-visible ${
+                        isDark ? 'text-stone-100' : 'text-stone-900'
+                      }`}
+                    >
+                      {courseCode}
+                    </div>
+                  </div>
+
+                  {/* BOTTOM ROW: Room and Faculty initials together (e.g. "MSE 312 · SA") */}
+                  <div
+                    className={`text-[11px] font-sans tabular-nums shrink-0 min-w-0 flex items-center gap-1 leading-none overflow-hidden ${
+                      isDark ? 'text-stone-400' : 'text-stone-500'
+                    }`}
+                  >
+                    <span className="font-medium shrink-0 whitespace-nowrap">{event.room || 'TBA'}</span>
+                    {facultyInitials && (
+                      <>
+                        <span
+                          className={`shrink-0 ${
+                            isDark ? 'text-stone-600' : 'text-stone-400'
+                          }`}
+                        >
+                          ·
+                        </span>
+                        <span className="font-normal truncate min-w-0">{facultyInitials}</span>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 });
+
 
