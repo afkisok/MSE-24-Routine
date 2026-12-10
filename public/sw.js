@@ -1,13 +1,12 @@
-const CACHE_NAME = 'mse24-routine-v7';
+const CACHE_NAME = 'mse24-routine-v8';
 const STATIC_PRECACHE_URLS = [
   '/manifest.json',
   '/icon.svg',
+  '/favicon.ico',
+  '/favicon-16x16.png',
+  '/favicon-32x32.png',
   '/icon-192.png',
   '/icon-512.png',
-  '/icon-maskable-192.png',
-  '/icon-maskable-512.png',
-  '/icon-monochrome-192.png',
-  '/icon-monochrome-512.png',
   '/apple-touch-icon.png',
 ];
 
