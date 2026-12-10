@@ -51,28 +51,38 @@ const SPLIT_GAP_PERCENT = 3.75; // ~3px gap inside the 80px timeline day track
 interface SlotMotionCustom {
   topPercent: number;
   heightPercent: number;
+  baseZIndex: number;
   allowDynamicTransition: boolean;
 }
 
 const SLOT_CONTAINER_VARIANTS = {
   enter: (c: SlotMotionCustom) => ({
     opacity: 0,
+    scale: 0.92,
     top: `${c.topPercent}%`,
     height: `${c.heightPercent}%`,
+    zIndex: 8,
   }),
   visible: (c: SlotMotionCustom) => ({
     opacity: 1,
+    scale: 1,
     top: `${c.topPercent}%`,
     height: `${c.heightPercent}%`,
+    zIndex: c.baseZIndex,
   }),
   exit: (c: SlotMotionCustom | boolean) => {
     const allowFade = typeof c === 'boolean' ? c : c.allowDynamicTransition;
     return {
       opacity: 0,
-      zIndex: 9,
+      scale: 0.9,
+      zIndex: 5,
       pointerEvents: 'none' as const,
       transition: allowFade
-        ? { duration: 0.18, ease: EASE_OUT_EXPO }
+        ? {
+            opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
+            scale: { duration: 0.22, ease: EASE_OUT_EXPO },
+            zIndex: { duration: 0 },
+          }
         : { duration: 0 },
     };
   },
@@ -220,12 +230,17 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     safeLaneCount === 1 ? 0 : laneIndex * (heightPercent + SPLIT_GAP_PERCENT);
   const radiusClass = isSplit ? 'rounded-[10px]' : 'rounded-xl';
 
+  const isHighlightActive = isHighlighted || isLifting;
+  const baseZIndex = isHighlightActive ? 35 : isCancelled ? 10 : isExam ? 13 : 11;
+
   const laneTransition = shouldReduceMotion
-    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    ? { duration: 0.16, ease: EASE_OUT_EXPO, zIndex: { duration: 0 } }
     : {
         top: SLOT_SLIDE_SPRING,
         height: SLOT_SLIDE_SPRING,
+        scale: SLOT_SLIDE_SPRING,
         opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
+        zIndex: { duration: 0 },
       };
 
   const contentEnterTransition = {
@@ -242,6 +257,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   const slotMotionCustom: SlotMotionCustom = {
     topPercent,
     heightPercent,
+    baseZIndex,
     allowDynamicTransition: animateDynamicMount,
   };
 
@@ -249,8 +265,6 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   const shadowRef = useRef<HTMLDivElement | null>(null);
   const isLiftingRef = useRef(false);
   isLiftingRef.current = isLifting;
-
-  const isHighlightActive = isHighlighted || isLifting;
   const highlightBoxShadow = isDark
     ? '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.09)'
     : '0 3px 8px rgba(28, 25, 23, 0.08), 0 13px 26px -4px rgba(28, 25, 23, 0.18), 0 0 0 1px rgba(28, 25, 23, 0.06)';
@@ -369,7 +383,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
   const courseCode = extractCourseCode(event.subject);
   const stackedCourseCode = splitCourseCodeLines(courseCode);
-  const facultyInitials = formatFacultyInitials(event.teacher);
+  const facultyInitials = formatFacultyInitials(event.teacher, event.type);
   const formattedStartTime = formatTo12Hour(event.startTime);
   const compactStartTime = formatCompactStartTime(event.startTime);
 
@@ -404,7 +418,6 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     }
   }
 
-  const baseZIndex = isHighlightActive ? 35 : isCancelled ? 10 : isExam ? 12 : 10;
   const titleText = isCancelled
     ? `Canceled: ${event.subject}`
     : isNarrowExam
@@ -436,7 +449,6 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
       style={{
         left: `${leftPercent}%`,
         width: `${widthPercent}%`,
-        zIndex: baseZIndex,
         boxSizing: 'border-box',
       }}
       variants={SLOT_CONTAINER_VARIANTS}

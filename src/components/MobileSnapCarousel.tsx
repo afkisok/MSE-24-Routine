@@ -207,7 +207,7 @@ export const MobileSnapCarousel: React.FC<MobileSnapCarouselProps> = ({
                         >
                           <span className="truncate">{evt.room || 'TBA'}</span>
                           <span className="font-bold shrink-0 ml-2">
-                            {formatFacultyInitials(evt.teacher)}
+                            {formatFacultyInitials(evt.teacher, evt.type)}
                           </span>
                         </div>
 

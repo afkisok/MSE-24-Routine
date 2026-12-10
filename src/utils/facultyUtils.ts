@@ -28,14 +28,44 @@ function isUppercaseCode(value: string): boolean {
   return trimmed.length > 0 && /^[A-Z0-9\s&/.,-]+$/.test(trimmed) && /[A-Z]/.test(trimmed);
 }
 
+export interface ParsedFacultyResult {
+  members: FacultyMember[];
+  connectors: Array<'&' | 'or'>;
+}
+
 /**
- * Splits a string on top-level `/` or `&` (outside parentheses) so multi-faculty entries
- * like "AH (S.M. Arif Hossen)/FA (Farhana Afroj)" or "Faculty 1/Faculty 2" stay intact per member.
+ * Returns true when an event type represents a Lecture (not Exam/CT/TF or Lab/Sessional).
  */
-function splitTopLevelSeparators(input: string): string[] {
+export function isLectureEventType(eventType?: string): boolean {
+  const raw = (eventType || '').trim().toLowerCase();
+  if (!raw) return false;
+  if (
+    raw.includes('exam') ||
+    raw === 'ct' ||
+    raw.startsWith('test') ||
+    raw === 'tf' ||
+    raw.includes('final') ||
+    raw.includes('lab') ||
+    raw.includes('sessional')
+  ) {
+    return false;
+  }
+  return raw.includes('lecture') || raw === 'class' || raw === 'theory';
+}
+
+/**
+ * Splits a string on top-level `/` or `&` (outside parentheses) and records each separator
+ * so `/` can be rendered as `or` for Lectures and `&` for Exams/Labs.
+ */
+function splitTopLevelWithConnectors(input: string): {
+  parts: string[];
+  connectors: Array<'/' | '&'>;
+} {
   const parts: string[] = [];
+  const connectors: Array<'/' | '&'> = [];
   let current = '';
   let depth = 0;
+  let pendingSep: '/' | '&' | null = null;
 
   for (let i = 0; i < input.length; i++) {
     const ch = input[i];
@@ -47,7 +77,13 @@ function splitTopLevelSeparators(input: string): string[] {
       current += ch;
     } else if (depth === 0 && (ch === '/' || ch === '&')) {
       const trimmed = current.trim();
-      if (trimmed) parts.push(trimmed);
+      if (trimmed) {
+        if (parts.length > 0 && pendingSep) {
+          connectors.push(pendingSep);
+        }
+        parts.push(trimmed);
+      }
+      pendingSep = ch;
       current = '';
     } else {
       current += ch;
@@ -55,8 +91,13 @@ function splitTopLevelSeparators(input: string): string[] {
   }
 
   const tail = current.trim();
-  if (tail) parts.push(tail);
-  return parts;
+  if (tail) {
+    if (parts.length > 0 && pendingSep) {
+      connectors.push(pendingSep);
+    }
+    parts.push(tail);
+  }
+  return { parts, connectors };
 }
 
 function deriveInitialsFromName(name: string): string {
@@ -141,15 +182,18 @@ function parseSingleFaculty(chunk: string): FacultyMember | null {
 }
 
 /**
- * Parses a raw Google Sheet teacher/faculty string into all attending faculty members.
- * Slash (`/`) and ampersand (`&`) denote co-attending faculty (e.g. "Faculty 1/Faculty 2"
- * or "RA/FA (Dr. S.M. Rabiul Alam / Farhana Afroj)").
+ * Parses a raw Google Sheet teacher/faculty string into attending/alternative faculty members
+ * alongside resolved connectors (`or` for `/` on Lectures; `&` for `/` on Exams/Labs and `&`).
  */
-export function parseFacultyList(rawTeacher?: string): FacultyMember[] {
+export function parseFacultySchedule(rawTeacher?: string, eventType?: string): ParsedFacultyResult {
   const trimmed = (rawTeacher || '').trim();
   if (!trimmed || PLACEHOLDER_VALUES.has(trimmed.toLowerCase())) {
-    return [];
+    return { members: [], connectors: [] };
   }
+
+  const slashMeansOr = isLectureEventType(eventType);
+  const resolveConnector = (rawSep: '/' | '&'): '&' | 'or' =>
+    rawSep === '/' && slashMeansOr ? 'or' : '&';
 
   // Grouped trailing parentheses pattern:
   // e.g. "RA/FA (Dr. S.M. Rabiul Alam / Farhana Afroj)", "ARH & NMN (Arman Hossain & Nadim Mahmood Nayeem)",
@@ -158,64 +202,125 @@ export function parseFacultyList(rawTeacher?: string): FacultyMember[] {
   if (groupedParenMatch) {
     const prefix = groupedParenMatch[1].trim();
     const inner = groupedParenMatch[2].trim();
-    const prefixParts = splitTopLevelSeparators(prefix);
-    const innerParts = splitTopLevelSeparators(inner);
+    const { parts: prefixParts, connectors: prefixSeps } = splitTopLevelWithConnectors(prefix);
+    const { parts: innerParts, connectors: innerSeps } = splitTopLevelWithConnectors(inner);
 
     // 1-to-1 zipped pair or multi-pair (e.g. 2 initials + 2 full names)
     if (prefixParts.length > 0 && prefixParts.length === innerParts.length) {
       const zipped: FacultyMember[] = [];
+      const zippedConnectors: Array<'&' | 'or'> = [];
       for (let i = 0; i < prefixParts.length; i++) {
         const member = parseSingleFaculty(`${prefixParts[i]} (${innerParts[i]})`);
-        if (member) zipped.push(member);
+        if (member) {
+          if (zipped.length > 0 && i > 0) {
+            const pSep = prefixSeps[i - 1] ?? '/';
+            const iSep = innerSeps[i - 1] ?? '/';
+            const rawSep: '/' | '&' = pSep === '&' || iSep === '&' ? '&' : '/';
+            zippedConnectors.push(resolveConnector(rawSep));
+          }
+          zipped.push(member);
+        }
       }
-      if (zipped.length > 0) return zipped;
+      if (zipped.length > 0) {
+        return { members: zipped, connectors: zippedConnectors };
+      }
     }
 
     // Multiple initials sharing a single uppercase department tag, e.g. "MSM & AIK (MSE)"
     if (prefixParts.length > 1 && innerParts.length === 1 && isUppercaseCode(innerParts[0])) {
       const sharedDept = innerParts[0];
-      const members = prefixParts
-        .map((part) => parseSingleFaculty(`${part} (${sharedDept})`))
-        .filter((m): m is FacultyMember => m !== null);
-      if (members.length > 0) return members;
+      const members: FacultyMember[] = [];
+      const deptConnectors: Array<'&' | 'or'> = [];
+      prefixParts.forEach((part, i) => {
+        const member = parseSingleFaculty(`${part} (${sharedDept})`);
+        if (member) {
+          if (members.length > 0 && i > 0) {
+            deptConnectors.push(resolveConnector(prefixSeps[i - 1] ?? '&'));
+          }
+          members.push(member);
+        }
+      });
+      if (members.length > 0) {
+        return { members, connectors: deptConnectors };
+      }
     }
   }
 
   // Per-faculty entries separated at top level by `/` or `&`:
   // e.g. "Faculty 1/Faculty 2", "AH (S.M. Arif Hossen)/FA (Farhana Afroj)", "RA/FA"
-  const chunks = splitTopLevelSeparators(trimmed);
+  const { parts: chunks, connectors: rawSeps } = splitTopLevelWithConnectors(trimmed);
   const members: FacultyMember[] = [];
-  for (const chunk of chunks) {
+  const resolvedConnectors: Array<'&' | 'or'> = [];
+  chunks.forEach((chunk, i) => {
     const parsed = parseSingleFaculty(chunk);
-    if (parsed) members.push(parsed);
-  }
-  return members;
+    if (parsed) {
+      if (members.length > 0 && i > 0) {
+        resolvedConnectors.push(resolveConnector(rawSeps[i - 1] ?? '&'));
+      }
+      members.push(parsed);
+    }
+  });
+  return { members, connectors: resolvedConnectors };
 }
 
 /**
- * Joins a list of strings naturally with `&` (e.g., ["A", "B"] -> "A & B", ["A", "B", "C"] -> "A, B & C").
+ * Parses a raw Google Sheet teacher/faculty string into all faculty members.
  */
-export function joinFacultyLabels(items: string[]): string {
+export function parseFacultyList(rawTeacher?: string, eventType?: string): FacultyMember[] {
+  return parseFacultySchedule(rawTeacher, eventType).members;
+}
+
+/**
+ * Joins a list of strings using resolved connectors (`&` or `or`),
+ * e.g., ["A", "B"] -> "A & B" or "A or B"; ["A", "B", "C"] -> "A, B & C" or "A, B or C".
+ */
+export function joinFacultyLabels(items: string[], connectors?: Array<'&' | 'or'>): string {
   const clean = items.map((s) => s.trim()).filter(Boolean);
   if (clean.length === 0) return '';
   if (clean.length === 1) return clean[0];
-  if (clean.length === 2) return `${clean[0]} & ${clean[1]}`;
-  return `${clean.slice(0, -1).join(', ')} & ${clean[clean.length - 1]}`;
+
+  if (!connectors || connectors.length < clean.length - 1) {
+    if (clean.length === 2) return `${clean[0]} & ${clean[1]}`;
+    return `${clean.slice(0, -1).join(', ')} & ${clean[clean.length - 1]}`;
+  }
+
+  const relevant = connectors.slice(0, clean.length - 1);
+  if (clean.length === 2) {
+    return `${clean[0]} ${relevant[0]} ${clean[1]}`;
+  }
+
+  const allSame = relevant.every((c) => c === relevant[0]);
+  if (allSame) {
+    return `${clean.slice(0, -1).join(', ')} ${relevant[0]} ${clean[clean.length - 1]}`;
+  }
+
+  let out = clean[0];
+  for (let i = 0; i < relevant.length; i++) {
+    out += ` ${relevant[i]} ${clean[i + 1]}`;
+  }
+  return out;
 }
 
 /**
- * Compact initials string for unexpanded tiles and At a Glance cards (e.g., "RA & FA").
+ * Compact initials string for unexpanded tiles and At a Glance cards
+ * (e.g., "RA & FA" for Lab/Exam, "MH or ARH" for Lecture `/`).
  */
-export function formatFacultyInitials(rawTeacher?: string): string {
-  const members = parseFacultyList(rawTeacher);
-  return joinFacultyLabels(members.map((m) => m.initials));
+export function formatFacultyInitials(rawTeacher?: string, eventType?: string): string {
+  const { members, connectors } = parseFacultySchedule(rawTeacher, eventType);
+  return joinFacultyLabels(
+    members.map((m) => m.initials),
+    connectors
+  );
 }
 
 /**
  * Clean inline display string for compact metadata rows such as AssignmentsModal
- * (e.g., "RA (Dr. S.M. Rabiul Alam) & FA (Farhana Afroj)" or "Faculty 1 & Faculty 2").
+ * (e.g., "RA (Dr. S.M. Rabiul Alam) & FA (Farhana Afroj)" or "MH (Md Mehidi Hasan) or ARH (Arman Hossain)").
  */
-export function formatFacultyInline(rawTeacher?: string): string {
-  const members = parseFacultyList(rawTeacher);
-  return joinFacultyLabels(members.map((m) => m.display));
+export function formatFacultyInline(rawTeacher?: string, eventType?: string): string {
+  const { members, connectors } = parseFacultySchedule(rawTeacher, eventType);
+  return joinFacultyLabels(
+    members.map((m) => m.display),
+    connectors
+  );
 }

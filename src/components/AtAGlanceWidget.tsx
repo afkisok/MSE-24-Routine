@@ -282,7 +282,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                         </div>
                       )}
                       {(() => {
-                        const facultyInitials = formatFacultyInitials(heroExam.teacher);
+                        const facultyInitials = formatFacultyInitials(heroExam.teacher, 'tf');
                         if (!facultyInitials) return null;
                         return (
                           <div
@@ -599,7 +599,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       </div>
                     )}
                     {(() => {
-                      const facultyInitials = formatFacultyInitials(event.teacher);
+                      const facultyInitials = formatFacultyInitials(event.teacher, event.type);
                       if (!facultyInitials) return null;
                       return (
                         <div

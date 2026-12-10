@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
 import { formatTo12Hour } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
-import { joinFacultyLabels, parseFacultyList } from '../utils/facultyUtils';
+import { joinFacultyLabels, parseFacultySchedule } from '../utils/facultyUtils';
 import { BottomSheetModal } from './BottomSheetModal';
 import { VIEW_TRANSITION } from '../utils/springs';
 
@@ -23,7 +23,12 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
   const isExam = alternating.category === 'EXAM' || isTermFinal;
   const isLab = alternating.category === 'LAB';
   const isCancelled = event.status === 'Cancelled';
-  const facultyMembers = parseFacultyList(event.teacher);
+  const { members: facultyMembers, connectors: facultyConnectors } = parseFacultySchedule(
+    event.teacher,
+    event.type
+  );
+  const isAllCoAttending =
+    facultyMembers.length > 1 && facultyConnectors.every((connector) => connector === '&');
 
   // Raw syllabus string retained across all event types
   const rawSyllabus = (event.syllabus || '').trim();
@@ -197,7 +202,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
-              {facultyMembers.length > 1 ? 'Attending Faculty' : 'Faculty'}
+              {isAllCoAttending ? 'Attending Faculty' : 'Faculty'}
             </div>
             {facultyMembers.length === 0 ? (
               <div className={`text-sm font-semibold mt-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
@@ -209,13 +214,31 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               </div>
             ) : facultyMembers.every((m) => !m.fullName) ? (
               <div className={`text-sm font-semibold mt-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
-                {joinFacultyLabels(facultyMembers.map((m) => m.display))}
+                {joinFacultyLabels(
+                  facultyMembers.map((m) => m.display),
+                  facultyConnectors
+                )}
               </div>
             ) : (
               <div className={`text-sm font-semibold mt-2 space-y-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>
-                {facultyMembers.map((member, idx) => (
-                  <p key={`${member.initials}-${idx}`}>{member.display}</p>
-                ))}
+                {facultyMembers.map((member, idx) => {
+                  const nextConnector = facultyConnectors[idx];
+                  return (
+                    <p key={`${member.initials}-${idx}`}>
+                      {member.display}
+                      {nextConnector === 'or' && (
+                        <span
+                          className={`font-normal ${
+                            isDark ? 'text-stone-400' : 'text-stone-500'
+                          }`}
+                        >
+                          {' '}
+                          or
+                        </span>
+                      )}
+                    </p>
+                  );
+                })}
               </div>
             )}
           </motion.div>
