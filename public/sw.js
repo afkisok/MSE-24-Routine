@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mse24-routine-v8';
+const CACHE_NAME = 'mse24-routine-v9';
 const STATIC_PRECACHE_URLS = [
   '/manifest.json',
   '/icon.svg',
