@@ -86,8 +86,8 @@ const TOUR_STOPS = [
     fallbackSelector: null,
     tertiarySelector: null,
     lead: 'Hold',
-    rest: ' this dot anytime to reach CR',
-    text: 'Hold this dot anytime to reach CR',
+    rest: ' this dot anytime to reach your CRs',
+    text: 'Hold this dot anytime to reach your CRs',
   },
 ] as const;
 

@@ -48,6 +48,27 @@ export const TIMELINE_SCROLL_SPRING = {
 } as const;
 
 /**
+ * Coherent slot expansion spring (~30% slower than previous slide, ζ ≈ 0.93):
+ * Smoothly expands split half-height cards and repositions/scales typography without bounce.
+ */
+export const SLOT_EXPAND_SPRING = {
+  type: 'spring',
+  stiffness: 205,
+  damping: 25,
+  mass: 0.88,
+} as const;
+
+/**
+ * Crisp non-bouncing vertical reel spring (ζ ≈ 0.93) for simultaneous group-to-group slot swaps.
+ */
+export const SLOT_SWAP_SPRING = {
+  type: 'spring',
+  stiffness: 250,
+  damping: 27,
+  mass: 0.85,
+} as const;
+
+/**
  * Micro-state transition for tab opacity and header swaps.
  */
 export const MICRO_FADE_TRANSITION: Transition = {

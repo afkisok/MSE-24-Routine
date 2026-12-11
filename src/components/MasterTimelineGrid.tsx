@@ -38,6 +38,19 @@ interface PositionedDayEventItem extends DayGroupedEventItem {
   isDimmed: boolean;
   laneIndex: number;
   laneCount: number;
+  rawClusterKey: string;
+  rawClusterSize: number;
+}
+
+interface KeyedPositionedDayEventItem extends PositionedDayEventItem {
+  logicalEventKey: string;
+  renderKey: string;
+}
+
+interface ClusterHostState {
+  hostKey: string;
+  displayedNaturalKey: string;
+  lastKeyByNaturalKey: Map<string, string>;
 }
 
 function getGroupPriorityRank(variant: 'A' | 'B' | 'A/B' | null): number {
@@ -52,6 +65,7 @@ function getGroupPriorityRank(variant: 'A' | 'B' | 'A/B' | null): number {
  * into non-overlapping vertical lanes while keeping non-colliding slots full-height.
  */
 function computeDayLaneAssignments(
+  dayKey: string,
   dayItems: DayGroupedEventItem[],
   selectedGroup: 'All' | 'Group A' | 'Group B'
 ): PositionedDayEventItem[] {
@@ -70,8 +84,44 @@ function computeDayLaneAssignments(
       isDimmed,
       startMins,
       endMins,
+      rawClusterKey: '',
+      rawClusterSize: 1,
     };
   });
+
+  // Identify raw colliding time clusters BEFORE single-group suppression so
+  // Group A <-> Group B swaps know they share the same colliding time slot.
+  const allSortedByTime = [...indexed].sort(
+    (a, b) => a.startMins - b.startMins || a.endMins - b.endMins || a.originalIdx - b.originalIdx
+  );
+  const rawClusters: Array<typeof allSortedByTime> = [];
+  let currentRawCluster: typeof allSortedByTime = [];
+  let rawClusterMaxEnd = -Infinity;
+
+  for (const item of allSortedByTime) {
+    if (currentRawCluster.length === 0 || item.startMins < rawClusterMaxEnd) {
+      currentRawCluster.push(item);
+      rawClusterMaxEnd = Math.max(rawClusterMaxEnd, item.endMins);
+    } else {
+      rawClusters.push(currentRawCluster);
+      currentRawCluster = [item];
+      rawClusterMaxEnd = item.endMins;
+    }
+  }
+  if (currentRawCluster.length > 0) {
+    rawClusters.push(currentRawCluster);
+  }
+
+  for (const rc of rawClusters) {
+    const minStart = Math.min(...rc.map((i) => i.startMins));
+    const maxEnd = Math.max(...rc.map((i) => i.endMins));
+    const key = `${dayKey}-${minStart}-${maxEnd}`;
+    const size = rc.length;
+    for (const item of rc) {
+      item.rawClusterKey = key;
+      item.rawClusterSize = size;
+    }
+  }
 
   // In Group A / Group B single-group views, suppress dimmed opposite-group cards that
   // collide with an active card so the active group keeps the full vertical slot height.
@@ -127,6 +177,8 @@ function computeDayLaneAssignments(
         isDimmed: only.isDimmed,
         laneIndex: 0,
         laneCount: 1,
+        rawClusterKey: only.rawClusterKey,
+        rawClusterSize: only.rawClusterSize,
       });
       continue;
     }
@@ -173,6 +225,8 @@ function computeDayLaneAssignments(
         isDimmed: item.isDimmed,
         laneIndex: laneByOrigIdx.get(item.originalIdx) ?? 0,
         laneCount,
+        rawClusterKey: item.rawClusterKey,
+        rawClusterSize: item.rawClusterSize,
       });
     }
   }
@@ -346,7 +400,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
     groupTransitionTimerRef.current = window.setTimeout(() => {
       allowGroupTransitionRef.current = false;
       groupTransitionTimerRef.current = null;
-    }, 450);
+    }, 650);
   }
 
   useEffect(() => {
@@ -399,10 +453,140 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
   const positionedEventsByDay = useMemo(() => {
     const positioned = new Map<string, PositionedDayEventItem[]>();
     eventsByDay.forEach((items, dayKey) => {
-      positioned.set(dayKey, computeDayLaneAssignments(items, selectedGroup));
+      positioned.set(dayKey, computeDayLaneAssignments(dayKey, items, selectedGroup));
     });
     return positioned;
   }, [eventsByDay, selectedGroup]);
+
+  // Resolve invariant-preserving React keys for colliding multi-group clusters so:
+  // - All <-> Single keeps the continuing card's key (enabling split <-> single morph)
+  // - Group A <-> Group B keeps the stationary container's key (enabling simultaneous swipe-up/swipe-in swap)
+  const clusterRenderCacheRef = useRef<{
+    group: 'All' | 'Group A' | 'Group B';
+    events: RoutineEvent[];
+    byCluster: Map<string, ClusterHostState>;
+    resolvedByDay: Map<string, KeyedPositionedDayEventItem[]>;
+  } | null>(null);
+
+  const keyedPositionedEventsByDay = (() => {
+    const cached = clusterRenderCacheRef.current;
+    if (cached && cached.group === selectedGroup && cached.events === events) {
+      return cached.resolvedByDay;
+    }
+
+    const prevGroup = cached?.group ?? null;
+    const prevByCluster = cached?.byCluster ?? new Map<string, ClusterHostState>();
+    const nextByCluster = new Map<string, ClusterHostState>();
+    const resolvedByDay = new Map<string, KeyedPositionedDayEventItem[]>();
+
+    for (const day of days) {
+      const dayKey = day.toLowerCase();
+      const dayPositioned = positionedEventsByDay.get(dayKey) ?? [];
+      const withNaturalKeys = dayPositioned.map((item) => ({
+        ...item,
+        logicalEventKey: item.event.id || `${day}-${item.event.startTime}-${item.originalIdx}`,
+      }));
+
+      // Group items by rawClusterKey to assign invariant-preserving React renderKeys
+      const itemsByCluster = new Map<string, typeof withNaturalKeys>();
+      for (const item of withNaturalKeys) {
+        const list = itemsByCluster.get(item.rawClusterKey);
+        if (list) list.push(item);
+        else itemsByCluster.set(item.rawClusterKey, [item]);
+      }
+
+      const renderKeyByLogical = new Map<string, string>();
+      itemsByCluster.forEach((clusterItems, clusterKey) => {
+        const prevHost = prevByCluster.get(clusterKey);
+
+        if (clusterItems.length === 1 && clusterItems[0].rawClusterSize > 1) {
+          const only = clusterItems[0];
+          let chosenKey = only.logicalEventKey;
+
+          if (prevHost) {
+            if (prevGroup !== null && prevGroup !== 'All') {
+              // Group A <-> Group B (or refresh while in single-group mode): keep stationary card host key
+              chosenKey = prevHost.hostKey;
+            } else if (prevGroup === 'All') {
+              // All -> Group A/B: match the exact renderKey this event occupied in All mode
+              chosenKey = prevHost.lastKeyByNaturalKey.get(only.logicalEventKey) ?? only.logicalEventKey;
+            }
+          }
+
+          renderKeyByLogical.set(only.logicalEventKey, chosenKey);
+          const nextMap = new Map(prevHost?.lastKeyByNaturalKey);
+          nextMap.set(only.logicalEventKey, chosenKey);
+          nextByCluster.set(clusterKey, {
+            hostKey: chosenKey,
+            displayedNaturalKey: only.logicalEventKey,
+            lastKeyByNaturalKey: nextMap,
+          });
+          return;
+        }
+
+        if (clusterItems.length > 1) {
+          const usedKeys = new Set<string>();
+          const nextMap = new Map<string, string>();
+
+          // First preserve hostKey for whichever item was previously displayed solo
+          if (prevHost && prevGroup !== 'All') {
+            const continuing = clusterItems.find(
+              (item) => item.logicalEventKey === prevHost.displayedNaturalKey
+            );
+            if (continuing) {
+              renderKeyByLogical.set(continuing.logicalEventKey, prevHost.hostKey);
+              usedKeys.add(prevHost.hostKey);
+              nextMap.set(continuing.logicalEventKey, prevHost.hostKey);
+            }
+          }
+
+          // Assign distinct keys to all remaining items in the cluster
+          const poolKeys = clusterItems.map((i) => i.logicalEventKey);
+          for (const item of clusterItems) {
+            if (renderKeyByLogical.has(item.logicalEventKey)) continue;
+            const prevAssigned = prevHost?.lastKeyByNaturalKey.get(item.logicalEventKey);
+            let chosen =
+              prevAssigned && !usedKeys.has(prevAssigned)
+                ? prevAssigned
+                : !usedKeys.has(item.logicalEventKey)
+                ? item.logicalEventKey
+                : poolKeys.find((k) => !usedKeys.has(k)) ?? `${item.logicalEventKey}::${clusterKey}`;
+            usedKeys.add(chosen);
+            renderKeyByLogical.set(item.logicalEventKey, chosen);
+            nextMap.set(item.logicalEventKey, chosen);
+          }
+
+          nextByCluster.set(clusterKey, {
+            hostKey: renderKeyByLogical.get(clusterItems[0].logicalEventKey) ?? clusterItems[0].logicalEventKey,
+            displayedNaturalKey: clusterItems[0].logicalEventKey,
+            lastKeyByNaturalKey: nextMap,
+          });
+          return;
+        }
+
+        for (const item of clusterItems) {
+          renderKeyByLogical.set(item.logicalEventKey, item.logicalEventKey);
+        }
+      });
+
+      resolvedByDay.set(
+        dayKey,
+        withNaturalKeys.map((item) => ({
+          ...item,
+          renderKey: renderKeyByLogical.get(item.logicalEventKey) ?? item.logicalEventKey,
+        }))
+      );
+    }
+
+    clusterRenderCacheRef.current = {
+      group: selectedGroup,
+      events,
+      byCluster: nextByCluster,
+      resolvedByDay,
+    };
+
+    return resolvedByDay;
+  })();
 
   const shouldReduceMotion = useReducedMotion();
   const minTrackWidthPx = Math.round((safeTotalMinutes / TOTAL_DAY_MINUTES) * 1145) + 48;
@@ -879,7 +1063,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           {days.map((day, dayIdx) => {
             const isToday = day.toLowerCase() === todayName.toLowerCase();
             const dayItems = eventsByDay.get(day.toLowerCase()) ?? [];
-            const positionedItems = positionedEventsByDay.get(day.toLowerCase()) ?? [];
+            const positionedItems = keyedPositionedEventsByDay.get(day.toLowerCase()) ?? [];
             const isHighlightedOverlappingNow =
               isToday &&
               isNowVisible &&
@@ -1008,39 +1192,49 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                         </div>
                       ) : (
                         <AnimatePresence initial={false} custom={allowGroupTransition}>
-                          {positionedItems.map(({ event: evt, originalIdx, isDimmed, laneIndex, laneCount }) => {
-                            const eventKey = evt.id || `${day}-${evt.startTime}-${originalIdx}`;
-                            const isHighlighted = highlightedEventKey === eventKey;
-                            const slotLeftPercent = isCompactViewport
-                              ? calculateSlotGeometry(evt.startTime, evt.endTime, safeTotalMinutes)
-                                  .leftPercent
-                              : 0;
-                            const shouldAnimateSlot =
-                              !isDynamicMountRef.current &&
-                              (!isCompactViewport || slotLeftPercent <= 58);
+                          {positionedItems.map(
+                            ({
+                              event: evt,
+                              originalIdx,
+                              isDimmed,
+                              laneIndex,
+                              laneCount,
+                              logicalEventKey,
+                              renderKey,
+                            }) => {
+                              const isHighlighted = highlightedEventKey === logicalEventKey;
+                              const slotLeftPercent = isCompactViewport
+                                ? calculateSlotGeometry(evt.startTime, evt.endTime, safeTotalMinutes)
+                                    .leftPercent
+                                : 0;
+                              const shouldAnimateSlot =
+                                !isDynamicMountRef.current &&
+                                (!isCompactViewport || slotLeftPercent <= 58);
 
-                            return (
-                              <SlotCard
-                                key={eventKey}
-                                event={evt}
-                                onSelect={onSelectEvent}
-                                theme={theme}
-                                isDimmed={isDimmed}
-                                isHighlighted={isHighlighted}
-                                highlightPhase={isHighlighted ? highlightPhase : null}
-                                highlightSeq={highlightSeq}
-                                totalDayMinutes={safeTotalMinutes}
-                                startupDelay={
-                                  baseDelay +
-                                  Math.min(0.28, 0.05 + dayIdx * 0.042 + originalIdx * 0.028)
-                                }
-                                animateEntrance={shouldAnimateSlot}
-                                animateDynamicMount={allowGroupTransition}
-                                laneIndex={laneIndex}
-                                laneCount={laneCount}
-                              />
-                            );
-                          })}
+                              return (
+                                <SlotCard
+                                  key={renderKey}
+                                  eventContentKey={logicalEventKey}
+                                  event={evt}
+                                  onSelect={onSelectEvent}
+                                  theme={theme}
+                                  isDimmed={isDimmed}
+                                  isHighlighted={isHighlighted}
+                                  highlightPhase={isHighlighted ? highlightPhase : null}
+                                  highlightSeq={highlightSeq}
+                                  totalDayMinutes={safeTotalMinutes}
+                                  startupDelay={
+                                    baseDelay +
+                                    Math.min(0.28, 0.05 + dayIdx * 0.042 + originalIdx * 0.028)
+                                  }
+                                  animateEntrance={shouldAnimateSlot}
+                                  animateDynamicMount={allowGroupTransition}
+                                  laneIndex={laneIndex}
+                                  laneCount={laneCount}
+                                />
+                              );
+                            }
+                          )}
                         </AnimatePresence>
                       )}
                     </div>
