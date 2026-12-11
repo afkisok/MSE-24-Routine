@@ -43,6 +43,7 @@ import {
   BOTTOM_SHEET_SPRING,
   BottomSheetMotionContext,
 } from './components/BottomSheetModal';
+import { useOverlayHistoryBack, type OverlayId } from './hooks/useOverlayHistoryBack';
 import {
   CARD_INTERACTION_SPRING,
   EASE_OUT_EXPO,
@@ -468,6 +469,51 @@ export default function App() {
     setIsPinDialogOpen(false);
     setIsExportModalOpen(false);
   };
+
+  // Topmost open overlay in visual stacking order (native <dialog> top layer sits above bottom sheets)
+  const activeOverlayId: OverlayId | null = isExportModalOpen
+    ? 'export-dialog'
+    : isPinDialogOpen
+    ? 'pin-dialog'
+    : selectedEvent
+    ? 'event'
+    : isAssignmentsModalOpen
+    ? 'assignments'
+    : isCrContactOpen && hasContactConfigured
+    ? 'cr-contact'
+    : isAdminModalOpen
+    ? 'admin-config'
+    : null;
+
+  const closeTopmostOverlay = useCallback(() => {
+    switch (activeOverlayId) {
+      case 'export-dialog':
+        setIsExportModalOpen(false);
+        break;
+      case 'pin-dialog':
+        setIsPinDialogOpen(false);
+        break;
+      case 'event':
+        setSelectedEvent(null);
+        break;
+      case 'assignments':
+        setIsAssignmentsModalOpen(false);
+        break;
+      case 'cr-contact':
+        setIsCrContactOpen(false);
+        break;
+      case 'admin-config':
+        setIsAdminModalOpen(false);
+        break;
+      default:
+        break;
+    }
+  }, [activeOverlayId]);
+
+  useOverlayHistoryBack({
+    activeOverlayId,
+    onCloseTopmost: closeTopmostOverlay,
+  });
 
   // Native CSS scroll lock for BottomSheetModal (native <dialog> modals lock via html:has(dialog[open]))
   useEffect(() => {
