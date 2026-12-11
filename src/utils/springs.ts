@@ -48,23 +48,46 @@ export const TIMELINE_SCROLL_SPRING = {
 } as const;
 
 /**
- * Coherent slot expansion spring (~30% slower than previous slide, ζ ≈ 0.93):
- * Smoothly expands split half-height cards and repositions/scales typography without bounce.
+ * Coherent slot expansion spring (~30% slower pacing, ζ ≈ 0.81):
+ * Harmonized with UNIFIED_SPRING so split half-height cards and text stacks
+ * glide and settle with subtle physical momentum.
  */
 export const SLOT_EXPAND_SPRING = {
   type: 'spring',
-  stiffness: 205,
-  damping: 25,
+  stiffness: 210,
+  damping: 22,
   mass: 0.88,
 } as const;
 
 /**
- * Crisp non-bouncing vertical reel spring (ζ ≈ 0.93) for simultaneous group-to-group slot swaps.
+ * Subtle tactile spring (ζ ≈ 0.76) for widening/collapsing the `Lab (` and `)` segments
+ * during split-to-single transitions.
+ */
+export const SLOT_LAB_WIDTH_SPRING = {
+  type: 'spring',
+  stiffness: 225,
+  damping: 21,
+  mass: 0.84,
+} as const;
+
+/**
+ * Delicate text-reveal spring (ζ ≈ 0.71) for `Lab (` and `)` inner glide/scale
+ * so the group letter settles organically into its parentheses.
+ */
+export const SLOT_LAB_MORPH_SPRING = {
+  type: 'spring',
+  stiffness: 245,
+  damping: 20,
+  mass: 0.82,
+} as const;
+
+/**
+ * Crisp tactile vertical reel spring (ζ ≈ 0.75) for simultaneous group-to-group slot swaps.
  */
 export const SLOT_SWAP_SPRING = {
   type: 'spring',
-  stiffness: 250,
-  damping: 27,
+  stiffness: 255,
+  damping: 22,
   mass: 0.85,
 } as const;
 

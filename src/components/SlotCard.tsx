@@ -11,6 +11,8 @@ import { formatFacultyInitials } from '../utils/facultyUtils';
 import {
   EASE_OUT_EXPO,
   SLOT_EXPAND_SPRING,
+  SLOT_LAB_MORPH_SPRING,
+  SLOT_LAB_WIDTH_SPRING,
   SLOT_SWAP_SPRING,
   VIEW_TRANSITION,
 } from '../utils/springs';
@@ -311,20 +313,24 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
   const labWidthTransition = shouldReduceMotion
     ? { duration: 0.16, ease: EASE_OUT_EXPO }
-    : SLOT_EXPAND_SPRING;
+    : SLOT_LAB_WIDTH_SPRING;
+
+  const labMorphSpring = shouldReduceMotion
+    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    : { ...SLOT_LAB_MORPH_SPRING, restDelta: 0.001, restSpeed: 0.01 };
 
   const labTextTransition = shouldReduceMotion
     ? { duration: 0.14, ease: EASE_OUT_EXPO }
     : isSplit
     ? {
         opacity: { duration: 0.14, ease: EASE_OUT_EXPO },
-        x: expandSpring,
-        scale: expandSpring,
+        x: SLOT_LAB_MORPH_SPRING,
+        scale: { ...SLOT_LAB_MORPH_SPRING, restDelta: 0.001, restSpeed: 0.01 },
       }
     : {
-        opacity: { duration: 0.24, delay: 0.05, ease: EASE_OUT_EXPO },
-        x: expandSpring,
-        scale: expandSpring,
+        opacity: { duration: 0.24, delay: 0.03, ease: EASE_OUT_EXPO },
+        x: { ...SLOT_LAB_MORPH_SPRING, delay: 0.02 },
+        scale: { ...SLOT_LAB_MORPH_SPRING, delay: 0.02, restDelta: 0.001, restSpeed: 0.01 },
       };
 
   const laneTransition = shouldReduceMotion
@@ -734,8 +740,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                                     initial={false}
                                     animate={{
                                       opacity: isSplit ? 0 : 1,
-                                      x: isSplit ? -5 : 0,
-                                      scale: isSplit ? 0.9 : 1,
+                                      x: isSplit ? -6 : 0,
+                                      scale: isSplit ? 0.86 : 1,
                                     }}
                                     transition={labTextTransition}
                                     style={{ transformOrigin: 'right center' }}
@@ -744,9 +750,17 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                                     {'Lab ('}
                                   </motion.span>
                                 </motion.span>
-                                <span className="inline-block whitespace-nowrap font-medium leading-none shrink-0">
+                                <motion.span
+                                  initial={false}
+                                  animate={{
+                                    scale: isSplit ? 1.04 : 1,
+                                  }}
+                                  transition={labMorphSpring}
+                                  style={{ transformOrigin: 'center center' }}
+                                  className="inline-block whitespace-nowrap font-medium leading-none shrink-0"
+                                >
                                   {meta.groupVariant}
-                                </span>
+                                </motion.span>
                                 <motion.span
                                   initial={false}
                                   animate={{
@@ -760,8 +774,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                                     initial={false}
                                     animate={{
                                       opacity: isSplit ? 0 : 1,
-                                      x: isSplit ? -4 : 0,
-                                      scale: isSplit ? 0.9 : 1,
+                                      x: isSplit ? -5 : 0,
+                                      scale: isSplit ? 0.86 : 1,
                                     }}
                                     transition={labTextTransition}
                                     style={{ transformOrigin: 'left center' }}
