@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate, AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { RoutineEvent } from '../types/routine';
 import {
@@ -268,6 +268,64 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   const expandSpring = shouldReduceMotion
     ? { duration: 0.18, ease: EASE_OUT_EXPO }
     : SLOT_EXPAND_SPRING;
+
+  const labPrefixMeasureRef = useRef<HTMLSpanElement | null>(null);
+  const labSuffixMeasureRef = useRef<HTMLSpanElement | null>(null);
+  const [labSegmentWidths, setLabSegmentWidths] = useState<{
+    prefix: number;
+    suffix: number;
+  } | null>(null);
+
+  const measureLabSegments = useCallback(() => {
+    const prefixEl = labPrefixMeasureRef.current;
+    const suffixEl = labSuffixMeasureRef.current;
+    if (!prefixEl || !suffixEl) return;
+
+    // offsetWidth reads unscaled local layout pixels even while ancestor scale transitions
+    const nextPrefix = prefixEl.offsetWidth;
+    const nextSuffix = suffixEl.offsetWidth;
+    setLabSegmentWidths((prev) =>
+      prev && prev.prefix === nextPrefix && prev.suffix === nextSuffix
+        ? prev
+        : { prefix: nextPrefix, suffix: nextSuffix }
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isLab || !meta.groupVariant) return;
+    measureLabSegments();
+  }, [isLab, meta.groupVariant, meta.hasReportDue, measureLabSegments]);
+
+  useEffect(() => {
+    if (!isLab || !meta.groupVariant || typeof document === 'undefined' || !document.fonts?.ready) {
+      return;
+    }
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) measureLabSegments();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLab, meta.groupVariant, meta.hasReportDue, measureLabSegments]);
+
+  const labWidthTransition = shouldReduceMotion
+    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    : SLOT_EXPAND_SPRING;
+
+  const labTextTransition = shouldReduceMotion
+    ? { duration: 0.14, ease: EASE_OUT_EXPO }
+    : isSplit
+    ? {
+        opacity: { duration: 0.14, ease: EASE_OUT_EXPO },
+        x: expandSpring,
+        scale: expandSpring,
+      }
+    : {
+        opacity: { duration: 0.24, delay: 0.05, ease: EASE_OUT_EXPO },
+        x: expandSpring,
+        scale: expandSpring,
+      };
 
   const laneTransition = shouldReduceMotion
     ? { duration: 0.2, ease: EASE_OUT_EXPO, zIndex: { duration: 0 } }
@@ -553,38 +611,42 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                 {isCancelled ? (
                   <div className="w-full h-full px-3 py-2.5">
                     <div className="relative w-full h-full">
-                      <motion.div
-                        initial={false}
-                        animate={{
-                          x: isSplit ? -2 : 0,
-                          scale: isSplit ? 12.5 / 14 : 1,
-                        }}
-                        transition={expandSpring}
-                        style={{ transformOrigin: 'left center' }}
-                        className="absolute top-1/2 left-0 w-full pointer-events-none"
-                      >
-                        <div
-                          className={`-translate-y-1/2 font-bold text-sm font-sans tracking-tight leading-tight line-through opacity-45 whitespace-nowrap truncate ${
-                            isDark ? 'text-stone-100' : 'text-stone-900'
-                          }`}
-                        >
-                          {courseCode}
-                        </div>
-                      </motion.div>
-                      {meta.groupVariant && (
-                        <motion.span
+                      <div className="absolute top-1/2 left-0 w-full -translate-y-1/2 pointer-events-none">
+                        <motion.div
                           initial={false}
                           animate={{
-                            opacity: isSplit ? 0.45 : 0,
-                            x: isSplit ? 2 : 0,
+                            x: isSplit ? -2 : 0,
+                            scale: isSplit ? 12.5 / 14 : 1,
                           }}
                           transition={expandSpring}
-                          className={`absolute top-1/2 right-0 -translate-y-1/2 text-[10px] font-sans font-medium leading-none shrink-0 pointer-events-none ${
-                            isDark ? 'text-stone-400' : 'text-stone-500'
-                          }`}
+                          style={{ transformOrigin: 'left center' }}
+                          className="w-full"
                         >
-                          {meta.groupVariant}
-                        </motion.span>
+                          <div
+                            className={`font-bold text-sm font-sans tracking-tight leading-none line-through opacity-45 whitespace-nowrap truncate ${
+                              isDark ? 'text-stone-100' : 'text-stone-900'
+                            }`}
+                          >
+                            {courseCode}
+                          </div>
+                        </motion.div>
+                      </div>
+                      {meta.groupVariant && (
+                        <div className="absolute top-1/2 right-0 -translate-y-1/2 pointer-events-none">
+                          <motion.span
+                            initial={false}
+                            animate={{
+                              opacity: isSplit ? 0.45 : 0,
+                              x: isSplit ? 2 : 0,
+                            }}
+                            transition={expandSpring}
+                            className={`block text-[10px] font-sans font-medium leading-none shrink-0 ${
+                              isDark ? 'text-stone-400' : 'text-stone-500'
+                            }`}
+                          >
+                            {meta.groupVariant}
+                          </motion.span>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -662,33 +724,51 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                                 <motion.span
                                   initial={false}
                                   animate={{
-                                    width: isSplit ? 0 : 'auto',
-                                    opacity: isSplit ? 0 : 1,
+                                    width: isSplit ? 0 : (labSegmentWidths?.prefix ?? 'auto'),
                                   }}
-                                  transition={expandSpring}
-                                  className="inline-block overflow-hidden whitespace-pre font-normal leading-none shrink-0"
+                                  transition={labWidthTransition}
+                                  className="inline-flex items-center overflow-hidden shrink-0"
                                 >
-                                  Lab (
+                                  <motion.span
+                                    ref={labPrefixMeasureRef}
+                                    initial={false}
+                                    animate={{
+                                      opacity: isSplit ? 0 : 1,
+                                      x: isSplit ? -5 : 0,
+                                      scale: isSplit ? 0.9 : 1,
+                                    }}
+                                    transition={labTextTransition}
+                                    style={{ transformOrigin: 'right center' }}
+                                    className="inline-block whitespace-pre font-normal leading-none shrink-0"
+                                  >
+                                    {'Lab ('}
+                                  </motion.span>
                                 </motion.span>
-                                <motion.span
-                                  initial={false}
-                                  animate={{
-                                    fontWeight: isSplit ? 600 : 400,
-                                  }}
-                                  className="inline-block whitespace-nowrap leading-none shrink-0"
-                                >
+                                <span className="inline-block whitespace-nowrap font-medium leading-none shrink-0">
                                   {meta.groupVariant}
-                                </motion.span>
+                                </span>
                                 <motion.span
                                   initial={false}
                                   animate={{
-                                    width: isSplit ? 0 : 'auto',
-                                    opacity: isSplit ? 0 : 1,
+                                    width: isSplit ? 0 : (labSegmentWidths?.suffix ?? 'auto'),
                                   }}
-                                  transition={expandSpring}
-                                  className="inline-block overflow-hidden whitespace-pre font-normal leading-none truncate"
+                                  transition={labWidthTransition}
+                                  className="inline-flex items-center overflow-hidden shrink-0"
                                 >
-                                  {meta.hasReportDue ? ') · Report Due' : ')'}
+                                  <motion.span
+                                    ref={labSuffixMeasureRef}
+                                    initial={false}
+                                    animate={{
+                                      opacity: isSplit ? 0 : 1,
+                                      x: isSplit ? -4 : 0,
+                                      scale: isSplit ? 0.9 : 1,
+                                    }}
+                                    transition={labTextTransition}
+                                    style={{ transformOrigin: 'left center' }}
+                                    className="inline-block whitespace-pre font-normal leading-none shrink-0"
+                                  >
+                                    {meta.hasReportDue ? ') · Report Due' : ')'}
+                                  </motion.span>
                                 </motion.span>
                               </span>
                             ) : (
@@ -701,35 +781,37 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                       </motion.div>
 
                       {/* COURSE CODE: Moves smoothly from split bottom-left to single vertical middle-left & expands */}
-                      <motion.div
-                        initial={false}
-                        animate={{
-                          x: isSplit ? -2 : 0,
-                          y: isSplit ? 7.5 : 0,
-                          scale: isSplit ? 12.5 / 14 : 1,
-                        }}
-                        transition={expandSpring}
-                        style={{ transformOrigin: 'left center' }}
-                        className="absolute top-1/2 left-0 w-full pointer-events-none"
-                      >
-                        <div
-                          className={`-translate-y-1/2 font-bold text-sm font-sans tracking-tight leading-tight whitespace-nowrap overflow-visible ${
-                            isDark ? 'text-stone-100' : 'text-stone-900'
-                          }`}
+                      <div className="absolute top-1/2 left-0 w-full -translate-y-1/2 pointer-events-none">
+                        <motion.div
+                          initial={false}
+                          animate={{
+                            x: isSplit ? -2 : 0,
+                            y: isSplit ? 6.5 : 0,
+                            scale: isSplit ? 12.5 / 14 : 1,
+                          }}
+                          transition={expandSpring}
+                          style={{ transformOrigin: 'left center' }}
+                          className="w-full"
                         >
-                          {courseCode}
-                        </div>
-                      </motion.div>
+                          <div
+                            className={`font-bold text-sm font-sans tracking-tight leading-none whitespace-nowrap overflow-visible ${
+                              isDark ? 'text-stone-100' : 'text-stone-900'
+                            }`}
+                          >
+                            {courseCode}
+                          </div>
+                        </motion.div>
+                      </div>
 
                       {/* ROOM & FACULTY: Glides smoothly from split bottom-right to single bottom-left & expands */}
                       <motion.div
                         initial={false}
                         animate={{
                           x: isSplit ? 2 : 0,
-                          y: isSplit ? 5 : 0,
+                          y: isSplit ? 4.5 : 0,
                         }}
                         transition={expandSpring}
-                        className="absolute bottom-0 left-0 right-0 pointer-events-none"
+                        className="absolute bottom-0 left-0 right-0 flex items-center leading-none pointer-events-none"
                       >
                         <motion.div
                           initial={false}
