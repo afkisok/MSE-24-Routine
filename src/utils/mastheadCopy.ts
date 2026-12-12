@@ -11,19 +11,24 @@ import { timeToMinutes } from './timeCalculations';
 export type MastheadLines = readonly [string, string];
 type WeightedVariationPool = readonly [MastheadLines, MastheadLines, MastheadLines, MastheadLines];
 
-const COPY_POOLS: Record<
+export type MastheadStateId =
   | 'termFinalToday'
   | 'examToday'
   | 'postFinalsBreak'
   | 'termFinalsWindow'
-  | 'betweenClasses'
   | 'labDay'
+  | 'betweenClasses'
+  | 'lateNight'
   | 'noClassesToday'
   | 'doneForDay'
   | 'busyDay'
-  | 'lightDay',
-  WeightedVariationPool
-> = {
+  | 'lightDay';
+
+const LATE_NIGHT_START_MINUTES = 21 * 60 + 30; // 9:30 PM
+const MASTHEAD_ROLL_STORAGE_PREFIX = 'mse24_masthead_roll';
+const memoryRollCache = new Map<string, number>();
+
+const COPY_POOLS: Record<MastheadStateId, WeightedVariationPool> = {
   termFinalToday: [
     ['Ready for', 'today?'],
     ['One more', 'down soon.'],
@@ -48,17 +53,23 @@ const COPY_POOLS: Record<
     ['Finals mode', 'is on.'],
     ['Time to', 'lock in.'],
   ],
+  labDay: [
+    ['Ready for', 'the lab?'],
+    ['Lab day', 'today.'],
+    ['Long afternoon', 'ahead.'],
+    ['Lwk not', 'surviving.'],
+  ],
   betweenClasses: [
     ['Catching a', 'breather?'],
     ['Between', 'classes.'],
     ['Quick break', 'for now.'],
     ['Side quest', 'time.'],
   ],
-  labDay: [
-    ['Ready for', 'the lab?'],
-    ['Lab day', 'today.'],
-    ['Long afternoon', 'ahead.'],
-    ['Lwk not', 'surviving.'],
+  lateNight: [
+    ['Almost', 'bedtime.'],
+    ['Up late', 'tonight?'],
+    ['Checking', 'tomorrow?'],
+    ['Goated sleep', 'schedule.'],
   ],
   noClassesToday: [
     ['Sleeping in', 'today?'],
@@ -106,31 +117,60 @@ function pickWeightedVariation(pool: WeightedVariationPool, roll: number): Masth
   return pool[3];
 }
 
+export function getSessionMastheadRoll(dateISO: string, stateId: MastheadStateId): number {
+  const storageKey = `${MASTHEAD_ROLL_STORAGE_PREFIX}:${dateISO}:${stateId}`;
+  const cached = memoryRollCache.get(storageKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage.getItem(storageKey);
+      if (stored !== null) {
+        const parsed = Number.parseInt(stored, 10);
+        if (Number.isInteger(parsed) && parsed >= 0 && parsed < 100) {
+          memoryRollCache.set(storageKey, parsed);
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore sessionStorage read restrictions
+    }
+  }
+
+  const nextRoll = Math.floor(Math.random() * 100);
+  memoryRollCache.set(storageKey, nextRoll);
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(storageKey, String(nextRoll));
+    } catch {
+      // Ignore sessionStorage write restrictions
+    }
+  }
+
+  return nextRoll;
+}
+
 export interface MastheadStateParams {
   events: RoutineEvent[];
   termFinals: TermFinalExam[];
   selectedGroup: 'All' | 'Group A' | 'Group B';
   nowMs: number;
-  roll: number;
+  roll?: number;
 }
 
-/**
- * Resolves the conversational 10-state 2-line editorial masthead copy in strict
- * priority order, picking via a weighted 30% / 30% / 30% / 10% mount-seeded roll.
- */
-export function getScheduleMastheadLines({
+export function resolveMastheadState({
   events,
   termFinals,
   selectedGroup,
   nowMs,
-  roll,
-}: MastheadStateParams): MastheadLines {
+}: Omit<MastheadStateParams, 'roll'>): { stateId: MastheadStateId; dateISO: string } {
   const nowDate = new Date(nowMs);
   const todayISO = formatLocalDateISO(nowDate);
   const todayWeekday = nowDate.toLocaleDateString('en-US', { weekday: 'long' });
   const nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
-
-  const pick = (pool: WeightedVariationPool): MastheadLines => pickWeightedVariation(pool, roll);
 
   const scheduledTermFinals = termFinals.filter((exam) => !isCancelledStatus(exam.status));
 
@@ -158,7 +198,7 @@ export function getScheduleMastheadLines({
     (exam) => exam.dateISO === todayISO && isTermFinalUpcoming(exam, nowMs)
   );
   if (hasTermFinalToday) {
-    return pick(COPY_POOLS.termFinalToday);
+    return { stateId: 'termFinalToday', dateISO: todayISO };
   }
 
   // 2. Regular CT / Exam scheduled today (upcoming or active)
@@ -166,7 +206,7 @@ export function getScheduleMastheadLines({
     (item) => item.meta.category === 'EXAM' && nowMins < item.effectiveEnd
   );
   if (hasRegularExamToday) {
-    return pick(COPY_POOLS.examToday);
+    return { stateId: 'examToday', dateISO: todayISO };
   }
 
   // 3. Post-Finals Break (all Term Final exams on the sheet have finished)
@@ -174,7 +214,7 @@ export function getScheduleMastheadLines({
     scheduledTermFinals.length > 0 &&
     scheduledTermFinals.every((exam) => isTermFinalPast(exam, nowMs))
   ) {
-    return pick(COPY_POOLS.postFinalsBreak);
+    return { stateId: 'postFinalsBreak', dateISO: todayISO };
   }
 
   // 4. Term Finals Window (within 7 days of first final, or between final exam days)
@@ -191,11 +231,19 @@ export function getScheduleMastheadLines({
     }
 
     if (nowMs >= sevenDaysBeforeStartMs && nowMs <= latestEndMs) {
-      return pick(COPY_POOLS.termFinalsWindow);
+      return { stateId: 'termFinalsWindow', dateISO: todayISO };
     }
   }
 
-  // 5. Between Classes (currently in a break/gap after first class started and before last class ends)
+  // 5. Lab Day (an upcoming or ongoing lab/sessional block is on today's board)
+  const hasUnfinishedLabToday = todayEvents.some(
+    (item) => item.meta.category === 'LAB' && nowMins < item.effectiveEnd
+  );
+  if (hasUnfinishedLabToday) {
+    return { stateId: 'labDay', dateISO: todayISO };
+  }
+
+  // 6. Between Classes (currently in a break/gap after first class started and before last class ends)
   if (todayEvents.length >= 2) {
     const firstStart = Math.min(...todayEvents.map((item) => item.start));
     const lastEnd = Math.max(...todayEvents.map((item) => item.effectiveEnd));
@@ -203,34 +251,55 @@ export function getScheduleMastheadLines({
       (item) => nowMins >= item.start && nowMins < item.effectiveEnd
     );
     if (nowMins > firstStart && nowMins < lastEnd && !isCurrentlyInSession) {
-      return pick(COPY_POOLS.betweenClasses);
+      return { stateId: 'betweenClasses', dateISO: todayISO };
     }
   }
 
   const allClassesEndedToday =
     todayEvents.length > 0 && todayEvents.every((item) => nowMins >= item.effectiveEnd);
 
-  // 6. Lab Afternoon / Sessional Heavy (lab/sessional block scheduled on today's board while day is still active)
-  const hasLabToday = todayEvents.some((item) => item.meta.category === 'LAB');
-  if (hasLabToday && !allClassesEndedToday) {
-    return pick(COPY_POOLS.labDay);
+  // 7. Late Night (9:30 PM or later and today's classes have ended or board has 0 active classes)
+  if (nowMins >= LATE_NIGHT_START_MINUTES && (todayEvents.length === 0 || allClassesEndedToday)) {
+    return { stateId: 'lateNight', dateISO: todayISO };
   }
 
-  // 7. 0 total classes today (Friday or holiday during regular classes)
+  // 8. 0 total classes today (Friday or holiday during regular classes)
   if (todayEvents.length === 0) {
-    return pick(COPY_POOLS.noClassesToday);
+    return { stateId: 'noClassesToday', dateISO: todayISO };
   }
 
-  // 8. All of today's regular classes have already ended
+  // 9. All of today's regular classes have already ended
   if (allClassesEndedToday) {
-    return pick(COPY_POOLS.doneForDay);
+    return { stateId: 'doneForDay', dateISO: todayISO };
   }
 
-  // 9. 3 or more sessions today (busy lecture day)
+  // 10. 3 or more sessions today (busy lecture day)
   if (todayEvents.length >= 3) {
-    return pick(COPY_POOLS.busyDay);
+    return { stateId: 'busyDay', dateISO: todayISO };
   }
 
-  // 10. 1 or 2 sessions today
-  return pick(COPY_POOLS.lightDay);
+  // 11. 1 or 2 sessions today
+  return { stateId: 'lightDay', dateISO: todayISO };
+}
+
+/**
+ * Resolves the conversational 11-state 2-line editorial masthead copy in strict
+ * priority order, picking via a weighted 30% / 30% / 30% / 10% roll persisted per
+ * (local date, state ID) in sessionStorage.
+ */
+export function getScheduleMastheadLines({
+  events,
+  termFinals,
+  selectedGroup,
+  nowMs,
+  roll,
+}: MastheadStateParams): MastheadLines {
+  const { stateId, dateISO } = resolveMastheadState({
+    events,
+    termFinals,
+    selectedGroup,
+    nowMs,
+  });
+  const effectiveRoll = roll ?? getSessionMastheadRoll(dateISO, stateId);
+  return pickWeightedVariation(COPY_POOLS[stateId], effectiveRoll);
 }

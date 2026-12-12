@@ -827,7 +827,6 @@ export default function App() {
   });
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [mastheadRoll] = useState(() => Math.floor(Math.random() * 100));
   const initialClockRef = useRef<{
     nowMs: number;
     todayName: string;
@@ -2090,9 +2089,8 @@ export default function App() {
         termFinals,
         selectedGroup,
         nowMs,
-        roll: mastheadRoll,
       }),
-    [events, termFinals, selectedGroup, nowMs, mastheadRoll]
+    [events, termFinals, selectedGroup, nowMs]
   );
 
   const handleManualSync = useCallback(async () => {
