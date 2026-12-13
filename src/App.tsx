@@ -2102,6 +2102,56 @@ export default function App() {
     setIsPinDialogOpen(true);
   }, []);
 
+  const weeklyTapCountRef = useRef(0);
+  const weeklyLastTapTimeRef = useRef(0);
+  const weeklyTapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (weeklyTapTimerRef.current !== null) {
+        window.clearTimeout(weeklyTapTimerRef.current);
+        weeklyTapTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleWeeklyRoutineTap = useCallback(() => {
+    const now = Date.now();
+    const timeSinceLastTap = now - weeklyLastTapTimeRef.current;
+    weeklyLastTapTimeRef.current = now;
+
+    if (weeklyTapTimerRef.current !== null) {
+      window.clearTimeout(weeklyTapTimerRef.current);
+      weeklyTapTimerRef.current = null;
+    }
+
+    if (timeSinceLastTap < 850) {
+      weeklyTapCountRef.current += 1;
+    } else {
+      weeklyTapCountRef.current = 1;
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(50);
+      }
+    } catch {
+      // Ignore vibration error if unsupported or disallowed
+    }
+
+    if (weeklyTapCountRef.current === 3) {
+      weeklyTapCountRef.current = 0;
+      weeklyLastTapTimeRef.current = 0;
+      handleTriggerAdminVerification();
+    } else {
+      weeklyTapTimerRef.current = window.setTimeout(() => {
+        weeklyTapCountRef.current = 0;
+        weeklyLastTapTimeRef.current = 0;
+        weeklyTapTimerRef.current = null;
+      }, 850);
+    }
+  }, [handleTriggerAdminVerification]);
+
   const handleOpenAssignments = useCallback(() => {
     setIsAssignmentsModalOpen(true);
   }, []);
@@ -2162,7 +2212,7 @@ export default function App() {
           mastheadLines={mastheadLines}
         />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-6 flex flex-col overflow-x-clip">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-4 sm:pb-6 flex flex-col overflow-x-clip">
         <AtAGlanceWidget
           events={events}
           onSelectEvent={setSelectedEvent}
@@ -2194,7 +2244,11 @@ export default function App() {
                     type="button"
                     role="tab"
                     aria-selected={!isTermFinalView}
-                    onClick={() => setViewOverride('weekly')}
+                    onClick={() => {
+                      setViewOverride('weekly');
+                      handleWeeklyRoutineTap();
+                    }}
+                    style={{ touchAction: 'manipulation' }}
                     initial={false}
                     animate={{ opacity: !isTermFinalView ? 1 : 0.4 }}
                     whileHover={{
@@ -2202,7 +2256,7 @@ export default function App() {
                     }}
                     whileTap={{ scale: 0.985 }}
                     transition={MICRO_FADE_TRANSITION}
-                    className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight transition-colors duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 rounded-md ${
+                    className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight transition-colors duration-200 cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-1 rounded-md ${
                       isDark
                         ? 'text-stone-100 hover:text-stone-300 focus-visible:ring-stone-100'
                         : 'text-stone-900 hover:text-black focus-visible:ring-stone-900'
@@ -2233,7 +2287,9 @@ export default function App() {
                 </div>
               ) : (
                 <h2
-                  className={`mb-0 font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight ${
+                  onClick={handleWeeklyRoutineTap}
+                  style={{ touchAction: 'manipulation' }}
+                  className={`mb-0 select-none touch-manipulation font-['Newsreader',Georgia,serif] text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight ${
                     isDark ? 'text-stone-100' : 'text-stone-900'
                   }`}
                 >

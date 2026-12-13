@@ -304,97 +304,103 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             </motion.button>
           </motion.div>
 
-          {/* Header Right Actions: Discreet Manual Refresh + Clean Circular Theme Toggle */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Discreet Manual Refresh Button */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.78, y: 6, rotate: -14 }}
-              animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-              transition={startupPopTransition(0.05)}
-              className="inline-flex shrink-0"
+          {/* Header Right Actions: Grouped Manual Refresh + Theme Toggle Pill (same 40px height, separated by a thin hairline divider) */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={startupPopTransition(0.06)}
+            role="group"
+            aria-label="Schedule sync and appearance controls"
+            className={`h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 border select-none transition-[background-color,box-shadow,border-color] duration-200 ${
+              isDark
+                ? 'bg-[#1E1D1C] border-transparent'
+                : 'bg-white border-transparent shadow-[0_1px_2px_0_rgba(0,0,0,0.04)]'
+            }`}
+          >
+            {/* Discreet Manual Refresh Half */}
+            <button
+              onClick={() => {
+                setRefreshPulseId((id) => id + 1);
+                onManualSync();
+              }}
+              disabled={syncStatus.status === 'syncing'}
+              onMouseEnter={() => setIsRefreshHovered(true)}
+              onMouseLeave={() => setIsRefreshHovered(false)}
+              type="button"
+              title={
+                syncStatus.status === 'syncing'
+                  ? 'Syncing latest routine data...'
+                  : 'Refresh routine schedule'
+              }
+              aria-label="Refresh routine schedule"
+              className={`relative overflow-hidden h-full w-[42px] pl-0.5 pr-0 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                isDark
+                  ? 'text-stone-300 hover:text-stone-100 hover:bg-[#262523] focus-visible:ring-stone-400'
+                  : 'text-stone-700 hover:text-stone-900 hover:bg-stone-50 focus-visible:ring-stone-500'
+              }`}
             >
-              <motion.button
-                onClick={() => {
-                  setRefreshPulseId((id) => id + 1);
-                  onManualSync();
-                }}
-                disabled={syncStatus.status === 'syncing'}
-                onHoverStart={() => setIsRefreshHovered(true)}
-                onHoverEnd={() => setIsRefreshHovered(false)}
-                whileHover={syncStatus.status === 'syncing' ? undefined : { scale: 1.06 }}
-                whileTap={syncStatus.status === 'syncing' ? undefined : { scale: 0.9 }}
-                transition={TACTILE_SPRING}
-                type="button"
-                title={
-                  syncStatus.status === 'syncing'
-                    ? 'Syncing latest routine data...'
-                    : 'Refresh routine schedule'
-                }
-                aria-label="Refresh routine schedule"
-                className={`relative overflow-hidden w-10 h-10 p-0 rounded-full inline-flex items-center justify-center leading-none cursor-pointer transition-[background-color,color,box-shadow] duration-200 border select-none disabled:cursor-default ${
-                  isDark
-                    ? 'bg-[#1E1D1C] border-transparent text-stone-300 hover:text-stone-100 hover:bg-[#262523]'
-                    : 'bg-white border-transparent text-stone-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50 hover:text-stone-900 hover:shadow-[0_2px_6px_0_rgba(0,0,0,0.08)]'
-                }`}
-              >
-                <AnimatePresence>
-                  {refreshPulseId > 0 && (
-                    <motion.span
-                      key={refreshPulseId}
-                      aria-hidden="true"
-                      initial={{ scale: 0.45, opacity: isDark ? 0.28 : 0.16 }}
-                      animate={{ scale: 1.55, opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.62, ease: EASE_OUT_EXPO }}
-                      className={`pointer-events-none absolute inset-0 rounded-full ${
-                        isDark ? 'bg-stone-200' : 'bg-stone-900'
-                      }`}
-                    />
-                  )}
-                </AnimatePresence>
-                <motion.span
-                  animate={{
-                    rotate:
-                      isRefreshHovered &&
-                      syncStatus.status !== 'syncing' &&
-                      syncStatus.status !== 'success'
-                        ? 24
-                        : 0,
-                  }}
-                  transition={CARD_INTERACTION_SPRING}
-                  className="inline-flex items-center justify-center"
-                >
-                  <SmoothRefreshIcon
-                    isSyncing={syncStatus.status === 'syncing'}
-                    syncStatus={syncStatus.status}
-                    className="w-4 h-4 block"
-                    showSuccessCheck
-                    successClassName={isDark ? 'text-emerald-400' : 'text-emerald-600'}
+              <AnimatePresence>
+                {refreshPulseId > 0 && (
+                  <motion.span
+                    key={refreshPulseId}
+                    aria-hidden="true"
+                    initial={{ scale: 0.45, opacity: isDark ? 0.28 : 0.16 }}
+                    animate={{ scale: 1.55, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.62, ease: EASE_OUT_EXPO }}
+                    className={`pointer-events-none absolute inset-0 rounded-full ${
+                      isDark ? 'bg-stone-200' : 'bg-stone-900'
+                    }`}
                   />
-                </motion.span>
-              </motion.button>
-            </motion.div>
-
-            {/* Clean Circular Theme Toggle Button */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.78, y: 6, rotate: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-              transition={startupPopTransition(0.09)}
-              className="inline-flex shrink-0"
-            >
-              <motion.button
-                onClick={(e) => onToggleTheme(e)}
-                whileHover={{ scale: 1.06 }}
-                whileTap={{ scale: 0.9 }}
+                )}
+              </AnimatePresence>
+              <motion.span
+                whileTap={syncStatus.status === 'syncing' ? undefined : { scale: 0.86 }}
+                animate={{
+                  rotate:
+                    isRefreshHovered &&
+                    syncStatus.status !== 'syncing' &&
+                    syncStatus.status !== 'success'
+                      ? 24
+                      : 0,
+                }}
                 transition={TACTILE_SPRING}
-                type="button"
-                title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className={`w-10 h-10 p-0 rounded-full inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 border select-none overflow-hidden ${
-                  isDark
-                    ? 'bg-[#1E1D1C] border-transparent text-stone-300 hover:bg-[#262523] hover:text-stone-100'
-                    : 'bg-white border-transparent text-stone-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50 hover:text-stone-900'
-                }`}
+                className="inline-flex items-center justify-center"
+              >
+                <SmoothRefreshIcon
+                  isSyncing={syncStatus.status === 'syncing'}
+                  syncStatus={syncStatus.status}
+                  className="w-4 h-4 block"
+                  showSuccessCheck
+                  successClassName={isDark ? 'text-emerald-400' : 'text-emerald-600'}
+                />
+              </motion.span>
+            </button>
+
+            {/* Thin Vertical Divider */}
+            <span
+              aria-hidden="true"
+              className={`w-px h-[18px] shrink-0 transition-colors duration-200 ${
+                isDark ? 'bg-white/[0.1]' : 'bg-stone-900/[0.09]'
+              }`}
+            />
+
+            {/* Theme Toggle Half */}
+            <button
+              onClick={(e) => onToggleTheme(e)}
+              type="button"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className={`relative overflow-hidden h-full w-[42px] pl-0 pr-0.5 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                isDark
+                  ? 'text-stone-300 hover:bg-[#262523] hover:text-stone-100 focus-visible:ring-stone-400'
+                  : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 focus-visible:ring-stone-500'
+              }`}
+            >
+              <motion.span
+                whileTap={{ scale: 0.86 }}
+                transition={TACTILE_SPRING}
+                className="inline-flex items-center justify-center"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {isDark ? (
@@ -421,9 +427,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     </motion.span>
                   )}
                 </AnimatePresence>
-              </motion.button>
-            </motion.div>
-          </div>
+              </motion.span>
+            </button>
+          </motion.div>
         </div>
 
         {/* Standalone Editorial Serif Masthead directly below MSE '24 */}
