@@ -115,7 +115,9 @@ export const GroupFilterControl: React.FC<GroupFilterControlProps> = ({
   return (
     <div
       className={`h-9 inline-flex items-center p-1 rounded-full border border-transparent transition-colors box-border shrink-0 overflow-hidden ${
-        isDark ? 'bg-[#100F0E]' : 'bg-[#EAE8E2]'
+        isDark
+          ? 'bg-[#100F0E] shadow-[inset_0_5px_26px_rgba(0,0,0,0.22),inset_0_2px_10px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.035)]'
+          : 'bg-[#EAE8E2] shadow-[inset_0_4px_24px_rgba(24,23,22,0.055),inset_0_1.5px_8px_rgba(24,23,22,0.035),inset_0_-1px_0_rgba(255,255,255,0.45)]'
       }`}
       role="tablist"
       aria-label="Filter schedule by Section or Lab Group"

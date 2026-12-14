@@ -54,7 +54,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
       {/* Scrollable Assignments List */}
       <div
         data-modal-scrollable="true"
-        className="overflow-y-auto no-scrollbar overscroll-y-contain pb-[env(safe-area-inset-bottom)] sm:pb-0"
+        className="overflow-y-auto no-scrollbar overscroll-contain overscroll-x-none touch-pan-y pb-[env(safe-area-inset-bottom)] sm:pb-0"
         onPointerDown={(e) => {
           if (e.currentTarget.scrollTop > 0) {
             e.stopPropagation();

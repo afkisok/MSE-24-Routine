@@ -803,8 +803,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 rounded-[20px] z-[25] ${
           isDark
-            ? 'shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
-            : 'shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'
+            ? 'shadow-[inset_0_5px_26px_rgba(0,0,0,0.22),inset_0_2px_10px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.035)]'
+            : 'shadow-[inset_0_4px_24px_rgba(24,23,22,0.055),inset_0_1.5px_8px_rgba(24,23,22,0.035),inset_0_-1px_0_rgba(255,255,255,0.45)]'
         }`}
       />
 
@@ -1040,7 +1040,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               {isNowVisible && nowLeftPercent !== null && currentMinuteOffset !== null && (
                 <div
                   style={{ left: `${nowLeftPercent}%` }}
-                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none"
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 -mt-[1.5px] z-20 pointer-events-none"
                 >
                   <motion.div
                     initial={{ opacity: 0, scale: 0.68, y: -8 }}
@@ -1048,8 +1048,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     transition={startupPopTransition(baseDelay + 0.14, 0.22)}
                     className={`h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap ${
                       isDark
-                        ? 'bg-[#DC6B6B] text-[#100F0E] shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
-                        : 'bg-[#9E2C2C] text-white shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
+                        ? 'bg-[#DC6B6B] text-[#100F0E] shadow-[0_1px_4px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
+                        : 'bg-[#9E2C2C] text-white shadow-[0_1px_4px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
                     }`}
                   >
                     {formatMinutesTo12Hour(DAY_START_MINUTES + currentMinuteOffset)}

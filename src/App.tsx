@@ -515,15 +515,15 @@ export default function App() {
     onCloseTopmost: closeTopmostOverlay,
   });
 
-  // Native CSS scroll lock for BottomSheetModal (native <dialog> modals lock via html:has(dialog[open]))
+  // Native CSS scroll lock & overscroll navigation lock while any modal or sheet is open or exiting
   useEffect(() => {
-    if (!isBottomSheetOpen) return;
+    if (!isBackdropLayerActive && !isAnyModalOpen) return;
     const html = document.documentElement;
     html.classList.add('modal-scroll-locked');
     return () => {
       html.classList.remove('modal-scroll-locked');
     };
-  }, [isBottomSheetOpen]);
+  }, [isBackdropLayerActive, isAnyModalOpen]);
 
   // Capture viewport-centered transformOrigin synchronously on modal open (no extra re-render mid-spring)
   const prevModalOpenRef = useRef(false);
@@ -2189,7 +2189,7 @@ export default function App() {
             : undefined
         }
         className={`relative min-h-dvh flex flex-col w-full max-w-full overflow-x-clip font-sans ${
-          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[var(--se-tray-radius)] overflow-hidden' : ''
+          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[var(--se-tray-radius)] overflow-hidden overscroll-none' : ''
         } ${
           isDark
             ? 'text-stone-100 selection:bg-stone-800 selection:text-stone-100'
@@ -2342,15 +2342,15 @@ export default function App() {
                   )}
                 </motion.div>
 
-                <div className="flex items-center gap-2 flex-nowrap self-start">
+                <div className="-ml-1 flex items-center gap-2 flex-nowrap self-start">
                 <motion.div
                   initial={isColdScheduleStartup ? { opacity: 0, scale: 0.88, y: 9 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={startupPopTransition(0.32)}
                   className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden border border-transparent transition-colors box-border shrink-0 ${
                     isDark
-                      ? 'bg-[#100F0E] shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
-                      : 'bg-[#EAE8E2] shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'
+                      ? 'bg-[#100F0E] shadow-[inset_0_5px_26px_rgba(0,0,0,0.22),inset_0_2px_10px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.035)]'
+                      : 'bg-[#EAE8E2] shadow-[inset_0_4px_24px_rgba(24,23,22,0.055),inset_0_1.5px_8px_rgba(24,23,22,0.035),inset_0_-1px_0_rgba(255,255,255,0.45)]'
                   }`}
                   role="tablist"
                   aria-label="Filter schedule by Section or Lab Group"

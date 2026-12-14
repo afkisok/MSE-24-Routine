@@ -450,7 +450,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 select-none overscroll-y-contain overflow-visible pointer-events-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 select-none overscroll-none touch-pan-y overflow-visible pointer-events-auto"
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
@@ -478,13 +478,19 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         dragTransition={{ bounceStiffness: 340, bounceDamping: 20 }}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        style={{ y: sheetY, scale: sheetScale, overscrollBehaviorY: 'contain' }}
+        style={{
+          y: sheetY,
+          scale: sheetScale,
+          overscrollBehavior: 'none',
+          overscrollBehaviorX: 'none',
+          overscrollBehaviorY: 'contain',
+        }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed bottom-0 inset-x-0 mx-auto sm:relative sm:bottom-auto sm:inset-x-auto sm:mx-0 z-10 w-full max-w-lg origin-bottom sm:origin-center overflow-visible will-change-transform transform-gpu pointer-events-auto"
+        className="fixed bottom-0 inset-x-0 mx-auto sm:relative sm:bottom-auto sm:inset-x-auto sm:mx-0 z-10 w-full max-w-lg origin-bottom sm:origin-center overflow-visible will-change-transform transform-gpu pointer-events-auto overscroll-none touch-pan-y"
       >
         <div
           data-modal-scrollable="true"
-          className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] border border-b-0 sm:border-b overscroll-y-contain no-scrollbar ${
+          className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] border border-b-0 sm:border-b overscroll-contain overscroll-x-none touch-pan-y no-scrollbar ${
             isDark
               ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_-12px_40px_-8px_rgba(0,0,0,0.75)] sm:shadow-2xl sm:shadow-black/80'
               : 'bg-white border-stone-200 text-stone-900 shadow-[0_-10px_36px_-8px_rgba(28,25,23,0.18)] sm:shadow-2xl sm:shadow-stone-900/20'
