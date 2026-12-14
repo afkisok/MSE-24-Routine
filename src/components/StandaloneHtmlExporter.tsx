@@ -166,7 +166,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         >
           <pre
             data-modal-scrollable="true"
-            className="overflow-y-auto no-scrollbar overscroll-contain overscroll-x-none touch-pan-y max-h-[240px] leading-relaxed select-all"
+            className="overflow-y-auto no-scrollbar overscroll-y-contain max-h-[240px] leading-relaxed select-all"
           >
             {htmlContent.slice(0, 2200)}
             {'\n... [REMAINDER OF COMPLETE SELF-CONTAINED STANDALONE AVIATION HTML PAYLOAD INCLUDED] ...'}

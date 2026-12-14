@@ -515,15 +515,15 @@ export default function App() {
     onCloseTopmost: closeTopmostOverlay,
   });
 
-  // Native CSS scroll lock & overscroll navigation lock while any modal or sheet is open or exiting
+  // Native CSS scroll lock for BottomSheetModal (native <dialog> modals lock via html:has(dialog[open]))
   useEffect(() => {
-    if (!isBackdropLayerActive && !isAnyModalOpen) return;
+    if (!isBottomSheetOpen) return;
     const html = document.documentElement;
     html.classList.add('modal-scroll-locked');
     return () => {
       html.classList.remove('modal-scroll-locked');
     };
-  }, [isBackdropLayerActive, isAnyModalOpen]);
+  }, [isBottomSheetOpen]);
 
   // Capture viewport-centered transformOrigin synchronously on modal open (no extra re-render mid-spring)
   const prevModalOpenRef = useRef(false);
@@ -2189,7 +2189,7 @@ export default function App() {
             : undefined
         }
         className={`relative min-h-dvh flex flex-col w-full max-w-full overflow-x-clip font-sans ${
-          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[var(--se-tray-radius)] overflow-hidden overscroll-none' : ''
+          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[var(--se-tray-radius)] overflow-hidden' : ''
         } ${
           isDark
             ? 'text-stone-100 selection:bg-stone-800 selection:text-stone-100'
