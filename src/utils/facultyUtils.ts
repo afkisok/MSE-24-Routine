@@ -141,10 +141,10 @@ function parseSingleFaculty(chunk: string): FacultyMember | null {
     const leftIsCode = isUppercaseCode(left);
     const rightIsCode = isUppercaseCode(right);
     if (leftIsCode && !rightIsCode) {
-      return { initials: left, fullName: right, display: `${left} (${right})` };
+      return { initials: left, fullName: right, display: `${right} - ${left}` };
     }
     if (rightIsCode && !leftIsCode) {
-      return { initials: right, fullName: left, display: `${left} (${right})` };
+      return { initials: right, fullName: left, display: `${left} - ${right}` };
     }
   }
 
@@ -157,10 +157,10 @@ function parseSingleFaculty(chunk: string): FacultyMember | null {
     const innerIsCode = isUppercaseCode(inner);
 
     if (prefixIsCode && /[a-z]/.test(inner)) {
-      return { initials: prefix, fullName: inner, display: `${prefix} (${inner})` };
+      return { initials: prefix, fullName: inner, display: `${inner} - ${prefix}` };
     }
     if (innerIsCode && /[a-z]/.test(prefix)) {
-      return { initials: inner, fullName: prefix, display: `${prefix} (${inner})` };
+      return { initials: inner, fullName: prefix, display: `${prefix} - ${inner}` };
     }
     if (prefixIsCode) {
       // e.g. "MSM (MSE)"
