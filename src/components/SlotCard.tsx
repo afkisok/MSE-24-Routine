@@ -262,7 +262,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     safeLaneCount === 1 ? 100 : (100 - totalGapPercent) / safeLaneCount;
   const topPercent =
     safeLaneCount === 1 ? 0 : laneIndex * (heightPercent + SPLIT_GAP_PERCENT);
-  const radiusClass = isSplit ? 'rounded-[10px]' : 'rounded-xl';
+  const radiusClass = isSplit ? 'rounded-[calc(var(--radius-xl)-0.125rem)]' : 'rounded-xl';
 
   const isHighlightActive = isHighlighted || isLifting;
   const baseZIndex = isHighlightActive ? 35 : isCancelled ? 10 : isExam ? 13 : 11;

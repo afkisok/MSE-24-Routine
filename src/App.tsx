@@ -2189,7 +2189,7 @@ export default function App() {
             : undefined
         }
         className={`relative min-h-dvh flex flex-col w-full max-w-full overflow-x-clip font-sans ${
-          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[20px] overflow-hidden overscroll-none' : ''
+          isBackdropLayerActive && !shouldReduceMotion ? 'rounded-[var(--se-tray-radius)] overflow-hidden overscroll-none' : ''
         } ${
           isDark
             ? 'text-stone-100 selection:bg-stone-800 selection:text-stone-100'

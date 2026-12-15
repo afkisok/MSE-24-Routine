@@ -67,7 +67,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
           ? ({ '--startup-delay': `${Math.round(baseDelay * 1000)}ms` } as React.CSSProperties)
           : undefined
       }
-      className={`rounded-[20px] p-2 border select-none transition-colors ${
+      className={`rounded-[var(--se-tray-radius)] p-2 border select-none transition-colors ${
         useStartupTiming ? 'startup-shell-in' : ''
       } ${
         isDark
