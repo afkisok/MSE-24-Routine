@@ -790,7 +790,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
             ? ({ '--startup-delay': `${Math.round(baseDelay * 1000)}ms` } as React.CSSProperties)
             : undefined
         }
-        className={`routine-matrix-shell relative rounded-[var(--se-tray-radius)] overflow-hidden flex items-stretch select-none border transition-colors ${
+        className={`routine-matrix-shell relative rounded-[20px] overflow-hidden flex items-stretch select-none border transition-colors ${
           useStartupTiming ? 'startup-shell-in' : ''
         } ${
           isDark
@@ -801,7 +801,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
       {/* Subtle recessed tray inner shadow overlay (rendered above opaque rail/track edges) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 rounded-[var(--se-tray-radius)] z-[25] ${
+        className={`pointer-events-none absolute inset-0 rounded-[20px] z-[25] ${
           isDark
             ? 'shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
             : 'shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'

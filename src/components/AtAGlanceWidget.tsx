@@ -496,7 +496,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   const secondaryItems = upcomingList.slice(1);
 
   return (
-    <section data-tour-target="at-a-glance" className="mt-6 mb-6 select-none">
+    <section data-tour-target="at-a-glance" className="mt-2 mb-6 select-none">
       {renderHeader(isTermFinalMode ? 'Upcoming Exams' : 'Upcoming Classes')}
 
       <AnimatePresence mode="wait" initial={false}>
