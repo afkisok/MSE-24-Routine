@@ -111,10 +111,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             whileHover={{ y: -1.5, scale: 1.025 }}
             whileTap={{ scale: 0.94 }}
             transition={TACTILE_SPRING}
-            className={`relative overflow-visible h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-colors duration-200 cursor-pointer select-none ${
+            className={`relative overflow-visible h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-[#1E1D1C] border-transparent text-stone-100 hover:bg-[#262523]'
-                : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_0_rgba(0,0,0,0.04)] hover:bg-stone-50'
+                ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#262523] focus-visible:ring-stone-400'
+                : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.06),0_2px_6px_-1px_rgba(28,25,23,0.04)] hover:bg-stone-50 focus-visible:ring-stone-500'
             }`}
           >
             {assignmentsCount > 0 && (
@@ -165,7 +165,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
         }
         className={`shrink-0 text-right mt-0.5 ${isColdStartup ? 'startup-pop-in' : ''}`}
       >
-        <div className="text-[10px] font-medium uppercase tracking-wider leading-none text-neutral-400">
+        <div className="text-[10px] font-medium uppercase tracking-wider leading-none text-stone-400">
           {isMultiRoom ? 'ROOMS' : 'ROOM'}
         </div>
         <div
@@ -242,10 +242,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       onSelectTermFinal?.(heroExam);
                     }
                   }}
-                  className={`relative overflow-hidden rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
+                  className={`relative z-0 overflow-hidden rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border focus-visible:outline-none focus-visible:ring-2 ${
                     isDark
-                      ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_3px_8px_rgba(0,0,0,0.32),0_14px_32px_-6px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-[#242321] hover:shadow-[0_4px_12px_rgba(0,0,0,0.38),0_18px_38px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.07)]'
-                      : 'bg-white border-transparent text-stone-900 shadow-[0_2px_5px_rgba(28,25,23,0.04),0_10px_25px_-4px_rgba(28,25,23,0.11)] hover:bg-stone-50/70 hover:shadow-[0_3px_7px_rgba(28,25,23,0.06),0_14px_30px_-6px_rgba(28,25,23,0.14)]'
+                      ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_3px_8px_rgba(0,0,0,0.32),0_14px_32px_-6px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-[#242321] hover:shadow-[0_4px_12px_rgba(0,0,0,0.38),0_18px_38px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.07)] focus-visible:ring-stone-400'
+                      : 'bg-white border-transparent text-stone-900 shadow-[0_2px_5px_rgba(28,25,23,0.04),0_10px_25px_-4px_rgba(28,25,23,0.11)] hover:bg-stone-50/70 hover:shadow-[0_3px_7px_rgba(28,25,23,0.06),0_14px_30px_-6px_rgba(28,25,23,0.14)] focus-visible:ring-stone-500'
                   }`}
                 >
                   {/* Top Row: Course Code + Title (left) & Co-Star ROOM Readout (right) */}
@@ -266,7 +266,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                         {heroExam.courseCode}
                         <span
                           className={`font-semibold ${
-                            isDark ? 'text-neutral-400' : 'text-neutral-500'
+                            isDark ? 'text-stone-400' : 'text-stone-500'
                           }`}
                         >
                           {' · Term Final'}
@@ -275,7 +275,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       {heroExam.courseTitle && (
                         <div
                           className={`mt-1.5 text-sm font-normal leading-snug ${
-                            isDark ? 'text-neutral-400' : 'text-neutral-500'
+                            isDark ? 'text-stone-400' : 'text-stone-500'
                           }`}
                         >
                           {heroExam.courseTitle}
@@ -327,7 +327,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             {/* Remaining Upcoming Term Final Exams: Enclosed in Tight Crisp Container */}
             {remainingExams.length > 0 && (
               <div
-                className={`mt-2.5 sm:mt-3 overflow-hidden rounded-[var(--se-tray-radius)] border border-transparent transition-[background-color,box-shadow] duration-200 divide-y ${
+                className={`relative z-10 mt-2.5 sm:mt-3 overflow-hidden rounded-[var(--se-tray-radius)] border border-transparent transition-[background-color,box-shadow] duration-200 divide-y ${
                   isDark
                     ? 'bg-[#1E1D1C] text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.22),0_4px_12px_-3px_rgba(0,0,0,0.30),inset_0_1px_0_rgba(255,255,255,0.03)] divide-white/[0.06]'
                     : 'bg-white text-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.03),0_3px_8px_-2px_rgba(28,25,23,0.05)] divide-black/5'
@@ -348,12 +348,14 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                             } as React.CSSProperties)
                           : undefined
                       }
-                      className={isColdStartup ? 'startup-row-in' : undefined}
+                      className={`transition-colors duration-200 ease-out ${
+                        isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-stone-50/80'
+                      } ${isColdStartup ? 'startup-row-in' : ''}`}
                     >
                       <motion.div
                         data-tour-class-card="true"
                         data-tour-target={idx === 0 ? 'upcoming-row-2' : undefined}
-                        whileHover={{ x: 2.5 }}
+                        whileHover={{ x: 2 }}
                         whileTap={{ scale: 0.985 }}
                         transition={CARD_INTERACTION_SPRING}
                         onClick={(e) => {
@@ -369,8 +371,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                             onSelectTermFinal?.(exam);
                           }
                         }}
-                        className={`px-4 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors duration-200 ease-out ${
-                          isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-stone-50/80'
+                        className={`px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                          isDark ? 'focus-visible:ring-stone-400' : 'focus-visible:ring-stone-500'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -494,7 +496,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   const secondaryItems = upcomingList.slice(1);
 
   return (
-    <section data-tour-target="at-a-glance" className="mb-6 select-none">
+    <section data-tour-target="at-a-glance" className="mt-6 mb-6 select-none">
       {renderHeader(isTermFinalMode ? 'Upcoming Exams' : 'Upcoming Classes')}
 
       <AnimatePresence mode="wait" initial={false}>
@@ -559,10 +561,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     onSelectEvent(event);
                   }
                 }}
-                className={`relative overflow-hidden rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border ${
+                className={`relative z-0 overflow-hidden rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-[background-color,box-shadow] duration-200 border focus-visible:outline-none focus-visible:ring-2 ${
                   isDark
-                    ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_3px_8px_rgba(0,0,0,0.32),0_14px_32px_-6px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-[#242321] hover:shadow-[0_4px_12px_rgba(0,0,0,0.38),0_18px_38px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.07)]'
-                    : 'bg-white border-transparent text-stone-900 shadow-[0_2px_5px_rgba(28,25,23,0.04),0_10px_25px_-4px_rgba(28,25,23,0.11)] hover:bg-stone-50/70 hover:shadow-[0_3px_7px_rgba(28,25,23,0.06),0_14px_30px_-6px_rgba(28,25,23,0.14)]'
+                    ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_3px_8px_rgba(0,0,0,0.32),0_14px_32px_-6px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-[#242321] hover:shadow-[0_4px_12px_rgba(0,0,0,0.38),0_18px_38px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.07)] focus-visible:ring-stone-400'
+                    : 'bg-white border-transparent text-stone-900 shadow-[0_2px_5px_rgba(28,25,23,0.04),0_10px_25px_-4px_rgba(28,25,23,0.11)] hover:bg-stone-50/70 hover:shadow-[0_3px_7px_rgba(28,25,23,0.06),0_14px_30px_-6px_rgba(28,25,23,0.14)] focus-visible:ring-stone-500'
                 }`}
               >
                 {/* Top Row: Course Code + Name (left) & Co-Star ROOM Readout (right) */}
@@ -584,7 +586,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                       {isExam && (
                         <span
                           className={`font-semibold ${
-                            isDark ? 'text-neutral-400' : 'text-neutral-500'
+                            isDark ? 'text-stone-400' : 'text-stone-500'
                           }`}
                         >
                           {' · Exam'}
@@ -594,7 +596,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     {title && (
                       <div
                         className={`mt-1.5 text-sm font-normal leading-snug ${
-                          isDark ? 'text-neutral-400' : 'text-neutral-500'
+                          isDark ? 'text-stone-400' : 'text-stone-500'
                         }`}
                       >
                         {title}
@@ -648,7 +650,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     })()}
                   </span>
                   {!isExam && alternating.groupVariant && (
-                    <span className="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-neutral-400">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">
                       {alternating.groupVariant}
                     </span>
                   )}
@@ -660,7 +662,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
           {/* 2nd and 3rd Upcoming Classes: Enclosed in Tight Crisp Container */}
           {secondaryItems.length > 0 && (
             <div
-              className={`mt-2.5 sm:mt-3 overflow-hidden rounded-[var(--se-tray-radius)] border border-transparent transition-[background-color,box-shadow] duration-200 divide-y ${
+              className={`relative z-10 mt-2.5 sm:mt-3 overflow-hidden rounded-[var(--se-tray-radius)] border border-transparent transition-[background-color,box-shadow] duration-200 divide-y ${
                 isDark
                   ? 'bg-[#1E1D1C] text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.22),0_4px_12px_-3px_rgba(0,0,0,0.30),inset_0_1px_0_rgba(255,255,255,0.03)] divide-white/[0.06]'
                   : 'bg-white text-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.03),0_3px_8px_-2px_rgba(28,25,23,0.05)] divide-black/5'
@@ -688,12 +690,14 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           } as React.CSSProperties)
                         : undefined
                     }
-                    className={isColdStartup ? 'startup-row-in' : undefined}
+                    className={`transition-colors duration-200 ease-out ${
+                      isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-stone-50/80'
+                    } ${isColdStartup ? 'startup-row-in' : ''}`}
                   >
                     <motion.div
                       data-tour-class-card="true"
                       data-tour-target={index === 0 ? 'upcoming-row-2' : undefined}
-                      whileHover={{ x: 2.5 }}
+                      whileHover={{ x: 2 }}
                       whileTap={{ scale: 0.985 }}
                       transition={CARD_INTERACTION_SPRING}
                       onClick={(e) => {
@@ -709,8 +713,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           onSelectEvent(event);
                         }
                       }}
-                      className={`px-4 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors duration-200 ease-out ${
-                        isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-stone-50/80'
+                      className={`px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                        isDark ? 'focus-visible:ring-stone-400' : 'focus-visible:ring-stone-500'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -730,10 +734,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                           {isExamRow && (
                             <span
                               className={`font-semibold ${
-                                isDark ? 'text-stone-300' : 'text-stone-600'
+                                isDark ? 'text-stone-400' : 'text-stone-500'
                               }`}
                             >
-                              {' • Exam'}
+                              {' · Exam'}
                             </span>
                           )}
                         </span>

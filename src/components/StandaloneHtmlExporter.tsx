@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { generateSingleFileHtml } from '../utils/singleFileHtmlGenerator';
-import { Copy, Download, Check, FileCode } from 'lucide-react';
+import { Copy, Download, Check } from 'lucide-react';
+import { TACTILE_SPRING } from '../utils/springs';
 
 interface StandaloneHtmlExporterProps {
   isOpen: boolean;
@@ -58,7 +60,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'aviation-schedule-dashboard.html';
+    a.download = 'mse-24-routine.html';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -78,90 +80,98 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         }
       }}
       aria-labelledby="exporter-dialog-title"
-      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-2xl m-auto p-0 rounded-3xl shadow-2xl max-h-[90vh] border select-none overflow-hidden ${
+      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-2xl m-auto p-0 rounded-3xl max-h-[90vh] border select-none overflow-hidden ${
         isDark
-          ? 'bg-[#1E1D1C] border-transparent text-stone-100'
-          : 'bg-white border-stone-200 text-stone-900'
+          ? 'bg-[#1E1D1C] border-white/[0.07] text-stone-100 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.06)]'
+          : 'bg-white border-black/[0.07] text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
+        {/* Flat Uppercase Eyebrow Strip */}
         <div
-          className={`flex items-center justify-between pb-4 mb-4 border-b transition-colors ${
-            isDark ? 'border-stone-800' : 'border-stone-200'
+          className={`flex items-center justify-between gap-4 pb-4 mb-4 border-b transition-colors ${
+            isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
           }`}
         >
-          <div className="flex items-center gap-4">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-mono transition-colors ${
-                isDark ? 'bg-stone-100 text-stone-900' : 'bg-stone-900 text-white'
-              }`}
-            >
-              <FileCode className="w-4 h-4" />
-            </div>
-            <div>
-              <h3
-                id="exporter-dialog-title"
-                className={`text-sm sm:text-base font-bold uppercase font-mono leading-tight ${
-                  isDark ? 'text-stone-100' : 'text-stone-900'
-                }`}
-              >
-                Standalone Aviation Dashboard HTML
-              </h3>
-              <p className={`text-[11px] font-mono ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
-                Self-contained, zero-dependency public utility distribution file
-              </p>
-            </div>
-          </div>
+          <span
+            className={`text-[11px] font-semibold uppercase tracking-wider ${
+              isDark ? 'text-stone-400' : 'text-stone-500'
+            }`}
+          >
+            Export
+          </span>
+          <span
+            className={`text-[11px] font-medium font-sans ${
+              isDark ? 'text-stone-400' : 'text-stone-500'
+            }`}
+          >
+            Single-file HTML
+          </span>
         </div>
 
-        <p className={`text-xs mb-4 leading-relaxed ${isDark ? 'text-stone-300' : 'text-stone-600'}`}>
-          Contains the complete Aviation Flight Schedule Dashboard utility runtime: dynamic 08:00–17:00 timeline scaling, 1px hairlines matrix, live CSV spreadsheet sync engine, exam alert blocks, and modal manifests in a single runnable HTML file.
+        <h2
+          id="exporter-dialog-title"
+          className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-2 ${
+            isDark ? 'text-stone-100' : 'text-stone-900'
+          }`}
+        >
+          Standalone Routine HTML
+        </h2>
+
+        <p className={`text-xs mb-4 leading-relaxed ${isDark ? 'text-stone-400' : 'text-stone-600'}`}>
+          Self-contained distribution bundle with the 08:00–17:00 routine timeline, live CSV sync engine, exam highlights, and detail sheets in a single runnable HTML file.
         </p>
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <button
+          <motion.button
             type="button"
             onClick={handleCopy}
-            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-2 transition-colors border ${
+            whileHover={{ y: -1, scale: 1.01 }}
+            whileTap={{ scale: 0.97 }}
+            transition={TACTILE_SPRING}
+            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-sans font-semibold inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-stone-100 hover:bg-stone-200 text-stone-900 border-stone-100'
-                : 'bg-stone-900 hover:bg-stone-800 text-white border-stone-900'
+                ? 'bg-stone-100 hover:bg-stone-200 text-stone-900 focus-visible:ring-stone-400'
+                : 'bg-stone-900 hover:bg-stone-800 text-white focus-visible:ring-stone-900'
             }`}
           >
             {copied ? (
               <>
-                <Check className={`w-3.5 h-3.5 ${isDark ? 'text-stone-900' : 'text-white'}`} />
-                <span>COPIED TO CLIPBOARD!</span>
+                <Check className="w-3.5 h-3.5" />
+                <span>Copied</span>
               </>
             ) : (
               <>
-                <Copy className={`w-3.5 h-3.5 ${isDark ? 'text-stone-900' : 'text-white'}`} />
-                <span>COPY HTML PAYLOAD</span>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy HTML</span>
               </>
             )}
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             onClick={handleDownload}
-            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-mono font-semibold inline-flex items-center gap-2 transition-colors border ${
+            whileHover={{ y: -1, scale: 1.01 }}
+            whileTap={{ scale: 0.97 }}
+            transition={TACTILE_SPRING}
+            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-sans font-medium inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-[#262523] hover:bg-[#2F2E2B] text-stone-100 border-transparent'
-                : 'bg-white hover:bg-stone-50 text-stone-700 border-stone-300'
+                ? 'bg-[#262523] hover:bg-[#2F2D2A] text-stone-200 hover:text-stone-100 focus-visible:ring-stone-500'
+                : 'bg-[#F4F3EF] hover:bg-[#EAE8E2] text-stone-700 hover:text-stone-900 focus-visible:ring-stone-900'
             }`}
           >
-            <Download className={`w-3.5 h-3.5 ${isDark ? 'text-stone-300' : 'text-stone-700'}`} />
-            <span>DOWNLOAD .HTML FILE</span>
-          </button>
+            <Download className="w-3.5 h-3.5" />
+            <span>Download .html</span>
+          </motion.button>
         </div>
 
         {/* Code Preview */}
         <div
           className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-4 font-mono text-[11px] border transition-colors ${
             isDark
-              ? 'border-transparent bg-[#262523] text-stone-300'
-              : 'border-stone-200 bg-stone-50 text-stone-700'
+              ? 'border-white/[0.06] bg-[#161514] text-stone-300'
+              : 'border-black/[0.06] bg-[#F4F3EF] text-stone-700'
           }`}
         >
           <pre
@@ -169,16 +179,16 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
             className="overflow-y-auto no-scrollbar overscroll-contain overscroll-x-none touch-pan-y max-h-[240px] leading-relaxed select-all"
           >
             {htmlContent.slice(0, 2200)}
-            {'\n... [REMAINDER OF COMPLETE SELF-CONTAINED STANDALONE AVIATION HTML PAYLOAD INCLUDED] ...'}
+            {'\n... (complete standalone HTML included)'}
           </pre>
         </div>
 
         <div
-          className={`mt-4 pt-4 flex items-center justify-between text-[11px] font-mono border-t transition-colors ${
-            isDark ? 'border-stone-800 text-stone-400' : 'border-stone-200 text-stone-500'
+          className={`mt-4 pt-4 flex items-center justify-between text-[11px] font-sans border-t transition-colors ${
+            isDark ? 'border-white/[0.07] text-stone-500' : 'border-black/[0.07] text-stone-400'
           }`}
         >
-          <span>Ready for hosting on GitHub Pages, Cloudflare, or local offline run</span>
+          <span>Ready for offline viewing or static hosting.</span>
         </div>
       </div>
     </dialog>

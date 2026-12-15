@@ -28,7 +28,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
     <BottomSheetModal
       onClose={onClose}
       theme={theme}
-      ariaLabel="Active Assignments"
+      ariaLabelledBy="assignments-modal-title"
       sheetClassName="p-5 sm:p-6 overflow-hidden"
       renderHeader={(grabHandle) => (
         <>
@@ -37,20 +37,40 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
           {/* Flat Uppercase Eyebrow */}
           <div
             className={`flex items-center justify-between pb-4 mb-4 border-b transition-colors ${
-              isDark ? 'border-stone-800' : 'border-stone-200'
+              isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
             }`}
           >
             <span
               className={`text-[11px] font-semibold uppercase tracking-wider ${
-                isDark ? 'text-[#FAF9F6]' : 'text-[#141312]'
+                isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
-              Assignments
+              Coursework
+            </span>
+
+            <span
+              className={`text-[11px] font-medium font-sans tabular-nums ${
+                isDark ? 'text-stone-400' : 'text-stone-500'
+              }`}
+            >
+              {assignments.length} {assignments.length === 1 ? 'task' : 'tasks'}
             </span>
           </div>
         </>
       )}
     >
+      <motion.h2
+        id="assignments-modal-title"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
+        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
+          isDark ? 'text-stone-100' : 'text-stone-900'
+        }`}
+      >
+        Active Assignments
+      </motion.h2>
+
       {/* Scrollable Assignments List */}
       <div
         data-modal-scrollable="true"
@@ -72,7 +92,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
         ) : (
           <div
             className={`flex flex-col divide-y ${
-              isDark ? 'divide-stone-800' : 'divide-stone-200'
+              isDark ? 'divide-white/[0.07]' : 'divide-black/[0.07]'
             }`}
           >
             {assignments.map((item, idx) => {
@@ -127,7 +147,11 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
                     >
                       {metaParts.map((part, metaIdx) => (
                         <React.Fragment key={`${item.id}-meta-${metaIdx}`}>
-                          {metaIdx > 0 && <span className="text-stone-400">·</span>}
+                          {metaIdx > 0 && (
+                            <span aria-hidden="true" className="opacity-50">
+                              ·
+                            </span>
+                          )}
                           <span>{part}</span>
                         </React.Fragment>
                       ))}

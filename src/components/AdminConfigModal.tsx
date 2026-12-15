@@ -185,10 +185,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       })
     : null;
 
-  const secondaryBtnClass = `h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
+  const secondaryBtnClass = `h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
     isDark
-      ? 'bg-[#262523] text-stone-200 hover:bg-[#2F2D2A] hover:text-stone-100'
-      : 'bg-[#F4F3EF] text-stone-700 hover:bg-[#EAE8E2] hover:text-stone-900'
+      ? 'bg-[#262523] text-stone-200 hover:bg-[#2F2D2A] hover:text-stone-100 focus-visible:ring-stone-500'
+      : 'bg-[#F4F3EF] text-stone-700 hover:bg-[#EAE8E2] hover:text-stone-900 focus-visible:ring-stone-900'
   }`;
 
   return (
@@ -204,12 +204,12 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           {/* Flat Uppercase Eyebrow Strip with Tabular Sync Summary */}
           <div
             className={`pb-4 mb-4 border-b flex items-center justify-between gap-4 transition-colors ${
-              isDark ? 'border-stone-800' : 'border-stone-200'
+              isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
             }`}
           >
             <span
               className={`text-[11px] font-semibold uppercase tracking-wider shrink-0 ${
-                isDark ? 'text-[#FAF9F6]' : 'text-[#141312]'
+                isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
               Admin
@@ -269,7 +269,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       <div
         data-modal-scrollable="true"
         className={`overflow-y-auto no-scrollbar overscroll-y-contain flex flex-col divide-y pb-[env(safe-area-inset-bottom)] sm:pb-0 ${
-          isDark ? 'divide-stone-800' : 'divide-stone-200'
+          isDark ? 'divide-white/[0.07]' : 'divide-black/[0.07]'
         }`}
         onPointerDown={(e) => {
           if (e.currentTarget.scrollTop > 0) {
@@ -301,10 +301,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             onChange={(e) => setUrlInput(e.target.value)}
             onPointerDown={(e) => e.stopPropagation()}
             placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
-            className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none ${
+            className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none focus:ring-2 ${
               isDark
-                ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
-                : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
             }`}
           />
 
@@ -326,10 +326,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="e.g. Message CR"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
-                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
-                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -351,10 +351,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="8801XXXXXXXXX or @username"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
-                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
-                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -376,10 +376,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="e.g. Message ACR"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
-                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
-                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -401,10 +401,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="8801XXXXXXXXX or @username"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
-                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
-                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -427,10 +427,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 ${
+              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
-                  ? 'bg-stone-100 text-stone-900 hover:bg-stone-200'
-                  : 'bg-stone-900 text-white hover:bg-stone-800'
+                  ? 'bg-stone-100 text-stone-900 hover:bg-stone-200 focus-visible:ring-stone-400'
+                  : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900'
               }`}
             >
               {savedSuccess ? (
@@ -513,10 +513,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onChange={(e) => handlePinChange(e.target.value)}
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="New 4-digit PIN"
-                className={`w-full h-10 pl-4 pr-10 text-xs font-sans tabular-nums tracking-[0.22em] placeholder:tracking-normal rounded-xl border transition-colors focus:outline-none ${
+                className={`w-full h-10 pl-4 pr-10 text-xs font-sans tabular-nums tracking-[0.22em] placeholder:tracking-normal rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
-                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500'
-                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900'
+                    ? 'bg-[#161514] text-stone-100 border-white/[0.06] placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                    : 'bg-[#F4F3EF] text-stone-900 border-black/[0.06] placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
               <button
@@ -524,10 +524,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onClick={() => setShowPin((prev) => !prev)}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label={showPin ? 'Hide new PIN' : 'Show new PIN'}
-                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-[calc(var(--radius-xl)-0.375rem)] inline-flex items-center justify-center cursor-pointer transition-colors ${
+                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-[calc(var(--radius-xl)-0.375rem)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   isDark
-                    ? 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
-                    : 'text-stone-500 hover:text-stone-900 hover:bg-black/[0.05]'
+                    ? 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] focus-visible:ring-stone-500'
+                    : 'text-stone-500 hover:text-stone-900 hover:bg-black/[0.05] focus-visible:ring-stone-900'
                 }`}
               >
                 {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -540,10 +540,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer select-none transition-colors duration-200 disabled:opacity-45 disabled:cursor-default ${
+              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer select-none transition-colors duration-200 disabled:opacity-45 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
-                  ? 'bg-stone-100 text-stone-900 hover:bg-stone-200'
-                  : 'bg-stone-900 text-white hover:bg-stone-800'
+                  ? 'bg-stone-100 text-stone-900 hover:bg-stone-200 focus-visible:ring-stone-400'
+                  : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900'
               }`}
             >
               {pinSavedSuccess ? (

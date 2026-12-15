@@ -27,8 +27,6 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
     event.teacher,
     event.type
   );
-  const isAllCoAttending =
-    facultyMembers.length > 1 && facultyConnectors.every((connector) => connector === '&');
 
   // Raw syllabus string retained across all event types
   const rawSyllabus = (event.syllabus || '').trim();
@@ -59,7 +57,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
           {/* Top Header Strip: Natural Human Phrasing in Uppercase Micro-Tracking */}
           <div
             className={`pb-4 mb-4 border-b transition-colors ${
-              isDark ? 'border-stone-800' : 'border-stone-200'
+              isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
             }`}
           >
             <div
@@ -117,7 +115,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
       {/* Borderless Vertical Metadata List with 1px Dividers */}
       <div
         className={`flex flex-col divide-y pb-[env(safe-area-inset-bottom)] sm:pb-0 ${
-          isDark ? 'divide-stone-800' : 'divide-stone-200'
+          isDark ? 'divide-white/[0.07]' : 'divide-black/[0.07]'
         }`}
       >
         {/* SYLLABUS / REPORT DUE (first borderless row above TIME when notes exist) */}
@@ -202,7 +200,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
-              {isAllCoAttending ? 'Faculty' : 'Faculty'}
+              Faculty
             </div>
             {facultyMembers.length === 0 ? (
               <div className={`text-sm font-semibold mt-2 ${isDark ? 'text-stone-100' : 'text-stone-900'}`}>

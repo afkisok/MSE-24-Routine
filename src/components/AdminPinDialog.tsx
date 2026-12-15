@@ -150,12 +150,12 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         }
       }}
       aria-labelledby="pin-dialog-title"
-      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-sm m-auto p-0 rounded-3xl shadow-2xl border select-none overflow-hidden ${
+      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-sm m-auto p-0 rounded-3xl border select-none overflow-hidden ${
         shake ? 'animate-shake' : ''
       } ${
         isDark
-          ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-black/80'
-          : 'bg-white border-stone-200 text-stone-900 shadow-stone-300/50'
+          ? 'bg-[#1E1D1C] border-white/[0.07] text-stone-100 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.06)]'
+          : 'bg-white border-black/[0.07] text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col">
@@ -212,23 +212,21 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                       : TACTILE_SPRING
                   }
                   className={`w-12 h-12 rounded-xl flex items-center justify-center text-lg font-semibold tabular-nums border transition-colors ${
-                    isFilled
+                    error
+                      ? isDark
+                        ? 'border-[#DC6B6B] bg-[#262523] text-[#DC6B6B]'
+                        : 'border-[#9E2C2C] bg-[#9E2C2C]/[0.04] text-[#9E2C2C]'
+                      : isFilled
                       ? isDark
                         ? 'border-stone-400 bg-[#262523] text-stone-100'
                         : 'border-stone-900 bg-stone-100 text-stone-900'
                       : isNextCursor
                       ? isDark
-                        ? 'border-stone-600 bg-[#262523]'
+                        ? 'border-stone-500 bg-[#262523]'
                         : 'border-stone-400 bg-white'
                       : isDark
-                      ? 'border-transparent bg-[#262523]'
-                      : 'border-stone-200 bg-white'
-                  } ${
-                    error
-                      ? isDark
-                        ? 'border-stone-300 text-stone-100'
-                        : 'border-stone-900 text-stone-900'
-                      : ''
+                      ? 'border-white/[0.06] bg-[#262523]'
+                      : 'border-black/[0.07] bg-white'
                   }`}
                 >
                   <AnimatePresence mode="wait">
@@ -266,10 +264,10 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
           {error && (
             <div
               className={`flex items-center gap-2 text-xs font-medium animate-fadeIn ${
-                isDark ? 'text-stone-300' : 'text-stone-700'
+                isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
               }`}
             >
-              <AlertCircle className="w-3.5 h-3.5" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>Incorrect PIN. Please try again.</span>
             </div>
           )}
