@@ -1,5 +1,6 @@
-const CACHE_NAME = 'mse24-routine-v10';
+const CACHE_NAME = 'mse24-routine-v11';
 const STATIC_PRECACHE_URLS = [
+  '/',
   '/manifest.json',
   '/icon.svg',
   '/favicon.ico',
@@ -19,7 +20,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_PRECACHE_URLS))
+      .then((cache) =>
+        Promise.allSettled(
+          STATIC_PRECACHE_URLS.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+          )
+        )
+      )
       .catch(() => {})
   );
 });
@@ -66,10 +73,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for other cross-origin requests (e.g. Google Fonts)
+  // Cache Google Fonts stylesheets and font files so Inter & Newsreader persist offline
+  const isGoogleFonts =
+    url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  if (isGoogleFonts) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const networkFetch = fetch(request)
+          .then((response) => {
+            if (response && (response.ok || response.type === 'opaque')) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => cached || new Response('', { status: 504 }));
+
+        return cached ? cached : networkFetch;
+      })
+    );
+    return;
+  }
+
+  // Network-first for other cross-origin requests
   if (url.origin !== self.location.origin) {
     event.respondWith(
-      fetch(request).catch(() => caches.match(request))
+      fetch(request).catch(() => caches.match(request).then((cached) => cached || Response.error()))
     );
     return;
   }
@@ -103,22 +132,35 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+        .catch(() =>
+          caches
+            .match(request)
+            .then((cached) => cached || caches.match('/'))
+            .then((fallback) =>
+              fallback ||
+              new Response('Offline — please reconnect once to cache the routine.', {
+                status: 503,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+              })
+            )
+        )
     );
     return;
   }
 
-  // Cache-first for static assets (hashed JS/CSS bundles, PNG/SVG icons, fonts)
+  // Cache-first for static assets (hashed JS/CSS bundles, PNG/SVG icons, local fonts)
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response && response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-        }
-        return response;
-      });
+      return fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((fallback) => fallback || Response.error()));
     })
   );
 });

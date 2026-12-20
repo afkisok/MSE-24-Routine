@@ -3,6 +3,8 @@
   "name": "MSE 2K24 Routine",
   "short_name": "MSE 2K24",
   "description": "MSE 2K24 Batch Routine — Dept. of Materials Science and Engineering, KUET.",
+  "lang": "en",
+  "categories": ["education", "productivity"],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

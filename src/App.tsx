@@ -2178,8 +2178,33 @@ export default function App() {
         isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
       }`}
     >
+      {/* Keyboard-only skip link for direct navigation to the routine */}
+      <a
+        href="#main-content"
+        className={`sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:text-xs focus:font-semibold focus:shadow-lg focus:outline-none focus:ring-2 ${
+          isDark
+            ? 'focus:bg-stone-100 focus:text-stone-900 focus:ring-stone-400'
+            : 'focus:bg-stone-900 focus:text-white focus:ring-stone-500'
+        }`}
+      >
+        Skip to schedule
+      </a>
+
+      {/* Polite screen-reader announcements for view, filter, and sync updates */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {`${isTermFinalView ? 'Term Finals view' : 'Weekly Routine view'}, ${selectedGroup}${
+          syncStatus.status === 'syncing'
+            ? ', syncing schedule'
+            : syncStatus.status === 'error'
+            ? ', showing saved offline schedule'
+            : ''
+        }`}
+      </div>
+
       {/* Unified background dashboard layer */}
       <motion.div
+        inert={isAnyModalOpen || undefined}
+        aria-hidden={isAnyModalOpen || undefined}
         style={
           isBackdropLayerActive && !shouldReduceMotion
             ? {
@@ -2214,7 +2239,7 @@ export default function App() {
           mastheadLines={mastheadLines}
         />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-4 sm:pb-6 flex flex-col overflow-x-clip">
+        <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-4 sm:pb-6 flex flex-col overflow-x-clip focus:outline-none">
         <AtAGlanceWidget
           events={events}
           onSelectEvent={setSelectedEvent}
@@ -2349,10 +2374,10 @@ export default function App() {
                   initial={isColdScheduleStartup ? { opacity: 0, scale: 0.94, y: 6 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={startupPopTransition(0.25)}
-                  className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden border transition-colors box-border shrink-0 ${
+                  className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden transition-colors box-border shrink-0 ${
                     isDark
-                      ? 'bg-[#100F0E] border-transparent shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
-                      : 'bg-[#EAE8E2] border-black/[0.045] shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
+                      ? 'bg-[#100F0E] border-0 shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
+                      : 'bg-[#EAE8E2] border-0 shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
                   }`}
                   role="tablist"
                   aria-label="Filter schedule by Section or Lab Group"
@@ -2445,10 +2470,10 @@ export default function App() {
                       ? 'Jump view to current operating hour'
                       : 'Jump view to next scheduled class'
                   }
-                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 border select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
+                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
                     isDark
-                      ? 'bg-[#1F1E1C] hover:bg-[#262523] text-stone-100 border-transparent shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)] focus-visible:ring-stone-400'
-                      : 'bg-white hover:bg-stone-50 text-stone-900 border-black/[0.055] shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)] focus-visible:ring-stone-500'
+                      ? 'bg-[#1F1E1C] hover:bg-[#262523] text-stone-100 border-0 shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)] focus-visible:ring-stone-400'
+                      : 'bg-white hover:bg-stone-50 text-stone-900 border-0 shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)] focus-visible:ring-stone-500'
                   }`}
                 >
                   {isNowMode ? (

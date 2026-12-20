@@ -370,13 +370,61 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     onClose();
   }, [onClose]);
 
-  // Escape key dismissal
+  // Escape key dismissal + Tab focus trap + focus restoration
   useEffect(() => {
+    const previouslyFocused =
+      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const cardEl = sheetCardRef.current;
+    if (cardEl) {
+      cardEl.focus({ preventScroll: true });
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        handleClose();
+        return;
+      }
+
+      if (e.key !== 'Tab' || !sheetCardRef.current) return;
+
+      const focusable = Array.from(
+        sheetCardRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        sheetCardRef.current.focus({ preventScroll: true });
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (e.shiftKey) {
+        if (active === first || active === sheetCardRef.current || !sheetCardRef.current.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !sheetCardRef.current.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
+    };
   }, [handleClose]);
 
   const handleDragStart = () => {
@@ -486,14 +534,15 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           overscrollBehaviorY: 'contain',
         }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed bottom-0 inset-x-0 mx-auto sm:relative sm:bottom-auto sm:inset-x-auto sm:mx-0 z-10 w-full max-w-lg origin-bottom sm:origin-center overflow-visible will-change-transform transform-gpu pointer-events-auto overscroll-none touch-pan-y"
+        tabIndex={-1}
+        className="fixed bottom-0 inset-x-0 mx-auto sm:relative sm:bottom-auto sm:inset-x-auto sm:mx-0 z-10 w-full max-w-lg origin-bottom sm:origin-center overflow-visible will-change-transform transform-gpu pointer-events-auto overscroll-none touch-pan-y focus:outline-none"
       >
         <div
           data-modal-scrollable="true"
-          className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] border border-b-0 sm:border-b overscroll-contain overscroll-x-none touch-pan-y no-scrollbar ${
+          className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] overscroll-contain overscroll-x-none touch-pan-y no-scrollbar ${
             isDark
-              ? 'bg-[#1F1E1C] border-transparent text-stone-100 shadow-[0_-14px_44px_-8px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.08)] sm:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
-              : 'bg-white border-black/[0.065] text-stone-900 shadow-[0_-10px_36px_-8px_rgba(28,25,23,0.16)] sm:shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
+              ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_-14px_44px_-8px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.08)] sm:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
+              : 'bg-white border-0 text-stone-900 shadow-[0_-10px_36px_-8px_rgba(28,25,23,0.16)] sm:shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
           } ${sheetClassName}`}
         >
           <div className="shrink-0">
@@ -506,10 +555,10 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         {/* Dedicated solid bottom skirt anchored directly below the draggable sheet so upward overscroll never reveals background */}
         <div
           aria-hidden="true"
-          className={`sm:hidden pointer-events-none absolute top-full left-0 right-0 -mt-px h-40 z-20 border-x ${
+          className={`sm:hidden pointer-events-none absolute top-full left-0 right-0 -mt-px h-40 z-20 ${
             isDark
-              ? 'bg-[#1F1E1C] border-transparent'
-              : 'bg-white border-black/[0.065]'
+              ? 'bg-[#1F1E1C] border-x-0'
+              : 'bg-white border-x-0'
           }`}
         />
       </motion.div>

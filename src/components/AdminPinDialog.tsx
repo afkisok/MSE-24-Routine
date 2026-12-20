@@ -150,12 +150,12 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         }
       }}
       aria-labelledby="pin-dialog-title"
-      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-sm m-auto p-0 rounded-3xl border select-none overflow-hidden ${
+      className={`native-modal-dialog w-[calc(100%-2rem)] max-w-sm m-auto p-0 rounded-3xl select-none overflow-hidden ${
         shake ? 'animate-shake' : ''
       } ${
         isDark
-          ? 'bg-[#1F1E1C] border-transparent text-stone-100 shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
-          : 'bg-white border-black/[0.065] text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
+          ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
+          : 'bg-white border-0 text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col">
@@ -226,7 +226,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                         : 'border-stone-400 bg-white'
                       : isDark
                       ? 'border-transparent bg-[#262523]'
-                      : 'border-black/[0.065] bg-white'
+                      : 'border-transparent bg-white'
                   }`}
                 >
                   <AnimatePresence mode="wait">

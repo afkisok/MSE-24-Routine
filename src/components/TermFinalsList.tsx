@@ -68,12 +68,12 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
           ? ({ '--startup-delay': `${Math.round(baseDelay * 1000)}ms` } as React.CSSProperties)
           : undefined
       }
-      className={`rounded-[var(--se-tray-radius)] p-2 border select-none transition-colors ${
+      className={`rounded-[var(--se-tray-radius)] p-2 select-none transition-colors ${
         useStartupTiming ? 'startup-shell-in' : ''
       } ${
         isDark
-          ? 'bg-[#100F0E] border-transparent shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
-          : 'bg-[#EAE8E2] border-black/[0.045] shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
+          ? 'bg-[#100F0E] border-0 shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
+          : 'bg-[#EAE8E2] border-0 shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
       }`}
     >
       <div className="flex flex-col gap-2">
@@ -112,14 +112,15 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                   onHoverEnd={() => {
                     setHoveredDateISO((prev) => (prev === group.dateISO ? null : prev));
                   }}
-                  className={`w-full h-full rounded-xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,border-color,box-shadow] duration-200 ease-out border ${
+                  aria-current={isNextDate ? 'date' : undefined}
+                  className={`w-full h-full rounded-xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,border-color,box-shadow] duration-200 ease-out ${
                     isNextDate
                       ? isDark
-                        ? 'bg-stone-100 border-transparent text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.42)] group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.5)]'
-                        : 'bg-stone-900 border-transparent text-white shadow-[0_2px_6px_rgba(28,25,23,0.2)] group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_4px_12px_-3px_rgba(28,25,23,0.24)]'
+                        ? 'bg-stone-100 border-0 text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.42)] group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.5)]'
+                        : 'bg-stone-900 border-0 text-white shadow-[0_2px_6px_rgba(28,25,23,0.2)] group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_4px_12px_-3px_rgba(28,25,23,0.24)]'
                       : isDark
-                      ? 'bg-[#201F1D] border-transparent text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] group-hover/row:bg-[#262523] hover:bg-[#272624] hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.48)]'
-                      : 'bg-white border-black/[0.05] text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05)] group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:border-black/[0.075] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.09)]'
+                      ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] group-hover/row:bg-[#262523] hover:bg-[#272624] hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.48)]'
+                      : 'bg-white border-0 text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05)] group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.09)]'
                   }`}
                 >
                   <span className="text-sm font-bold tracking-tight leading-none whitespace-nowrap">
@@ -170,16 +171,26 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                           onSelectExam(exam);
                         }
                       }}
-                      className={`group/exam w-full rounded-xl p-4 sm:px-5 sm:py-3.5 border transition-[background-color,border-color,box-shadow,color] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-1 ${
+                      aria-label={[
+                        isCancelled ? 'Canceled' : isPast ? 'Past' : null,
+                        exam.courseCode,
+                        exam.courseTitle || null,
+                        'Term Final',
+                        `${group.weekdayShort}, ${group.displayDate}, ${timeWindow}`,
+                        !isCancelled ? (exam.room ? `Room ${formatCompactRoom(exam.room)}` : 'Room TBA') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                      className={`group/exam w-full rounded-xl p-4 sm:px-5 sm:py-3.5 transition-[background-color,border-color,box-shadow,color] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-1 ${
                         isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'
                       } ${
                         isCancelled
                           ? isDark
-                            ? 'bg-transparent border-dashed border-stone-700 text-stone-500 hover:bg-white/[0.035] hover:border-stone-500 hover:text-stone-400'
-                            : 'bg-transparent border-dashed border-stone-300 text-stone-400 hover:bg-black/[0.03] hover:border-stone-400 hover:text-stone-500'
+                            ? 'bg-transparent border border-dashed border-stone-700 text-stone-500 hover:bg-white/[0.035] hover:border-stone-500 hover:text-stone-400'
+                            : 'bg-transparent border border-dashed border-stone-300 text-stone-400 hover:bg-black/[0.03] hover:border-stone-400 hover:text-stone-500'
                           : isDark
-                          ? 'bg-[#201F1D] border-transparent text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624] hover:shadow-[0_5px_16px_-4px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'bg-white border-black/[0.05] text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05)] hover:bg-[#FAF9F7] hover:border-black/[0.075] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.1),0_1px_2px_rgba(28,25,23,0.04)]'
+                          ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624] hover:shadow-[0_5px_16px_-4px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)]'
+                          : 'bg-white border-0 text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05)] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.1),0_1px_2px_rgba(28,25,23,0.04)]'
                       }`}
                     >
                       {/* 1. Top Metadata Line: Time Window */}

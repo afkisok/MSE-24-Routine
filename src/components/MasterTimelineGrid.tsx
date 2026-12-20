@@ -793,12 +793,12 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
             ? ({ '--startup-delay': `${Math.round(baseDelay * 1000)}ms` } as React.CSSProperties)
             : undefined
         }
-        className={`routine-matrix-shell relative rounded-[var(--se-tray-radius)] overflow-hidden flex items-stretch select-none border transition-colors ${
+        className={`routine-matrix-shell relative rounded-[var(--se-tray-radius)] overflow-hidden flex items-stretch select-none transition-colors ${
           useStartupTiming ? 'startup-shell-in' : ''
         } ${
           isDark
-            ? 'bg-[#100F0E] border-transparent'
-            : 'bg-[#EAE8E2] border-black/[0.045]'
+            ? 'bg-[#100F0E] border-0'
+            : 'bg-[#EAE8E2] border-0'
         }`}
       >
       {/* Subtle recessed tray inner shadow overlay (rendered above opaque rail/track edges) */}
@@ -883,11 +883,11 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               : 'bg-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.2)]'
             : isDark
             ? isScrolled
-              ? 'bg-[#201F1D] group-hover:bg-[#272624] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
-              : 'bg-[#201F1D] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
+              ? 'bg-[#1D1C1A] group-hover:bg-[#272624] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
+              : 'bg-[#1D1C1A] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
             : isScrolled
-            ? 'bg-white group-hover:bg-stone-50 shadow-[0_1px_2px_rgba(28,25,23,0.05),inset_0_0_0_1px_rgba(28,25,23,0.05)]'
-            : 'bg-white shadow-[0_1px_2px_rgba(28,25,23,0.05),inset_0_0_0_1px_rgba(28,25,23,0.05)]';
+            ? 'bg-white group-hover:bg-stone-50 shadow-[0_1px_2px_rgba(28,25,23,0.05)]'
+            : 'bg-white shadow-[0_1px_2px_rgba(28,25,23,0.05)]';
 
           const textColorClass = isToday
             ? isDark

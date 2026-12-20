@@ -42,8 +42,8 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       --text-muted: #78716C;
       --text-subtle: #A8A29E;
       --divider: rgba(0, 0, 0, 0.06);
-      --border-card: rgba(0, 0, 0, 0.055);
-      --border-tray: rgba(0, 0, 0, 0.045);
+      --border-card: transparent;
+      --border-tray: transparent;
       --crimson: #9E2C2C;
       --crimson-ink: #FFFFFF;
       --radius-md: 0.375rem;
@@ -57,7 +57,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       color-scheme: dark;
       --canvas: #161514;
       --tray: #100F0E;
-      --surface: #201F1D;
+      --surface: #1D1C1A;
       --surface-hover: #272624;
       --text: #F5F5F4;
       --text-muted: #A8A29E;
@@ -137,82 +137,87 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
     .tray-surface {
       background-color: var(--tray);
-      border: 1px solid var(--border-tray);
+      border: 0;
       box-shadow: inset 0 3px 18px rgba(24, 23, 22, 0.035), inset 0 1px 6px rgba(24, 23, 22, 0.02);
     }
 
     html.dark .tray-surface {
+      border-width: 0;
       box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.22), inset 0 1px 6px rgba(0, 0, 0, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
     }
 
     .hero-surface {
       background-color: var(--surface);
-      border: 1px solid var(--border-card);
+      border: 0;
       box-shadow: 0 2px 6px rgba(28, 25, 23, 0.045), 0 12px 28px -6px rgba(28, 25, 23, 0.1);
       transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .hero-surface-interactive:hover {
       background-color: var(--surface-hover);
-      border-color: rgba(0, 0, 0, 0.08);
       box-shadow: 0 4px 10px rgba(28, 25, 23, 0.065), 0 16px 34px -8px rgba(28, 25, 23, 0.13);
       transform: translateY(-1.5px);
     }
 
     html.dark .hero-surface {
+      border-width: 0;
       border-color: transparent;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 16px 36px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.075);
     }
 
     html.dark .hero-surface-interactive:hover {
       background-color: #262523;
+      border-width: 0;
       border-color: transparent;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 20px 42px -8px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.095);
     }
 
     .secondary-surface {
       background-color: var(--surface);
-      border: 1px solid rgba(0, 0, 0, 0.05);
+      border: 0;
       box-shadow: 0 1px 4px rgba(28, 25, 23, 0.035), 0 4px 10px -3px rgba(28, 25, 23, 0.055);
     }
 
     html.dark .secondary-surface {
       background-color: #1D1C1A;
+      border-width: 0;
       border-color: transparent;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), 0 6px 16px -4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .pill-surface {
       background-color: var(--surface);
-      border: 1px solid var(--border-card);
+      border: 0;
       box-shadow: 0 1px 3px rgba(28, 25, 23, 0.055), 0 3px 8px -2px rgba(28, 25, 23, 0.04);
     }
 
     html.dark .pill-surface {
       background-color: #1F1E1C;
+      border-width: 0;
       border-color: transparent;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.055);
     }
 
     .tile-surface {
       background-color: var(--surface);
-      border: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 4px -2px rgba(28, 25, 23, 0.04);
+      border: 0;
+      box-shadow: none;
       transition: background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .tile-surface:hover {
       background-color: var(--surface-hover);
-      border-color: rgba(0, 0, 0, 0.08);
     }
 
     html.dark .tile-surface {
+      border-width: 0;
       border-color: transparent;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), 0 2px 6px -2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     html.dark .tile-surface:hover {
       background-color: var(--surface-hover);
+      border-width: 0;
       border-color: transparent;
     }
 
@@ -230,7 +235,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
     .modal-sheet-surface {
       background-color: var(--surface);
-      border: 1px solid rgba(0, 0, 0, 0.065);
+      border: 0;
       box-shadow: 0 -10px 36px -8px rgba(28, 25, 23, 0.16);
     }
 
@@ -242,6 +247,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
     html.dark .modal-sheet-surface {
       background-color: #1F1E1C;
+      border-width: 0;
       border-color: transparent;
       box-shadow: 0 -14px 44px -8px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
@@ -447,7 +453,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
   </main>
 
   <!-- Minimal Read-Only Bottom Sheet Modal -->
-  <div id="event-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" onclick="closeModal()">
+  <div id="event-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-subject" onclick="closeModal()">
     <div id="modal-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-[6px]"></div>
     <div id="modal-sheet" class="modal-sheet-surface relative z-10 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto no-scrollbar text-stone-900 dark:text-stone-100" onclick="event.stopPropagation()">
       <!-- Grab Indicator -->

@@ -338,12 +338,12 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
             opacity: showLiveIndicator ? indicatorOpacity : 0,
             scale: indicatorScale,
           }}
-          className={`w-10 h-10 rounded-full flex items-center justify-center border transition-colors duration-200 ${
+          className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${
             isDark
-              ? `bg-[#1F1E1C] border-transparent shadow-[0_6px_18px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.075)] ${
+              ? `bg-[#1F1E1C] border-0 shadow-[0_6px_18px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.075)] ${
                   isArmed ? 'text-stone-100' : 'text-stone-400'
                 }`
-              : `bg-white border-black/[0.06] shadow-[0_4px_14px_rgba(28,25,23,0.12),0_1px_3px_rgba(28,25,23,0.06)] ${
+              : `bg-white border-0 shadow-[0_4px_14px_rgba(28,25,23,0.12),0_1px_3px_rgba(28,25,23,0.06)] ${
                   isArmed ? 'text-stone-900' : 'text-stone-500'
                 }`
           }`}

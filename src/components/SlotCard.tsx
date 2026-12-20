@@ -498,10 +498,10 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         : 'bg-transparent border-transparent text-stone-900 hover:bg-black/[0.025]';
     }
 
-    // Active Classes & Exams (unified crisp stone surface)
+    // Active Classes & Exams (unified crisp stone surface, flat with no outer drop shadow between tiles)
     return isDark
-      ? 'bg-[#201F1D] border-transparent text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624]'
-      : 'bg-white border-black/[0.05] text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05),0_2px_4px_-2px_rgba(28,25,23,0.04)] hover:bg-stone-50 hover:border-black/[0.08]';
+      ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624]'
+      : 'bg-white border-0 text-stone-900 shadow-none hover:bg-stone-50';
   };
 
   let labFallbackLabel = 'Lab';
@@ -551,6 +551,16 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
           }
         }}
         title={titleText}
+        aria-label={[
+          isCancelled ? 'Canceled' : null,
+          event.subject,
+          isExam ? 'Exam' : isLab ? 'Lab' : 'Lecture',
+          meta.groupVariant ? `Group ${meta.groupVariant}` : null,
+          `${event.day}, ${formatTo12Hour(event.startTime)} to ${formatTo12Hour(event.endTime)}`,
+          event.room ? `Room ${formatCompactRoom(event.room)}` : null,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         className={`slot-card-tactile relative w-full h-full select-none cursor-pointer ${radiusClass} overflow-visible focus-visible:outline-none focus-visible:ring-1 ${
           isDimmed ? 'opacity-25' : 'opacity-100'
         } ${isDark ? 'focus-visible:ring-stone-100' : 'focus-visible:ring-stone-900'}`}
@@ -558,7 +568,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         <div
           ref={isCancelled ? undefined : innerRef}
           style={tileEntranceStyle}
-          className={`relative w-full h-full ${radiusClass} border transition-[color,background-color,border-color] duration-200 ease-out group overflow-visible ${
+          className={`relative w-full h-full ${radiusClass} transition-[color,background-color,border-color] duration-200 ease-out group overflow-visible ${
             shouldAnimateEntrance ? 'startup-tile-in' : ''
           } ${!isCancelled && isHighlightActive ? 'will-change-transform' : ''} ${getThemeClasses()}`}
         >

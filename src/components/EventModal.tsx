@@ -49,6 +49,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
     <BottomSheetModal
       onClose={onClose}
       theme={theme}
+      ariaLabelledBy="event-modal-title"
       sheetClassName="p-5 sm:p-6 overflow-y-auto no-scrollbar"
       renderHeader={(grabHandle) => (
         <>
@@ -98,6 +99,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
     >
       {/* Course Title */}
       <motion.h2
+        id="event-modal-title"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}

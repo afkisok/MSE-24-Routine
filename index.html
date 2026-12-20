@@ -32,6 +32,11 @@
           document.documentElement.classList.add('dark');
         }
         document.documentElement.style.colorScheme = isDarkPref ? 'dark' : 'light';
+        var initialThemeColor = isDarkPref ? '#161514' : '#F4F3EF';
+        var metaTheme = document.createElement('meta');
+        metaTheme.name = 'theme-color';
+        metaTheme.content = initialThemeColor;
+        document.head.appendChild(metaTheme);
       } catch (e) {}
     </script>
   </head>

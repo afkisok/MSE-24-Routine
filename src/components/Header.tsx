@@ -311,10 +311,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             transition={startupPopTransition(0.05)}
             role="group"
             aria-label="Schedule sync and appearance controls"
-            className={`h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 border select-none transition-[background-color,box-shadow,border-color] duration-200 ${
+            className={`h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none transition-[background-color,box-shadow,border-color] duration-200 ${
               isDark
-                ? 'bg-[#1F1E1C] border-transparent shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)]'
-                : 'bg-white border-black/[0.055] shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)]'
+                ? 'bg-[#1F1E1C] border-0 shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)]'
+                : 'bg-white border-0 shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)]'
             }`}
           >
             {/* Discreet Manual Refresh Half */}
@@ -332,7 +332,12 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   ? 'Syncing latest routine data...'
                   : 'Refresh routine schedule'
               }
-              aria-label="Refresh routine schedule"
+              aria-label={
+                syncStatus.status === 'syncing'
+                  ? 'Syncing routine schedule'
+                  : 'Refresh routine schedule'
+              }
+              aria-busy={syncStatus.status === 'syncing'}
               className={`relative overflow-hidden h-full w-[42px] pl-0.5 pr-0 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                 isDark
                   ? 'text-stone-300 hover:text-stone-100 hover:bg-[#262523] focus-visible:ring-stone-400'
