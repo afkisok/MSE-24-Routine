@@ -492,8 +492,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           data-modal-scrollable="true"
           className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] border border-b-0 sm:border-b overscroll-contain overscroll-x-none touch-pan-y no-scrollbar ${
             isDark
-              ? 'bg-[#1E1D1C] border-white/[0.06] text-stone-100 shadow-[0_-12px_40px_-8px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.06)] sm:shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.06)]'
-              : 'bg-white border-black/[0.07] text-stone-900 shadow-[0_-10px_36px_-8px_rgba(28,25,23,0.16)] sm:shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
+              ? 'bg-[#1F1E1C] border-transparent text-stone-100 shadow-[0_-14px_44px_-8px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.08)] sm:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
+              : 'bg-white border-black/[0.065] text-stone-900 shadow-[0_-10px_36px_-8px_rgba(28,25,23,0.16)] sm:shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
           } ${sheetClassName}`}
         >
           <div className="shrink-0">
@@ -508,8 +508,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           aria-hidden="true"
           className={`sm:hidden pointer-events-none absolute top-full left-0 right-0 -mt-px h-40 z-20 border-x ${
             isDark
-              ? 'bg-[#1E1D1C] border-white/[0.06]'
-              : 'bg-white border-black/[0.07]'
+              ? 'bg-[#1F1E1C] border-transparent'
+              : 'bg-white border-black/[0.065]'
           }`}
         />
       </motion.div>

@@ -57,7 +57,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
           {/* Top Header Strip: Natural Human Phrasing in Uppercase Micro-Tracking */}
           <div
             className={`pb-4 mb-4 border-b transition-colors ${
-              isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
+              isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'
             }`}
           >
             <div
@@ -101,7 +101,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
-        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
+        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug text-balance mb-4 ${
           isCancelled
             ? 'line-through text-stone-500'
             : isDark
@@ -115,7 +115,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
       {/* Borderless Vertical Metadata List with 1px Dividers */}
       <div
         className={`flex flex-col divide-y pb-[env(safe-area-inset-bottom)] sm:pb-0 ${
-          isDark ? 'divide-white/[0.07]' : 'divide-black/[0.07]'
+          isDark ? 'divide-white/[0.075]' : 'divide-black/[0.06]'
         }`}
       >
         {/* SYLLABUS / REPORT DUE (first borderless row above TIME when notes exist) */}
@@ -123,7 +123,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ ...VIEW_TRANSITION, delay: 0.08 }}
+            transition={{ ...VIEW_TRANSITION, delay: 0.075 }}
             className="py-4 first:pt-0 last:pb-0"
           >
             <div
@@ -134,7 +134,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               {isLab ? 'Report Due' : 'Syllabus'}
             </div>
             <div
-              className={`text-sm font-medium mt-2 leading-relaxed space-y-2 ${
+              className={`text-sm font-medium mt-2 leading-relaxed text-pretty space-y-2 ${
                 isDark ? 'text-stone-100' : 'text-stone-900'
               }`}
             >
@@ -149,7 +149,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.12 : 0.08 }}
+          transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.11 : 0.075 }}
           className="py-4 first:pt-0 last:pb-0 grid grid-cols-2 gap-4"
         >
           <div className="min-w-0">
@@ -178,7 +178,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
               Room
             </div>
             <div
-              className={`text-sm font-semibold mt-2 font-sans ${
+              className={`text-sm font-semibold mt-2 font-sans tabular-nums ${
                 isDark ? 'text-stone-100' : 'text-stone-900'
               }`}
             >
@@ -192,7 +192,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.16 : 0.12 }}
+            transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.145 : 0.11 }}
             className="py-4 last:pb-0"
           >
             <div

@@ -798,7 +798,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         } ${
           isDark
             ? 'bg-[#100F0E] border-transparent'
-            : 'bg-[#EAE8E2] border-transparent'
+            : 'bg-[#EAE8E2] border-black/[0.045]'
         }`}
       >
       {/* Subtle recessed tray inner shadow overlay (rendered above opaque rail/track edges) */}
@@ -806,8 +806,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 rounded-[var(--se-tray-radius)] z-[25] ${
           isDark
-            ? 'shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
-            : 'shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'
+            ? 'shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
+            : 'shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
         }`}
       />
 
@@ -815,7 +815,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute top-11 left-0 right-0 h-px z-[25] transition-colors ${
-          isDark ? 'bg-white/[0.06]' : 'bg-black/[0.06]'
+          isDark ? 'bg-white/[0.075]' : 'bg-black/[0.065]'
         }`}
       />
 
@@ -876,18 +876,18 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           const surfaceBgClass = isToday
             ? isDark
               ? isScrolled
-                ? 'bg-stone-100 group-hover:bg-stone-200 shadow-[0_1px_3px_rgba(0,0,0,0.32)]'
-                : 'bg-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.32)]'
+                ? 'bg-stone-100 group-hover:bg-stone-200 shadow-[0_2px_6px_rgba(0,0,0,0.42)]'
+                : 'bg-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.42)]'
               : isScrolled
-              ? 'bg-stone-900 group-hover:bg-stone-800 shadow-[0_1px_3px_rgba(28,25,23,0.18)]'
-              : 'bg-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.18)]'
+              ? 'bg-stone-900 group-hover:bg-stone-800 shadow-[0_2px_6px_rgba(28,25,23,0.2)]'
+              : 'bg-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.2)]'
             : isDark
             ? isScrolled
-              ? 'bg-[#1E1D1C] group-hover:bg-[#262523] shadow-[0_1px_2px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.035)]'
-              : 'bg-[#1E1D1C] shadow-[0_1px_2px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.035)]'
+              ? 'bg-[#201F1D] group-hover:bg-[#272624] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
+              : 'bg-[#201F1D] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
             : isScrolled
-            ? 'bg-white group-hover:bg-stone-50 shadow-[0_1px_2px_rgba(28,25,23,0.045)]'
-            : 'bg-white shadow-[0_1px_2px_rgba(28,25,23,0.045)]';
+            ? 'bg-white group-hover:bg-stone-50 shadow-[0_1px_2px_rgba(28,25,23,0.05),inset_0_0_0_1px_rgba(28,25,23,0.05)]'
+            : 'bg-white shadow-[0_1px_2px_rgba(28,25,23,0.05),inset_0_0_0_1px_rgba(28,25,23,0.05)]';
 
           const textColorClass = isToday
             ? isDark
@@ -988,7 +988,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                 key={`gridline-${marker.timeStr}`}
                 style={{ left: `${marker.leftPercent}%` }}
                 className={`absolute top-0 bottom-0 w-px border-l ${
-                  isDark ? 'border-white/[0.05]' : 'border-black/[0.05]'
+                  isDark ? 'border-white/[0.055]' : 'border-black/[0.055]'
                 }`}
               />
             ))}
@@ -1017,7 +1017,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     aria-hidden={isCollidingWithNow || undefined}
                     className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 flex items-center text-[10px] font-sans font-medium whitespace-nowrap tabular-nums leading-none pointer-events-none transition-opacity duration-200 ${
                       isCollidingWithNow ? 'opacity-0' : 'opacity-100'
-                    } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
+                    } ${isDark ? 'text-stone-400/90' : 'text-stone-500'}`}
                   >
                     <span
                       style={

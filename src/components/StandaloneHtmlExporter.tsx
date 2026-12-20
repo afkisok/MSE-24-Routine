@@ -82,15 +82,15 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
       aria-labelledby="exporter-dialog-title"
       className={`native-modal-dialog w-[calc(100%-2rem)] max-w-2xl m-auto p-0 rounded-3xl max-h-[90vh] border select-none overflow-hidden ${
         isDark
-          ? 'bg-[#1E1D1C] border-white/[0.07] text-stone-100 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.06)]'
-          : 'bg-white border-black/[0.07] text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
+          ? 'bg-[#1F1E1C] border-transparent text-stone-100 shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
+          : 'bg-white border-black/[0.065] text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
         {/* Flat Uppercase Eyebrow Strip */}
         <div
           className={`flex items-center justify-between gap-4 pb-4 mb-4 border-b transition-colors ${
-            isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
+            isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'
           }`}
         >
           <span
@@ -155,10 +155,10 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
             whileHover={{ y: -1, scale: 1.01 }}
             whileTap={{ scale: 0.97 }}
             transition={TACTILE_SPRING}
-            className={`h-10 px-4 text-xs rounded-xl cursor-pointer font-sans font-medium inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+            className={`h-10 px-4 text-xs rounded-xl border cursor-pointer font-sans font-medium inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-[#262523] hover:bg-[#2F2D2A] text-stone-200 hover:text-stone-100 focus-visible:ring-stone-500'
-                : 'bg-[#F4F3EF] hover:bg-[#EAE8E2] text-stone-700 hover:text-stone-900 focus-visible:ring-stone-900'
+                ? 'bg-[#262523] border-transparent hover:bg-[#2F2D2A] text-stone-200 hover:text-stone-100 focus-visible:ring-stone-500'
+                : 'bg-[#F4F3EF] border-black/[0.05] hover:bg-[#EAE8E2] text-stone-700 hover:text-stone-900 focus-visible:ring-stone-900'
             }`}
           >
             <Download className="w-3.5 h-3.5" />
@@ -170,7 +170,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         <div
           className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-4 font-mono text-[11px] border transition-colors ${
             isDark
-              ? 'border-white/[0.06] bg-[#161514] text-stone-300'
+              ? 'border-transparent bg-[#161514] text-stone-300'
               : 'border-black/[0.06] bg-[#F4F3EF] text-stone-700'
           }`}
         >
@@ -185,7 +185,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
 
         <div
           className={`mt-4 pt-4 flex items-center justify-between text-[11px] font-sans border-t transition-colors ${
-            isDark ? 'border-white/[0.07] text-stone-500' : 'border-black/[0.07] text-stone-400'
+            isDark ? 'border-white/[0.075] text-stone-500' : 'border-black/[0.06] text-stone-400'
           }`}
         >
           <span>Ready for offline viewing or static hosting.</span>

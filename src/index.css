@@ -23,12 +23,21 @@
     background-color: #F4F3EF;
     color: #161514;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
     overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
     transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  /* Activate Newsreader optical sizing across display masthead and section heads */
+  [class*="Newsreader"] {
+    font-optical-sizing: auto;
   }
 
   #root {
@@ -80,70 +89,6 @@ body::-webkit-scrollbar,
   height: 0;
 }
 
-/* Utility Buttons & Controls */
-.aviation-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: #1C1917;
-  color: #FAFAF9;
-  padding: 8px 16px;
-  border-radius: var(--radius-xl);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  border: 1px solid #1C1917;
-  transition: all 200ms ease;
-  cursor: pointer;
-  user-select: none;
-}
-.aviation-btn-primary:hover {
-  background-color: #292524;
-  border-color: #292524;
-}
-
-html.dark .aviation-btn-primary {
-  background-color: #F5F5F4;
-  color: #1C1917;
-  border-color: #F5F5F4;
-}
-html.dark .aviation-btn-primary:hover {
-  background-color: #E7E5E4;
-  border-color: #E7E5E4;
-}
-
-.aviation-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: #FFFFFF;
-  color: #1C1917;
-  padding: 8px 16px;
-  border-radius: var(--radius-xl);
-  font-size: 12px;
-  font-weight: 500;
-  border: 1px solid #D6D3D1;
-  transition: all 200ms ease;
-  cursor: pointer;
-  user-select: none;
-}
-.aviation-btn-secondary:hover {
-  background-color: #F5F5F4;
-  border-color: #A8A29E;
-}
-
-html.dark .aviation-btn-secondary {
-  background-color: #1C1A18;
-  color: #F5F5F4;
-  border-color: #292524;
-}
-html.dark .aviation-btn-secondary:hover {
-  background-color: #24211E;
-  border-color: #44403C;
-}
-
 /* Horizontal scrolling track container with native overscroll containment */
 .timeline-touch-track {
   touch-action: pan-x pan-y;
@@ -187,16 +132,8 @@ html.dark .aviation-btn-secondary:hover {
     --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
   }
 
-  [class*="rounded-"]:not([class*="rounded-full"]):not([class*="rounded-none"]),
-  .aviation-btn-primary,
-  .aviation-btn-secondary,
-  .badge-group {
+  [class*="rounded-"]:not([class*="rounded-full"]):not([class*="rounded-none"]) {
     corner-shape: superellipse(1.322);
-  }
-
-  .badge-group {
-    border-radius: 5px;
-    padding: 1.5px 5px;
   }
 }
 
@@ -715,31 +652,6 @@ html.dark .timeline-fade-right {
       rgba(16, 15, 14, 0.02) 82%,
       rgba(16, 15, 14, 0) 100%
     );
-}
-
-/* High-contrast utilitarian group micro-chip */
-.badge-group {
-  display: inline-flex;
-  align-items: center;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 1px 4px;
-  border-radius: 4px;
-  line-height: 1;
-  white-space: nowrap;
-  flex-shrink: 0;
-  border: 1px solid #D6D3D1;
-  background-color: #F5F5F4;
-  color: #44403C;
-}
-
-html.dark .badge-group {
-  background-color: #1C1A18;
-  color: #D6D3D1;
-  border-color: #44403C;
 }
 
 /* Shake animation for PIN error */

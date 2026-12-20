@@ -313,8 +313,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             aria-label="Schedule sync and appearance controls"
             className={`h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 border select-none transition-[background-color,box-shadow,border-color] duration-200 ${
               isDark
-                ? 'bg-[#1E1D1C] border-transparent shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.04)]'
-                : 'bg-white border-transparent shadow-[0_1px_2px_rgba(28,25,23,0.06),0_2px_6px_-1px_rgba(28,25,23,0.04)]'
+                ? 'bg-[#1F1E1C] border-transparent shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)]'
+                : 'bg-white border-black/[0.055] shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)]'
             }`}
           >
             {/* Discreet Manual Refresh Half */}
@@ -381,7 +381,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <span
               aria-hidden="true"
               className={`w-px h-[18px] shrink-0 transition-colors duration-200 ${
-                isDark ? 'bg-white/[0.1]' : 'bg-stone-900/[0.09]'
+                isDark ? 'bg-white/[0.11]' : 'bg-stone-900/[0.085]'
               }`}
             />
 

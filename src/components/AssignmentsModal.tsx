@@ -37,7 +37,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
           {/* Flat Uppercase Eyebrow */}
           <div
             className={`flex items-center justify-between pb-4 mb-4 border-b transition-colors ${
-              isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
+              isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'
             }`}
           >
             <span
@@ -64,7 +64,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
-        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
+        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug text-balance mb-4 ${
           isDark ? 'text-stone-100' : 'text-stone-900'
         }`}
       >
@@ -92,7 +92,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
         ) : (
           <div
             className={`flex flex-col divide-y ${
-              isDark ? 'divide-white/[0.07]' : 'divide-black/[0.07]'
+              isDark ? 'divide-white/[0.075]' : 'divide-black/[0.06]'
             }`}
           >
             {assignments.map((item, idx) => {
@@ -115,12 +115,12 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
                     ...VIEW_TRANSITION,
-                    delay: Math.min(idx * 0.045, 0.2),
+                    delay: Math.min(idx * 0.035, 0.175),
                   }}
                   className="assignment-row-contain py-4 first:pt-0 last:pb-0"
                 >
                   <h3
-                    className={`text-sm sm:text-base font-bold tracking-tight leading-snug ${
+                    className={`text-sm sm:text-base font-bold tracking-tight leading-snug text-balance ${
                       isDark ? 'text-stone-100' : 'text-stone-900'
                     }`}
                   >
@@ -129,7 +129,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
 
                   {syllabusLines.length > 0 && (
                     <div
-                      className={`mt-2 text-sm font-normal leading-relaxed space-y-2 ${
+                      className={`mt-2 text-sm font-normal leading-relaxed text-pretty space-y-2 ${
                         isDark ? 'text-stone-300' : 'text-stone-700'
                       }`}
                     >

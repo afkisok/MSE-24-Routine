@@ -1,12 +1,16 @@
-export function generateSingleFileHtml(): string {
+import { DEFAULT_ROUTINE_CSV_URL } from '../types/routine';
+
+export function generateSingleFileHtml(csvUrl?: string): string {
+  const endpointUrl = (csvUrl ?? DEFAULT_ROUTINE_CSV_URL).trim();
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MSE 2K24 — Academic Routine & Timetable (KUET)</title>
-  <meta name="description" content="MSE 2K24 / Batch '24 — Dept. of Materials Science and Engineering, KUET • 2nd Year 1st Term. Aviation utility schedule dashboard with dynamic timeline scaling, live Google Sheets CSV sync, and alternating week lab tracking." />
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MSE '24 — Academic Routine</title>
+  <meta name="description" content="MSE 2K24 / Batch '24 — Dept. of Materials Science and Engineering, KUET. Clean editorial academic routine with live Google Sheets sync." />
+
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -16,1550 +20,1331 @@ export function generateSingleFileHtml(): string {
         extend: {
           fontFamily: {
             sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
           },
-          colors: {
-            navy: '#0F172A',
-            teal: '#064E3B',
-            hairline: '#E2E8F0',
-            steel: '#334155',
-          }
-        }
-      }
-    }
+        },
+      },
+    };
   </script>
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Google Fonts: Newsreader & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
 
   <style>
+    :root {
+      --canvas: #F4F3EF;
+      --tray: #EAE8E2;
+      --surface: #FFFFFF;
+      --surface-hover: #FAF9F7;
+      --text: #161514;
+      --text-muted: #78716C;
+      --text-subtle: #A8A29E;
+      --divider: rgba(0, 0, 0, 0.06);
+      --border-card: rgba(0, 0, 0, 0.055);
+      --border-tray: rgba(0, 0, 0, 0.045);
+      --crimson: #9E2C2C;
+      --crimson-ink: #FFFFFF;
+      --radius-md: 0.375rem;
+      --radius-lg: 0.5rem;
+      --radius-xl: 0.75rem;
+      --radius-3xl: 1.5rem;
+      --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --canvas: #161514;
+      --tray: #100F0E;
+      --surface: #201F1D;
+      --surface-hover: #272624;
+      --text: #F5F5F4;
+      --text-muted: #A8A29E;
+      --text-subtle: #78716C;
+      --divider: rgba(255, 255, 255, 0.075);
+      --border-card: transparent;
+      --border-tray: transparent;
+      --crimson: #DC6B6B;
+      --crimson-ink: #100F0E;
+    }
+
+    @supports (corner-shape: superellipse(1.322)) {
+      :root {
+        --radius-md: 0.4375rem;
+        --radius-lg: 0.5625rem;
+        --radius-xl: 0.875rem;
+        --radius-3xl: 1.6875rem;
+        --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
+      }
+
+      [class*="rounded-"]:not([class*="rounded-full"]):not([class*="rounded-none"]) {
+        corner-shape: superellipse(1.322);
+      }
+    }
+
     * {
       box-sizing: border-box;
     }
-    body {
-      background-color: #FFFFFF;
-      color: #0F172A;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      overflow-x: hidden;
-      width: 100%;
-      max-width: 100vw;
-      transition: background-color 150ms ease, color 150ms ease;
-    }
-    html.dark body {
-      background-color: #0F172A;
-      color: #FFFFFF;
+
+    html {
+      font-size: 17px;
+      background-color: var(--canvas);
+      overflow-x: clip;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
 
-    .font-mono-numbers {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--canvas);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      transition: background-color 200ms ease, color 200ms ease;
     }
-    
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F8FAFC; border-radius: 2px; }
-    html.dark ::-webkit-scrollbar-track { background: #0B1120; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 2px; }
-    html.dark ::-webkit-scrollbar-thumb { background: #334155; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
-    html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .font-serif-display {
+      font-family: 'Newsreader', Georgia, serif;
+      font-optical-sizing: auto;
+    }
 
     .timeline-touch-track {
       touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch;
     }
 
-    /* High-contrast utilitarian group micro-chip */
-    .badge-group {
-      display: inline-flex;
-      align-items: center;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 8px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 1px 4px;
-      border-radius: 2px;
-      line-height: 1;
-      white-space: nowrap;
-      flex-shrink: 0;
-      border: 1px solid #34D399;
-      background-color: #ECFDF5;
-      color: #064E3B;
+    .tray-surface {
+      background-color: var(--tray);
+      border: 1px solid var(--border-tray);
+      box-shadow: inset 0 3px 18px rgba(24, 23, 22, 0.035), inset 0 1px 6px rgba(24, 23, 22, 0.02);
     }
 
-    html.dark .badge-group {
-      background-color: #1E293B;
-      color: #6EE7B7;
-      border-color: rgba(5, 150, 105, 0.7);
+    html.dark .tray-surface {
+      box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.22), inset 0 1px 6px rgba(0, 0, 0, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
     }
 
-    /* Narrow Exam Slot Optimization (< 35 mins) */
-    .compact-exam {
-      background-color: #D97706 !important;
-      border-color: #B45309 !important;
-      color: #FFFFFF !important;
+    .hero-surface {
+      background-color: var(--surface);
+      border: 1px solid var(--border-card);
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.045), 0 12px 28px -6px rgba(28, 25, 23, 0.1);
+      transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    html.dark .compact-exam {
-      background-color: #D97706 !important;
-      border-color: #F59E0B !important;
-      color: #FFFFFF !important;
+
+    .hero-surface-interactive:hover {
+      background-color: var(--surface-hover);
+      border-color: rgba(0, 0, 0, 0.08);
+      box-shadow: 0 4px 10px rgba(28, 25, 23, 0.065), 0 16px 34px -8px rgba(28, 25, 23, 0.13);
+      transform: translateY(-1.5px);
+    }
+
+    html.dark .hero-surface {
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 16px 36px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.075);
+    }
+
+    html.dark .hero-surface-interactive:hover {
+      background-color: #262523;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 20px 42px -8px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.095);
+    }
+
+    .secondary-surface {
+      background-color: var(--surface);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 1px 4px rgba(28, 25, 23, 0.035), 0 4px 10px -3px rgba(28, 25, 23, 0.055);
+    }
+
+    html.dark .secondary-surface {
+      background-color: #1D1C1A;
+      border-color: transparent;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), 0 6px 16px -4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .pill-surface {
+      background-color: var(--surface);
+      border: 1px solid var(--border-card);
+      box-shadow: 0 1px 3px rgba(28, 25, 23, 0.055), 0 3px 8px -2px rgba(28, 25, 23, 0.04);
+    }
+
+    html.dark .pill-surface {
+      background-color: #1F1E1C;
+      border-color: transparent;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    }
+
+    .tile-surface {
+      background-color: var(--surface);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 4px -2px rgba(28, 25, 23, 0.04);
+      transition: background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tile-surface:hover {
+      background-color: var(--surface-hover);
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+
+    html.dark .tile-surface {
+      border-color: transparent;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), 0 2px 6px -2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    html.dark .tile-surface:hover {
+      background-color: var(--surface-hover);
+      border-color: transparent;
+    }
+
+    .day-today-surface {
+      background-color: #1C1917;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.2);
+    }
+
+    html.dark .day-today-surface {
+      background-color: #F5F5F4;
+      color: #1C1917;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+    }
+
+    .modal-sheet-surface {
+      background-color: var(--surface);
+      border: 1px solid rgba(0, 0, 0, 0.065);
+      box-shadow: 0 -10px 36px -8px rgba(28, 25, 23, 0.16);
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet-surface {
+        box-shadow: 0 20px 50px -12px rgba(28, 25, 23, 0.22), 0 2px 8px rgba(28, 25, 23, 0.06);
+      }
+    }
+
+    html.dark .modal-sheet-surface {
+      background-color: #1F1E1C;
+      border-color: transparent;
+      box-shadow: 0 -14px 44px -8px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    @media (min-width: 640px) {
+      html.dark .modal-sheet-surface {
+        box-shadow: 0 26px 60px -12px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    .divider-line {
+      border-color: var(--divider);
+    }
+
+    @keyframes modalBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalSheetIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-backdrop-open {
+      animation: modalBackdropIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .modal-sheet-open {
+      animation: modalSheetIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes spinSoft {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .spin-soft {
+      animation: spinSoft 850ms linear infinite;
+    }
+
+    .edge-fade-left {
+      background: linear-gradient(to right, var(--tray) 0%, transparent 100%);
+    }
+
+    .edge-fade-right {
+      background: linear-gradient(to left, var(--tray) 0%, transparent 100%);
     }
   </style>
 </head>
-<body class="bg-white text-[#0F172A] min-h-screen antialiased selection:bg-slate-200 selection:text-slate-900">
+<body class="antialiased selection:bg-stone-200 selection:text-stone-900 dark:selection:bg-stone-800 dark:selection:text-stone-100">
 
-  <!-- 1. Top Aviation Telemetry Status Ribbon -->
-  <div id="telemetry-bar" class="border-b border-[#E2E8F0] bg-slate-50/80 px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 transition-colors">
-    <div class="flex items-center gap-2 flex-wrap">
-      <span id="radar-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#064E3B] border border-emerald-200 font-mono text-[10px] font-bold uppercase">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-        LIVE FEED
-      </span>
-      <span class="text-slate-300">|</span>
-      <span class="font-mono text-[11px] text-slate-900 font-bold" id="telemetry-deck-label">MSE 2K24 ROUTINE</span>
-    </div>
-
-    <div class="flex items-center gap-3 font-mono text-[11px]">
-      <div id="digital-clock-box" class="inline-flex items-center gap-1.5 text-slate-900 bg-white border border-[#E2E8F0] px-2 py-0.5 rounded-sm">
-        <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-        <span id="digital-clock" class="font-semibold tabular-nums">08:00:00 LOC</span>
-      </div>
-      <span class="text-slate-500 hidden md:inline">WINDOW: 08:00 – 17:00</span>
-    </div>
-  </div>
-
-  <!-- 2. Header with Flight Operations Deck & Data Link -->
-  <header id="main-header" class="bg-white border-b border-[#E2E8F0] sticky top-0 z-40 select-none shadow-2xs w-full transition-colors">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 w-full">
-      <div class="flex items-center gap-3 min-w-0">
-        <div id="brand-badge" class="w-9 h-9 rounded-sm bg-[#0F172A] text-white font-mono font-black text-xs flex items-center justify-center shrink-0 border border-[#0F172A] tracking-widest transition-colors">
-          B24
-        </div>
-        <div class="min-w-0">
-          <h1 id="brand-title" class="text-base sm:text-lg font-bold tracking-tight text-[#0F172A] leading-tight truncate transition-colors">
-            MSE 2K24 / Batch '24 Routine
-          </h1>
-          <div id="brand-subtitle" class="text-[11px] text-slate-500 font-mono truncate transition-colors">
-            Dept. of Materials Science and Engineering, KUET • 2nd Year 1st Term
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0 flex-wrap">
-        <!-- UTILITARIAN THEME TOGGLE BUTTON -->
-        <button
-          id="theme-toggle-btn"
-          onclick="toggleTheme()"
-          type="button"
-          title="Toggle between light and midnight navy dark utility theme"
-          class="font-sans font-bold uppercase text-[11px] sm:text-xs py-1.5 px-3 rounded-sm flex items-center justify-center gap-1.5 cursor-pointer tracking-wider transition-colors border select-none bg-white border-[#CBD5E1] text-[#0F172A] hover:bg-slate-50"
+  <!-- Header -->
+  <header class="relative z-20 select-none w-full">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-0 flex flex-col">
+      <div class="flex items-center justify-between gap-3">
+        <!-- MSE '24 Emblem -->
+        <div
+          aria-label="MSE '24 Routine"
+          class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 transition-colors"
         >
-          <span id="theme-label">[ THEME: LIGHT ]</span>
-        </button>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="120 95 348 395" fill="currentColor" class="w-5 h-5" aria-hidden="true">
+            <path d="M416.47,447.53h-52.76s-.04,28.55-.04,28.55h-93.55s.06-11.47.06-11.47c.08-16.73,7.53-31.72,17.57-44.75l20.86-27.08c11.2-14.53,18.4-29.96,18.15-48.62-.11-8.21-1.64-15.21-9.33-15.43-2.94-.08-5.34,1.2-7.16,3.84-1.08,2.78-2.15,5.99-2.16,9.17l-.06,25.14h-37.85c-1.19-15.79-.52-32.7,4.95-47.86,4.16-10.88,12.59-18.79,23.98-21.83,11.37-3.03,23.44-3.17,34.85-.2,11.25,2.93,20.13,10.09,25.42,20.26,3.79,7.28,5.02,14.88,5.44,23.07,1.09,20.99-5.35,40.83-18.22,57.3l-20,25.58c-4.66,5.96-8.78,11.93-12.05,18.8h48.4s.15-23.02.15-23.02l34.03-123.48,56.14.02v121.86s9.68.06,9.68.06l.03,30.04-9.71.14-.02,28.56h-36.79s0-28.63,0-28.63ZM416.49,417.45l-.14-89.74-21.14,89.63,21.29.11Z" />
+            <g>
+              <g>
+                <path d="M310.89,286.01c-10.49-3.06-17.95-10-21.81-19.95-2.69-6.94-4.35-14.19-4.41-21.8l-.18-24.59h35.65s0,23.7,0,23.7c0,3.02.72,5.96,1.71,8.68,1.58,2.5,4.01,3.43,6.86,3.53,4.27.16,7.68-2.49,8.21-6.87,1.39-11.5-.44-23.87-8.77-32.23l-14.36-14.4-15.08-14.64c-10.67-11.2-15.52-25.92-14.08-41.26.67-7.12,1.8-13.77,4.8-20.29,4.37-9.48,12.21-16.26,22.48-18.97,11.39-3.01,23.58-2.51,34.75,1.2,8.33,2.77,14.58,8.51,18.53,16.15,2.83,5.94,4.65,11.98,5.55,18.53l1.12,15.7h-36.76s-.04-12.63-.04-12.63c-.01-4.49-3.22-7.89-7.87-7.57-4.8-.35-8.24,3.22-8.18,8.19.07,5.55,2.37,11.03,6.55,15.08l19.93,19.32,13.93,14.43c7.01,8.26,11.66,17.95,12.94,28.85s.7,21.69-1.59,32.43c-1.18,5.53-3.09,10.49-5.78,15.44-4.12,7.59-11.11,12.92-19.66,14.99-11.33,2.74-23.07,2.29-34.46-1.03Z" />
+                <polygon points="449.56 210.63 415.53 210.64 415.5 251.88 453.29 251.96 453.28 287.16 378.76 287.08 378.76 106.71 450.98 106.68 450.98 141.58 415.49 141.6 415.54 176.66 449.54 176.67 449.56 210.63" />
+              </g>
+              <g>
+                <polygon points="245.5 287.16 245.43 157.88 224.79 287.13 192.4 287.16 170.63 158.82 170.5 287.17 137.9 287.14 137.89 106.72 192.79 106.67 207.98 216.06 223.02 106.69 278.46 106.7 278.46 287.15 245.5 287.16" />
+                <polygon points="173.67 319.82 173.74 350.43 135.45 350.43 135.45 320.68 145.92 295.61 167.49 295.6 160.76 319.79 173.67 319.82" />
+              </g>
+            </g>
+          </svg>
+        </div>
 
-        <button id="btn-jump-now" onclick="scrollToCurrentHour()" class="text-xs py-1.5 px-3 rounded-sm flex items-center gap-1.5 cursor-pointer transition-colors border bg-white text-[#0F172A] border-[#CBD5E1] hover:bg-slate-50">
-          <svg class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          <span>Jump to Now</span>
-        </button>
-      </div>
-    </div>
+        <!-- Grouped Refresh + Theme Pill -->
+        <div role="group" aria-label="Schedule sync and appearance controls" class="pill-surface h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none">
+          <button
+            id="btn-refresh"
+            type="button"
+            onclick="fetchAndSync()"
+            title="Refresh routine schedule"
+            aria-label="Refresh routine schedule"
+            class="h-full w-[42px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <svg id="refresh-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+          </button>
 
-    <!-- CSV DISPATCH LINK CONSOLE -->
-    <div id="csv-dispatch-deck" class="border-t border-[#E2E8F0] bg-slate-50/50 px-3 sm:px-6 py-2 w-full transition-colors">
-      <div class="max-w-7xl mx-auto w-full">
-        <div class="flex flex-col gap-1.5 w-full">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span id="csv-dispatch-label" class="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0F172A] uppercase transition-colors">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-              Google Sheets CSV Data Link
-            </span>
-            <span id="sync-status-indicator" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border bg-white text-slate-600 border-[#E2E8F0]">
-              STANDBY // READY
-            </span>
-          </div>
+          <span aria-hidden="true" class="w-px h-[18px] bg-stone-900/[0.085] dark:bg-white/[0.11] shrink-0"></span>
 
-          <!-- Input Bar with hairlines -->
-          <div class="w-full flex flex-col md:flex-row gap-2 max-w-full items-stretch md:items-center">
-            <div class="relative flex-1 min-w-0">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
-              </div>
-              <input
-                id="testing-csv-input"
-                type="text"
-                placeholder="Paste Google Sheets CSV link (https://docs.google.com/spreadsheets/d/.../export?format=csv)"
-                class="w-full bg-white text-[#0F172A] text-xs font-mono pl-8 pr-3 py-1.5 rounded-sm border border-[#CBD5E1] focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] focus:outline-none placeholder-slate-400 transition-all shadow-2xs"
-              />
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                id="btn-manual-sync"
-                onclick="fetchAndSync()"
-                class="text-xs py-1.5 px-3 rounded-sm flex-1 md:flex-initial bg-[#0F172A] text-white font-semibold transition-colors flex items-center gap-1.5 justify-center"
-                title="Execute manual fetch and sync"
-              >
-                <svg id="sync-icon" class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                <span>Sync Feed</span>
-              </button>
-              <button
-                id="btn-reset-baseline"
-                onclick="resetToBaselineDefault()"
-                class="text-xs py-1.5 px-2.5 rounded-sm text-slate-700 bg-white border border-[#CBD5E1] hover:bg-slate-50 flex-1 md:flex-initial transition-colors"
-                title="Reset to baseline schedule"
-              >
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
+          <button
+            id="btn-theme"
+            type="button"
+            onclick="toggleTheme()"
+            title="Switch light or dark theme"
+            aria-label="Toggle color theme"
+            class="h-full w-[42px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer"
+          >
+            <svg id="icon-moon" class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41" />
+            </svg>
+          </button>
         </div>
       </div>
+
+      <!-- Editorial Serif Masthead -->
+      <h1 id="masthead" class="font-serif-display mt-6 mb-0 text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] text-stone-900 dark:text-stone-100">
+        Your routine,<br />clarified<span class="text-[#9E2C2C] dark:text-[#DC6B6B]">.</span>
+      </h1>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 flex flex-col overflow-x-hidden">
-    <!-- 'UP NEXT' UPCOMING SESSIONS DEPARTURES WIDGET -->
-    <div id="at-a-glance-widget" class="bg-white border border-[#E2E8F0] rounded-sm p-4 mb-4 select-none shadow-2xs w-full max-w-full transition-colors">
-      <div id="at-a-glance-header" class="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-3">
-        <div class="flex items-center gap-2">
-          <div id="at-a-glance-icon" class="w-6 h-6 rounded-sm bg-[#0F172A] text-white flex items-center justify-center font-mono">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-          </div>
-          <div>
-            <h2 id="at-a-glance-title" class="text-sm font-bold text-[#0F172A] tracking-tight leading-tight uppercase font-mono transition-colors">
-              Upcoming Classes
-            </h2>
-            <p id="at-a-glance-subtitle" class="text-[11px] text-slate-500 font-mono transition-colors">
-              Next 3 scheduled sessions · MSE 2K24
-            </p>
-          </div>
-        </div>
-        <span class="text-[10px] font-mono font-semibold text-[#064E3B] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-sm uppercase">
-          Live Sync Active
-        </span>
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-0 pb-10 flex flex-col">
+    <!-- At-a-Glance Upcoming Section -->
+    <section class="mt-2 mb-6 select-none">
+      <div class="flex items-end justify-between gap-2 mb-3 px-1">
+        <h2 class="font-serif-display text-[1.1875rem] font-semibold tracking-[-0.015em] leading-snug text-stone-900 dark:text-stone-100">
+          Upcoming Classes
+        </h2>
+        <span id="sync-note" class="text-[11px] font-medium text-stone-400 dark:text-stone-500 tabular-nums"></span>
       </div>
-      <div id="at-a-glance-list" class="space-y-1.5"></div>
-    </div>
 
-    <!-- 5. OPERATIONAL DISPATCH LOG SECTION (DIFFERENTIAL ENGINE) -->
-    <div id="dispatch-log-panel" class="mb-4 rounded-sm border border-[#E2E8F0] bg-white transition-colors">
-      <div id="dispatch-log-header" class="px-3 py-2 flex items-center justify-between cursor-pointer select-none" onclick="toggleDispatchLog()">
-        <div class="flex items-center gap-2">
-          <div id="dispatch-log-icon" class="w-5 h-5 rounded-sm bg-[#0F172A] text-white flex items-center justify-center font-mono">
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+      <div id="hero-card-container"></div>
+      <div id="secondary-card-container" class="pt-2.5 sm:pt-3"></div>
+    </section>
+
+    <!-- Weekly Routine Section -->
+    <section>
+      <div class="flex flex-col mb-3 px-1">
+        <h2 class="font-serif-display text-[1.1875rem] font-semibold tracking-[-0.015em] leading-tight text-stone-900 dark:text-stone-100">
+          Weekly Routine
+        </h2>
+        <p id="routine-subtitle" class="mt-1.5 mb-3 text-sm leading-5 font-normal text-stone-500 dark:text-stone-400">
+          Dept. of Materials Science &amp; Engineering, KUET
+        </p>
+
+        <div class="-ml-1 flex items-center gap-2 flex-nowrap self-start">
+          <!-- Group Filter Segmented Control -->
+          <div role="tablist" aria-label="Filter schedule by lab group" class="tray-surface h-9 inline-flex items-center p-1 rounded-full shrink-0">
+            <button type="button" role="tab" data-group="All" onclick="setGroupFilter('All')" class="group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
+            <button type="button" role="tab" data-group="Group A" onclick="setGroupFilter('Group A')" class="group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
+            <button type="button" role="tab" data-group="Group B" onclick="setGroupFilter('Group B')" class="group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
           </div>
-          <span id="dispatch-log-title" class="text-xs font-bold font-mono tracking-wider uppercase text-[#0F172A]">
-            OPERATIONAL DISPATCH LOG
-          </span>
-          <span id="dispatch-count-badge" class="text-[10px] font-mono px-1.5 py-0.2 rounded-sm border bg-slate-100 text-slate-600 border-slate-200">
-            0 UPDATES
-          </span>
-        </div>
 
-        <div class="flex items-center gap-2">
+          <!-- Jump to Now / Next -->
           <button
-            id="btn-clear-logs"
-            onclick="event.stopPropagation(); clearLogs();"
+            id="btn-jump-now"
             type="button"
-            class="text-[10px] font-mono px-2 py-0.5 rounded-sm border bg-slate-50 text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-100 cursor-pointer transition-colors"
+            onclick="scrollToNowOrNext()"
+            class="pill-surface h-9 px-3.5 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#262523] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
           >
-            CLEAR LOGS
+            <svg class="w-3.5 h-3.5 text-[#9E2C2C] dark:text-[#DC6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span id="jump-label">Now</span>
           </button>
-          <span id="dispatch-chevron" class="text-xs text-slate-500 font-mono">▼</span>
         </div>
       </div>
 
-      <div id="dispatch-log-body" class="hidden p-3 border-t border-[#E2E8F0] space-y-1.5 text-xs font-mono">
-        <!-- Log entries populated via JS -->
-      </div>
-    </div>
+      <!-- Recessed Routine Matrix Tray -->
+      <div class="tray-surface relative rounded-[var(--se-tray-radius)] overflow-hidden flex items-stretch select-none">
+        <!-- Full-width header hairline -->
+        <div aria-hidden="true" class="pointer-events-none absolute top-11 left-0 right-0 h-px z-[25]" style="background-color: var(--divider);"></div>
 
-    <!-- Subheader Legend Bar (1px hairline #E2E8F0 light / #334155 dark) -->
-    <div id="legend-bar" class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#E2E8F0] p-3 bg-slate-50/70 rounded-sm transition-colors">
-      <div id="legend-text" class="flex items-center gap-2 text-xs text-slate-600 font-mono flex-wrap">
-        <span class="font-bold">OPERATIONAL WINDOW: <strong class="font-semibold">08:00 – 17:00</strong></span>
-        <span aria-hidden="true">|</span>
-        <span id="legend-week-info" class="font-bold text-[#064E3B]">2ND YEAR · 1ST TERM</span>
-        <span aria-hidden="true">|</span>
-        <span>SUNDAY – THURSDAY</span>
-      </div>
-
-      <!-- Aviation Category Legend Badges -->
-      <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
-        <div id="legend-lecture-chip" class="flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-white text-slate-800 border border-slate-300 font-semibold text-[11px]">
-          <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
-          <span>Lecture</span>
-        </div>
-        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-emerald-50 text-[#064E3B] border border-emerald-300 font-semibold text-[11px]">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-700"></span>
-          <span>Laboratory</span>
-        </div>
-        <div id="legend-exam-chip" class="flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-amber-50 text-[#78350F] border border-[#D97706] font-semibold text-[11px]">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
-          <span>Exam / CT</span>
-        </div>
-        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-slate-200 text-slate-700 border border-slate-400 font-semibold text-[11px]">
-          <span>CANCELLED</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- UNIFIED SCHEDULE MATRIX (1px fine hairlines #E2E8F0 light / #334155 dark) -->
-    <div class="mb-6">
-      <div class="px-1 py-1.5 flex items-center justify-between text-xs text-slate-500 font-mono">
-        <span id="matrix-section-title" class="text-[#0F172A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors">
-          <span class="w-2 h-2 rounded-full bg-emerald-600 inline-block animate-pulse"></span>
-          Weekly Routine Matrix
-        </span>
-        <span class="text-slate-500 text-[11px] hidden sm:inline">
-          Horizontal Track Navigation · Click Any Slot For Details
-        </span>
-      </div>
-
-      <div id="master-grid-box" class="bg-white border border-[#E2E8F0] rounded-sm overflow-hidden shadow-2xs flex items-stretch select-none transition-colors">
-        <!-- STATIC LEFT CONTAINER: Precision Day Track Column -->
-        <div id="static-day-column-wrapper" class="w-24 sm:w-32 shrink-0 border-r border-[#E2E8F0] bg-slate-50/70 flex flex-col z-20 transition-colors">
-          <div id="static-day-header" class="h-10 border-b border-[#E2E8F0] px-3 flex items-center justify-between text-[11px] font-bold text-[#0F172A] bg-slate-100/80 tracking-wide uppercase font-mono transition-colors">
-            <span>DAY</span>
-            <span class="text-[10px] text-slate-500 hidden sm:inline">CLASSES</span>
+        <!-- Static Day Rail -->
+        <div class="relative w-[108px] shrink-0 flex flex-col z-20" style="background-color: var(--tray);">
+          <div aria-hidden="true" class="edge-fade-left pointer-events-none absolute top-0 bottom-0 left-full w-6"></div>
+          <div class="h-11 flex items-center justify-center text-xs font-bold tracking-tight leading-none text-stone-900 dark:text-stone-100">
+            Day
           </div>
-          <div id="static-day-column" class="flex flex-col"></div>
+          <div id="day-column" class="flex flex-col"></div>
         </div>
 
-        <!-- RIGHT CONTAINER: HORIZONTAL TIMELINE SCROLL TRACK -->
-        <div id="timeline-scroll-container" class="flex-1 overflow-x-auto scroll-smooth timeline-touch-track bg-white transition-colors">
-          <div class="min-w-[960px] flex flex-col">
-            <!-- Axis Header with Pixel-Aligned Gridline Ticks -->
-            <div class="h-10 border-b border-[#E2E8F0] bg-slate-100/70 relative select-none transition-colors" id="academic-axis-header"></div>
-            <div id="academic-tracks-container" class="flex flex-col"></div>
+        <!-- Scrollable Timeline Track -->
+        <div class="relative flex-1 min-w-0 overflow-hidden">
+          <div aria-hidden="true" class="edge-fade-right pointer-events-none absolute top-0 bottom-0 right-0 w-6 z-20"></div>
+          <div id="timeline-scroller" class="overflow-x-auto no-scrollbar timeline-touch-track" style="background-color: var(--tray);">
+            <div id="timeline-canvas" class="relative flex flex-col" style="min-width: 880px;">
+              <!-- Vertical Period Gridlines -->
+              <div id="period-gridlines" aria-hidden="true" class="absolute top-12 bottom-3 left-6 right-6 pointer-events-none z-0"></div>
+
+              <!-- Time Axis Header -->
+              <div class="relative z-10 h-11 px-6 flex items-center">
+                <div id="time-axis" class="relative w-full h-full flex items-center"></div>
+              </div>
+
+              <!-- Day Tracks -->
+              <div id="tracks-container" class="flex flex-col"></div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Official Footer with MSE 2K24 Metadata -->
-    <footer id="main-footer" class="mt-8 pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-slate-500 transition-colors">
-      <div class="flex items-center gap-2 flex-wrap">
-        <span id="footer-brand" class="text-[#0F172A] font-bold uppercase transition-colors">MSE 2K24 / Batch Routine</span>
-        <span>/</span>
-        <span>Dept. of Materials Science and Engineering, KUET</span>
-      </div>
-      <div>
-        <span>Operational Window: 08:00 – 17:00</span>
-      </div>
-    </footer>
+    </section>
   </main>
 
-  <!-- Inspection Modal (One UI Bottom Sheet Dialog) -->
-  <div id="inspection-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-2xs select-none transition-all" onclick="closeInspectionModal()">
-    <div id="modal-card" class="relative w-full max-w-lg bg-white border border-[#E2E8F0] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto text-[#0F172A] transition-all" onclick="event.stopPropagation()">
-      <!-- Drag Pill Handle -->
-      <div class="flex justify-center -mt-1 mb-3 pt-1">
-        <div id="modal-drag-handle" class="w-12 h-1.5 rounded-full bg-zinc-300"></div>
-      </div>
-      <div id="modal-header-strip" class="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[#E2E8F0]">
-        <div id="modal-type-kicker" class="flex items-center gap-2 flex-wrap font-mono"></div>
-        <button id="modal-close-btn" onclick="closeInspectionModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer border border-slate-200" aria-label="Close details dialog">
-          ✕
+  <!-- Minimal Read-Only Bottom Sheet Modal -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" onclick="closeModal()">
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-[6px]"></div>
+    <div id="modal-sheet" class="modal-sheet-surface relative z-10 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto no-scrollbar text-stone-900 dark:text-stone-100" onclick="event.stopPropagation()">
+      <!-- Grab Indicator -->
+      <div class="flex justify-center -mt-1 mb-3">
+        <button type="button" onclick="closeModal()" aria-label="Close modal" class="py-1 px-4 cursor-pointer">
+          <span class="block w-12 h-1.5 rounded-full bg-stone-300 dark:bg-stone-700"></span>
         </button>
       </div>
 
-      <h2 id="modal-subject-title" class="text-lg sm:text-xl font-bold tracking-tight leading-tight mb-2 text-[#0F172A]"></h2>
-      
-      <!-- Explicit 'Class Cancelled' Alert Banner -->
-      <div id="modal-cancellation-banner" class="hidden mb-3 p-3.5 bg-slate-100 border border-slate-300 rounded-[16px] text-slate-800 text-xs flex items-start gap-2.5">
-        <span class="text-sm shrink-0">⚠️</span>
-        <div>
-          <p class="font-bold font-mono uppercase tracking-wide">Notice: Class Cancelled</p>
-          <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">This class period has been officially cancelled by administration. No attendance required.</p>
-        </div>
+      <!-- Eyebrow Strip -->
+      <div class="pb-4 mb-4 border-b divider-line">
+        <div id="modal-eyebrow" class="text-[11px] font-semibold uppercase tracking-wider leading-snug text-stone-500 dark:text-stone-400"></div>
       </div>
 
-      <!-- Solid Professional Alert Banner Block for Exams (Aviation Amber) -->
-      <div id="modal-exam-details" class="hidden mb-3 border border-[#D97706] bg-amber-50/90 rounded-sm overflow-hidden">
-        <div id="modal-exam-inner-header" class="bg-[#D97706] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold font-mono tracking-wider uppercase border-b border-amber-700">
-          <span class="flex items-center gap-1.5">
-            <span>📝</span>
-            <span>EXAM / CLASS TEST (CT) SESSION</span>
-          </span>
-          <span id="modal-marks" class="text-amber-100 text-[11px] font-mono"></span>
-        </div>
-        <div class="p-3">
-          <div class="text-xs font-bold font-mono uppercase text-[#78350F] mb-2">Required Exam Syllabus Coverage:</div>
-          <ul id="modal-syllabus-list" class="space-y-1 text-xs text-slate-800"></ul>
-        </div>
-      </div>
+      <!-- Subject Title -->
+      <h2 id="modal-subject" class="text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4"></h2>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-        <div id="modal-time-box" class="bg-slate-50 border border-[#E2E8F0] rounded-[16px] p-3.5">
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold uppercase">
-            <span>🕒</span>
-            <span>TIME WINDOW</span>
-          </div>
-          <div id="modal-time-window" class="text-sm font-bold text-[#0F172A] mt-1 font-mono tabular-nums"></div>
-        </div>
-        <div id="modal-room-box" class="bg-slate-50 border border-[#E2E8F0] rounded-[16px] p-3.5">
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold uppercase">
-            <span>📍</span>
-            <span>ASSIGNED VENUE / ROOM</span>
-          </div>
-          <div id="modal-room-number" class="text-sm font-bold text-[#0F172A] mt-1 font-mono truncate"></div>
-        </div>
-        <div id="modal-teacher-box" class="bg-slate-50 border border-[#E2E8F0] rounded-[16px] p-3.5 sm:col-span-2">
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold uppercase">
-            <span>👤</span>
-            <span>FACULTY INSTRUCTOR</span>
-          </div>
-          <div id="modal-teacher-name" class="text-sm font-bold text-[#0F172A] mt-1"></div>
+      <!-- Borderless Metadata Rows -->
+      <div class="flex flex-col divide-y divider-line">
+        <div id="modal-syllabus-row" class="hidden py-4 first:pt-0">
+          <div id="modal-syllabus-label" class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Syllabus</div>
+          <div id="modal-syllabus-body" class="text-sm font-medium mt-2 leading-relaxed space-y-2"></div>
         </div>
 
-        <!-- Prominent Lab Group Designation Card -->
-        <div id="modal-group-box" class="hidden bg-emerald-50/50 border border-emerald-300 rounded-[16px] p-3.5 sm:col-span-2 transition-colors">
-          <div class="flex items-center justify-between text-[11px] font-semibold uppercase text-[#064E3B]">
-            <span class="flex items-center gap-1.5">
-              <span>👥</span>
-              <span>ASSIGNED LAB GROUP DESIGNATION</span>
-            </span>
-            <span id="modal-group-chip" class="badge-group"></span>
+        <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-2 gap-4">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Time</div>
+            <div id="modal-time" class="text-sm font-semibold mt-2 tabular-nums"></div>
           </div>
-          <div id="modal-group-desc" class="text-sm font-bold text-[#0F172A] mt-1.5 font-mono"></div>
-          <div id="modal-group-status" class="text-[11px] font-mono text-slate-600 mt-0.5"></div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Room</div>
+            <div id="modal-room" class="text-sm font-semibold mt-2 tabular-nums"></div>
+          </div>
         </div>
-      </div>
 
-      <div id="modal-action-footer" class="pt-2">
-        <button id="modal-dismiss-btn" onclick="closeInspectionModal()" class="w-full py-3 px-6 rounded-full cursor-pointer font-medium text-sm transition-all shadow-sm bg-[#0F172A] text-white">
-          Close Details
-        </button>
+        <div id="modal-faculty-row" class="py-4 last:pb-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Faculty</div>
+          <div id="modal-faculty" class="text-sm font-semibold mt-2 space-y-1.5"></div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    /**
-     * MSE 2K24 / BATCH '24 (KUET) AVIATION ROUTINE ENGINE
-     * Includes Differential Dispatch Log Engine & Alternating Group/Week Lab Parser.
-     */
-    const DATABASE_ENDPOINT = "";
-    const BASELINE_STORAGE_KEY = "mse24_baseline_state";
-    const DISPATCH_LOGS_KEY = "mse24_dispatch_logs";
+    const DEFAULT_CSV_URL = ${JSON.stringify(endpointUrl)};
+    const CACHE_KEY = 'mse24_standalone_events_v1';
+    const THEME_KEY = 'mse24_standalone_theme';
+    const GROUP_KEY = 'mse24_standalone_group';
 
-    // Baseline Class Routine for MSE 2K24 / Batch '24 (KUET)
-    const baselineTestData = [
-      { day: "Sunday", startTime: "10:40", endTime: "11:30", subject: "Math 2127: Mathematics-III", teacher: "AH (S.M. Arif Hossen)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Sunday", startTime: "11:30", endTime: "12:20", subject: "Hum 2127: Sociology and Financial Accounting", teacher: "RA/FA (Dr. S.M. Rabiul Alam / Farhana Afroj)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Sunday", startTime: "12:20", endTime: "13:10", subject: "MSE 2103: Thermodynamics of Materials", teacher: "MH/ARH (Md Mehidi Hasan / Arman Hossain)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Sunday", startTime: "14:30", endTime: "16:10", subject: "MSE 2108: Materials Thermodynamics Laboratory", teacher: "ARH & NMN (Arman Hossain & Nadim Mahmood Nayeem)", room: "MSE 311 / 312", type: "Lab-A", status: "Normal", syllabus: "Odd Week Session", marks: "" },
-      { day: "Monday", startTime: "08:50", endTime: "09:40", subject: "Phy 2111: Solid State Physics", teacher: "Dr. Marie Curie (MC)", room: "Physics Gallery 01", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Monday", startTime: "09:40", endTime: "10:40", subject: "ME 2127: Mechanics of Materials", teacher: "MSM (Dr. Mohammad Sultan Mahmud)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Monday", startTime: "11:30", endTime: "13:10", subject: "MSE 2104: Physical Metallurgy Laboratory", teacher: "MAS & MH (Md. Amran Sarker & Md Mehidi Hasan)", room: "Metallurgy Lab, Level-2", type: "Lab-B", status: "Normal", syllabus: "Even Week Session", marks: "" },
-      { day: "Tuesday", startTime: "10:40", endTime: "11:30", subject: "ME 2127: Mechanics of Materials", teacher: "MSM (Dr. Mohammad Sultan Mahmud)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Tuesday", startTime: "11:30", endTime: "12:20", subject: "Hum 2127: Sociology & Accounting", teacher: "FA (Farhana Afroj)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Tuesday", startTime: "12:20", endTime: "13:10", subject: "MSE 2101: Class Test 1", teacher: "MAS (Md. Amran Sarker)", room: "MSE 311", type: "Exam", status: "Normal", marks: "20 Marks (5% Grade Weight)", syllabus: "• Crystal Structures\\n• Miller Indices\\n• Imperfections in Solids" },
-      { day: "Wednesday", startTime: "08:00", endTime: "10:30", subject: "MSE 2102: Polymer Science and Engineering Laboratory", teacher: "NMN & MAS (Nadim Mahmood Nayeem & Md. Amran Sarker)", room: "New Academic Building, Block-D, Level-3", type: "Lab-A", status: "Normal", syllabus: "Odd Week Rotation", marks: "" },
-      { day: "Wednesday", startTime: "11:30", endTime: "12:20", subject: "MSE 2103: Thermodynamics of Materials", teacher: "MH/ARH (Md Mehidi Hasan / Arman Hossain)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Thursday", startTime: "08:00", endTime: "08:50", subject: "MSE 2101: Introduction to MSE", teacher: "NMN (Nadim Mahmood Nayeem)", room: "MSE 311 / 312", type: "Lecture", status: "Cancelled", syllabus: "", marks: "" },
-      { day: "Thursday", startTime: "08:50", endTime: "09:40", subject: "Math 2127: Mathematics-III", teacher: "AH (S.M. Arif Hossen)", room: "MSE 311 / 312", type: "Lecture", status: "Normal", syllabus: "", marks: "" },
-      { day: "Thursday", startTime: "10:40", endTime: "12:20", subject: "ME 2128: Mechanics of Materials Sessional", teacher: "MSM (Dr. Mohammad Sultan Mahmud)", room: "Solid Mechanics Lab", type: "Lab", status: "Normal", syllabus: "", marks: "" }
+    const DAY_START_MINUTES = 480; // 08:00 AM
+    const DEFAULT_DAY_END_MINUTES = 1020; // 05:00 PM
+    const WEEK_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+    const ACADEMIC_PERIODS = ['08:00', '08:50', '09:40', '10:40', '11:30', '12:20', '13:10', '14:30', '15:20', '16:10', '17:00'];
+
+    const BASELINE_EVENTS = [
+      { day: 'Sunday', startTime: '10:40', endTime: '11:30', subject: 'Math 2127: Mathematics-III', teacher: 'AH (S.M. Arif Hossen)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Sunday', startTime: '11:30', endTime: '12:20', subject: 'Hum 2127: Sociology and Financial Accounting', teacher: 'RA/FA (Dr. S.M. Rabiul Alam / Farhana Afroj)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Sunday', startTime: '12:20', endTime: '13:10', subject: 'MSE 2103: Thermodynamics of Materials', teacher: 'MH/ARH (Md Mehidi Hasan / Arman Hossain)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Sunday', startTime: '14:30', endTime: '16:10', subject: 'MSE 2108: Materials Thermodynamics Laboratory', teacher: 'ARH & NMN (Arman Hossain & Nadim Mahmood Nayeem)', room: 'MSE 311 - Level 3', type: 'Lab-A', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Monday', startTime: '08:50', endTime: '09:40', subject: 'Phy 2111: Solid State Physics', teacher: 'MC (Dr. Marie Curie)', room: 'Physics Gallery 01', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Monday', startTime: '09:40', endTime: '10:40', subject: 'ME 2127: Mechanics of Materials', teacher: 'MSM (Dr. Mohammad Sultan Mahmud)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Monday', startTime: '11:30', endTime: '13:10', subject: 'MSE 2104: Physical Metallurgy Laboratory', teacher: 'MAS & MH (Md. Amran Sarker & Md Mehidi Hasan)', room: 'Metallurgy Lab - Level 2', type: 'Lab-B', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Tuesday', startTime: '10:40', endTime: '11:30', subject: 'ME 2127: Mechanics of Materials', teacher: 'MSM (Dr. Mohammad Sultan Mahmud)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Tuesday', startTime: '11:30', endTime: '12:20', subject: 'Hum 2127: Sociology & Accounting', teacher: 'FA (Farhana Afroj)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Tuesday', startTime: '12:20', endTime: '13:10', subject: 'MSE 2101: Class Test 1', teacher: 'MAS (Md. Amran Sarker)', room: 'MSE 311', type: 'CT', status: 'Normal', marks: '20', syllabus: '• Crystal Structures\\n• Miller Indices\\n• Imperfections in Solids' },
+      { day: 'Wednesday', startTime: '08:00', endTime: '10:30', subject: 'MSE 2102: Polymer Science and Engineering Laboratory', teacher: 'NMN & MAS (Nadim Mahmood Nayeem & Md. Amran Sarker)', room: 'Polymer Lab - Block D', type: 'Lab-A', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Wednesday', startTime: '11:30', endTime: '12:20', subject: 'MSE 2103: Thermodynamics of Materials', teacher: 'MH/ARH (Md Mehidi Hasan / Arman Hossain)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Thursday', startTime: '08:00', endTime: '08:50', subject: 'MSE 2101: Introduction to MSE', teacher: 'NMN (Nadim Mahmood Nayeem)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Cancelled', syllabus: '', marks: '' },
+      { day: 'Thursday', startTime: '08:50', endTime: '09:40', subject: 'Math 2127: Mathematics-III', teacher: 'AH (S.M. Arif Hossen)', room: 'MSE 311 / 312', type: 'Lecture', status: 'Normal', syllabus: '', marks: '' },
+      { day: 'Thursday', startTime: '10:40', endTime: '12:20', subject: 'ME 2128: Mechanics of Materials Sessional', teacher: 'MSM (Dr. Mohammad Sultan Mahmud)', room: 'Solid Mechanics Lab', type: 'Lab', status: 'Normal', syllabus: '', marks: '' },
     ];
 
-    const DAY_START_MINUTES = 480;  // 08:00 AM
-    const TOTAL_DAY_MINUTES = 540;  // 540 minutes total (until 05:00 PM)
-    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-
-    const ACADEMIC_PERIOD_TIMES = [
-      '08:00', '08:50', '09:40', '10:40', '11:30', '12:20',
-      '13:10', '14:30', '15:20', '16:10', '17:00'
-    ];
-
-    let currentEvents = [...baselineTestData];
+    let events = [...BASELINE_EVENTS];
+    let selectedGroup = 'All';
     let currentTheme = 'light';
-    let isDispatchLogExpanded = false;
+    let isSyncing = false;
 
-    // 1. ACADEMIC TERM & LAB GROUP PARSER
-    // Automated calendar-week and odd/even week cycle calculations completely removed.
-    function getCalendarWeekInfo() {
-      return {
-        cycleLabel: '2ND YEAR · 1ST TERM'
-      };
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    /**
-     * Parses concise shorthands ("Lab-A", "Lab A", "Lab-B", "Lab B", "Lab-A/B", "Lab A/B", "Lab", "[Grp-A]")
-     * and performs case-insensitive category matching.
-     * Category classification:
-     * - If lower.includes('exam') || lower.includes('test'): Category = 'EXAM'
-     * - Else if lower.includes('lab') || lower.includes('sessional'): Category = 'LAB'
-     * - Else: Category = 'LECTURE'
-     * Under no circumstances does any entry containing "lab" default to "LECTURE".
-     */
-    function parseAlternatingSchedule(type, subject, syllabus) {
-      const rawType = (type || '').trim().toLowerCase();
+    function timeToMinutes(t) {
+      if (!t) return 0;
+      const parts = String(t).trim().split(':');
+      return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+    }
 
-      // Strict Category Parser: inspects ONLY type column, never subject
+    function formatTo12Hour(t) {
+      const m = timeToMinutes(t);
+      const h24 = Math.floor(m / 60) % 24;
+      const min = String(m % 60).padStart(2, '0');
+      const suffix = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 || 12;
+      return h12 + ':' + min + ' ' + suffix;
+    }
+
+    function formatCompactRoom(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return 'TBA';
+      const beforeDash = trimmed.split(/[\\u002D\\u2010-\\u2015\\u2212]/)[0].trim();
+      return beforeDash || trimmed;
+    }
+
+    function splitSubject(subject) {
+      const s = String(subject || '').trim();
+      const idx = s.indexOf(':');
+      if (idx !== -1) {
+        return { code: s.slice(0, idx).trim(), title: s.slice(idx + 1).trim() };
+      }
+      return { code: s, title: '' };
+    }
+
+    function parseEventMeta(type, subject, syllabus) {
+      const rawType = String(type || '').trim().toLowerCase();
       let category = 'LECTURE';
-      if (rawType.includes('exam') || rawType === 'ct' || rawType.startsWith('test')) {
+      if (rawType.includes('exam') || rawType === 'ct' || rawType.startsWith('test') || rawType === 'tf') {
         category = 'EXAM';
       } else if (rawType.includes('lab') || rawType.includes('sessional')) {
         category = 'LAB';
-      } else {
-        category = 'LECTURE';
       }
 
-      // Shorthand Lab Group Support:
-      // Recognize clean shorthands: "Lab-A", "Lab A", "Lab-B", "Lab B", "Lab-A/B", "Lab A/B", and bracketed formats "[Grp-A]"
-      let groupTag = null;
       let groupVariant = null;
-      const candidates = category === 'LAB' ? [rawType, subject || '', syllabus || ''] : [];
-
-      for (const text of candidates) {
-        if (!text) continue;
-        const norm = text.toLowerCase();
-        // Check Dual Group A/B first
-        if (/lab[-_\\s]?a\\s*[,\\/&]\\s*b\\b|grp[-_\\s]?a\\s*[,\\/&]\\s*b\\b|group[-_\\s]?a\\s*[,\\/&]\\s*b\\b|\\ba\\s*[,\\/&]\\s*b\\b|\\[a\\s*[,\\/&]\\s*b\\]|\\(a\\s*[,\\/&]\\s*b\\)/i.test(norm)) {
-          groupTag = 'GRP A/B';
-          groupVariant = 'A/B';
-          break;
-        }
-        // Check Group A
-        if (/[-_\\s\\(\\[]grp[-_\\s]?a[\\]\\)]?|[-_\\s\\(\\[]group[-_\\s]?a[\\]\\)]?|\\bgrp[-_\\s]?a\\b|\\bgroup[-_\\s]?a\\b|[-_\\s]a\\b|\\[a\\]|\\(a\\)/i.test(norm)) {
-          groupTag = 'GRP A';
-          groupVariant = 'A';
-          break;
-        }
-        // Check Group B
-        if (/[-_\\s\\(\\[]grp[-_\\s]?b[\\]\\)]?|[-_\\s\\(\\[]group[-_\\s]?b[\\]\\)]?|\\bgrp[-_\\s]?b\\b|\\bgroup[-_\\s]?b\\b|[-_\\s]b\\b|\\[b\\]|\\(b\\)/i.test(norm)) {
-          groupTag = 'GRP B';
-          groupVariant = 'B';
-          break;
+      if (category === 'LAB') {
+        const sources = [rawType, String(subject || '').toLowerCase(), String(syllabus || '').toLowerCase()];
+        for (const text of sources) {
+          if (!text) continue;
+          if (/lab[-_\\s]?a\\s*[,\\/&]\\s*b\\b|grp[-_\\s]?a\\s*[,\\/&]\\s*b\\b|group[-_\\s]?a\\s*[,\\/&]\\s*b\\b|\\(a\\s*[,\\/&]\\s*b\\)|\\[a\\s*[,\\/&]\\s*b\\]/i.test(text)) {
+            groupVariant = 'A/B';
+            break;
+          }
+          if (/[-_\\s\\(\\[]grp[-_\\s]?a[\\]\\)]?|[-_\\s\\(\\[]group[-_\\s]?a[\\]\\)]?|\\bgrp[-_\\s]?a\\b|\\bgroup[-_\\s]?a\\b|[-_\\s]a\\b|\\[a\\]|\\(a\\)/i.test(text)) {
+            groupVariant = 'A';
+            break;
+          }
+          if (/[-_\\s\\(\\[]grp[-_\\s]?b[\\]\\)]?|[-_\\s\\(\\[]group[-_\\s]?b[\\]\\)]?|\\bgrp[-_\\s]?b\\b|\\bgroup[-_\\s]?b\\b|[-_\\s]b\\b|\\[b\\]|\\(b\\)/i.test(text)) {
+            groupVariant = 'B';
+            break;
+          }
         }
       }
 
-      const cleanSyllabus = (syllabus || '').trim();
-      const hasReportDue = category === 'LAB' && cleanSyllabus.length > 0;
-
+      const cleanSyllabus = String(syllabus || '').trim();
       return {
         category,
-        groupTag,
         groupVariant,
-        badgeText: groupTag,
-        hasReportDue,
-        syllabusText: cleanSyllabus,
-        isAlternating: false,
-        isActiveThisWeek: true,
-        statusKicker: null
+        hasReportDue: category === 'LAB' && cleanSyllabus.length > 0,
+        examLabel: rawType === 'ct' ? 'CT' : 'Exam',
       };
     }
 
-    // 2. DIFFERENTIAL DISPATCH LOG ENGINE
-    function processDifferentialLogs(freshEvents) {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-
-      // Construct current state snapshot
-      const currentSnapshot = {};
-      freshEvents.forEach(evt => {
-        const key = (evt.day + '_' + evt.startTime + '_' + evt.subject).trim();
-        const signature = (evt.room || '') + '|' + (evt.status || 'Normal') + '|' + (evt.teacher || '') + '|' + (evt.syllabus || '') + '|' + (evt.marks || '');
-        currentSnapshot[key] = { signature, event: evt };
-      });
-
-      let cachedBaselineRaw = null;
-      try {
-        cachedBaselineRaw = localStorage.getItem(BASELINE_STORAGE_KEY);
-      } catch (e) {}
-
-      let existingLogs = [];
-      try {
-        const rawLogs = localStorage.getItem(DISPATCH_LOGS_KEY);
-        if (rawLogs) existingLogs = JSON.parse(rawLogs);
-      } catch (e) {}
-
-      // FIRST LOAD
-      if (!cachedBaselineRaw) {
-        const initLog = {
-          id: 'sys-' + Date.now(),
-          time: timeStr,
-          type: 'SYSTEM READY',
-          message: '[SYSTEM READY]: Baseline schedule loaded. Monitoring for live changes.'
-        };
-        const initialLogs = [initLog];
-        try {
-          localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(currentSnapshot));
-          localStorage.setItem(DISPATCH_LOGS_KEY, JSON.stringify(initialLogs));
-        } catch (e) {}
-        renderDispatchLogs(initialLogs);
-        return;
-      }
-
-      // SUBSEQUENT SYNCS
-      let cachedBaseline = {};
-      try {
-        cachedBaseline = JSON.parse(cachedBaselineRaw);
-      } catch (e) {}
-
-      const newDiffLogs = [];
-      Object.keys(currentSnapshot).forEach(key => {
-        const cur = currentSnapshot[key];
-        const prev = cachedBaseline[key];
-
-        if (!prev) {
-          newDiffLogs.push({
-            id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            time: timeStr,
-            type: 'NEW SLOT',
-            message: '[NEW SLOT] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' added to timetable'
-          });
-          return;
-        }
-
-        if (cur.signature === prev.signature) {
-          return; // Identical, zero logs
-        }
-
-        let type = 'EXAM UPDATE';
-        let msg = '';
-        if (cur.event.status !== prev.event.status) {
-          if (cur.event.status === 'Cancelled') {
-            type = 'CANCELLATION';
-            msg = '[ALERT] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' marked CANCELLED';
-          } else {
-            type = 'NEW SLOT';
-            msg = '[RESTORED] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' restored to active';
-          }
-        } else if (cur.event.room !== prev.event.room) {
-          type = 'ROOM REALLOCATION';
-          msg = '[ROOM CHANGE] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' moved to ' + (cur.event.room || 'TBA');
-        } else if (cur.event.syllabus !== prev.event.syllabus || cur.event.marks !== prev.event.marks) {
-          type = 'EXAM UPDATE';
-          msg = '[EXAM UPDATE] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' syllabus/marks modified';
-        } else if (cur.event.teacher !== prev.event.teacher) {
-          type = 'FACULTY UPDATE';
-          msg = '[FACULTY CHANGE] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' instructor reallocated';
-        } else {
-          msg = '[DISPATCH] ' + cur.event.day + ' ' + cur.event.startTime + ' ' + cur.event.subject + ' parameters updated';
-        }
-
-        newDiffLogs.push({
-          id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          time: timeStr,
-          type,
-          message: msg
-        });
-      });
-
-      // Check deleted slots
-      Object.keys(cachedBaseline).forEach(key => {
-        if (!currentSnapshot[key]) {
-          const prev = cachedBaseline[key];
-          newDiffLogs.push({
-            id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            time: timeStr,
-            type: 'CANCELLATION',
-            message: '[DELETED] ' + prev.event.day + ' ' + prev.event.startTime + ' ' + prev.event.subject + ' withdrawn from routine'
-          });
-        }
-      });
-
-      const updatedLogs = [...newDiffLogs, ...existingLogs].slice(0, 10);
-      try {
-        localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(currentSnapshot));
-        localStorage.setItem(DISPATCH_LOGS_KEY, JSON.stringify(updatedLogs));
-      } catch (e) {}
-
-      renderDispatchLogs(updatedLogs);
+    function isUppercaseCode(val) {
+      const t = String(val || '').trim();
+      return t.length > 0 && /^[A-Z0-9\\s&/.,-]+$/.test(t) && /[A-Z]/.test(t);
     }
 
-    function renderDispatchLogs(logs) {
-      const isDark = currentTheme === 'dark';
-      const countBadge = document.getElementById('dispatch-count-badge');
-      const body = document.getElementById('dispatch-log-body');
-      if (countBadge) countBadge.textContent = logs.length + (logs.length === 1 ? ' UPDATE' : ' UPDATES');
-      if (!body) return;
-      body.innerHTML = '';
-
-      if (logs.length === 0) {
-        body.innerHTML = '<div class="py-2 text-center text-slate-400">NO DISPATCH EVENTS RECORDED</div>';
-        return;
-      }
-
-      logs.forEach(log => {
-        const item = document.createElement('div');
-        item.className = 'p-2 rounded-sm border flex items-center gap-2 ' + 
-          (isDark ? 'bg-[#0F172A] border-[#334155]' : 'bg-slate-50 border-slate-200');
-
-        let typeBadge = '';
-        if (log.type === 'CANCELLATION') {
-          typeBadge = '<span class="px-1.5 py-0.2 rounded-sm text-[9px] font-bold border ' + (isDark ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-200 text-slate-700 border-slate-300') + '">CANCELLATION</span>';
-        } else if (log.type === 'ROOM REALLOCATION') {
-          typeBadge = '<span class="px-1.5 py-0.2 rounded-sm text-[9px] font-bold border ' + (isDark ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800' : 'bg-emerald-50 text-[#064E3B] border-emerald-300') + '">VENUE CHANGE</span>';
-        } else if (log.type === 'EXAM UPDATE') {
-          typeBadge = '<span class="px-1.5 py-0.2 rounded-sm text-[9px] font-bold border ' + (isDark ? 'bg-slate-800 text-white border-slate-600' : 'bg-slate-900 text-white border-slate-900') + '">EXAM / CT</span>';
-        } else {
-          typeBadge = '<span class="px-1.5 py-0.2 rounded-sm text-[9px] font-bold border ' + (isDark ? 'bg-[#1E293B] text-slate-300 border-[#334155]' : 'bg-slate-100 text-slate-700 border-slate-200') + '">TELEMETRY</span>';
-        }
-
-        item.innerHTML = 
-          '<span class="text-[10px] tabular-nums font-semibold ' + (isDark ? 'text-slate-400' : 'text-slate-500') + '">[' + log.time + ']</span>' +
-          typeBadge +
-          '<span class="truncate ' + (isDark ? 'text-slate-200' : 'text-slate-800') + '">' + log.message + '</span>';
-
-        body.appendChild(item);
-      });
-    }
-
-    function toggleDispatchLog() {
-      isDispatchLogExpanded = !isDispatchLogExpanded;
-      const body = document.getElementById('dispatch-log-body');
-      const chevron = document.getElementById('dispatch-chevron');
-      if (body) {
-        if (isDispatchLogExpanded) body.classList.remove('hidden');
-        else body.classList.add('hidden');
-      }
-      if (chevron) {
-        chevron.textContent = isDispatchLogExpanded ? '▲' : '▼';
-      }
-    }
-
-    function clearLogs() {
-      const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-      const resetLog = [{
-        id: 'clear-' + Date.now(),
-        time: timeStr,
-        type: 'SYSTEM READY',
-        message: '[LOGS CLEARED]: History wiped. Baseline state preserved.'
-      }];
-      try {
-        localStorage.setItem(DISPATCH_LOGS_KEY, JSON.stringify(resetLog));
-      } catch (e) {}
-      renderDispatchLogs(resetLog);
-    }
-
-    // 3. THEME MANAGEMENT WITH LOCALSTORAGE PERSISTENCE
-    function initTheme() {
-      try {
-        const saved = localStorage.getItem('aviation_theme');
-        if (saved === 'dark' || saved === 'light') {
-          currentTheme = saved;
-        }
-      } catch (e) {}
-      applyTheme(currentTheme);
-    }
-
-    function toggleTheme() {
-      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('aviation_theme', currentTheme);
-      } catch (e) {}
-      applyTheme(currentTheme);
-      renderAtAGlance();
-      renderAcademicPeriodGrid();
-      // Re-render logs in current theme
-      try {
-        const logs = JSON.parse(localStorage.getItem(DISPATCH_LOGS_KEY) || '[]');
-        renderDispatchLogs(logs);
-      } catch (e) {}
-    }
-
-    function applyTheme(theme) {
-      const isDark = theme === 'dark';
-      const root = document.documentElement;
-      const themeLabel = document.getElementById('theme-label');
-      const themeBtn = document.getElementById('theme-toggle-btn');
-      
-      if (themeLabel) themeLabel.textContent = '[ THEME: ' + (isDark ? 'DARK' : 'LIGHT') + ' ]';
-
-      if (isDark) {
-        root.classList.add('dark');
-        document.body.className = 'bg-[#0F172A] text-white min-h-screen antialiased selection:bg-slate-700 selection:text-white';
-        if (themeBtn) themeBtn.className = 'font-sans font-bold uppercase text-[11px] sm:text-xs py-1.5 px-3 rounded-sm flex items-center justify-center gap-1.5 cursor-pointer tracking-wider transition-colors border select-none bg-[#1E293B] border-[#334155] text-white hover:bg-[#334155]';
-      } else {
-        root.classList.remove('dark');
-        document.body.className = 'bg-white text-[#0F172A] min-h-screen antialiased selection:bg-slate-200 selection:text-slate-900';
-        if (themeBtn) themeBtn.className = 'font-sans font-bold uppercase text-[11px] sm:text-xs py-1.5 px-3 rounded-sm flex items-center justify-center gap-1.5 cursor-pointer tracking-wider transition-colors border select-none bg-white border-[#CBD5E1] text-[#0F172A] hover:bg-slate-50';
-      }
-
-      // Sync elements
-      const teleBar = document.getElementById('telemetry-bar');
-      const teleLabel = document.getElementById('telemetry-deck-label');
-      const clockBox = document.getElementById('digital-clock-box');
-      const mainHeader = document.getElementById('main-header');
-      const brandBadge = document.getElementById('brand-badge');
-      const brandTitle = document.getElementById('brand-title');
-      const brandSub = document.getElementById('brand-subtitle');
-      const jumpBtn = document.getElementById('btn-jump-now');
-      const csvDeck = document.getElementById('csv-dispatch-deck');
-      const csvLabel = document.getElementById('csv-dispatch-label');
-      const csvInput = document.getElementById('testing-csv-input');
-      const syncBtn = document.getElementById('btn-manual-sync');
-      const resetBtn = document.getElementById('btn-reset-baseline');
-      const atAGlanceCard = document.getElementById('at-a-glance-widget');
-      const atAGlanceHeader = document.getElementById('at-a-glance-header');
-      const atAGlanceTitle = document.getElementById('at-a-glance-title');
-      const atAGlanceIcon = document.getElementById('at-a-glance-icon');
-      const dispatchPanel = document.getElementById('dispatch-log-panel');
-      const dispatchHeader = document.getElementById('dispatch-log-header');
-      const dispatchTitle = document.getElementById('dispatch-log-title');
-      const dispatchIcon = document.getElementById('dispatch-log-icon');
-      const dispatchBody = document.getElementById('dispatch-log-body');
-      const legendBar = document.getElementById('legend-bar');
-      const legendText = document.getElementById('legend-text');
-      const masterGridBox = document.getElementById('master-grid-box');
-      const staticDayWrapper = document.getElementById('static-day-column-wrapper');
-      const staticDayHeader = document.getElementById('static-day-header');
-      const timelineContainer = document.getElementById('timeline-scroll-container');
-      const axisHeader = document.getElementById('academic-axis-header');
-      const secTitle = document.getElementById('matrix-section-title');
-      const mainFooter = document.getElementById('main-footer');
-      const footerBrand = document.getElementById('footer-brand');
-
-      if (teleBar) teleBar.className = isDark ? 'border-b border-[#334155] bg-[#0B1120] px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 transition-colors' : 'border-b border-[#E2E8F0] bg-slate-50/80 px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 transition-colors';
-      if (teleLabel) teleLabel.className = 'font-mono text-[11px] font-bold ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      if (clockBox) clockBox.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border ' + (isDark ? 'bg-[#131D31] text-white border-[#334155]' : 'bg-white text-slate-900 border-[#E2E8F0]');
-      if (mainHeader) mainHeader.className = isDark ? 'bg-[#0F172A] border-b border-[#334155] sticky top-0 z-40 select-none w-full transition-colors' : 'bg-white border-b border-[#E2E8F0] sticky top-0 z-40 select-none shadow-2xs w-full transition-colors';
-      if (brandBadge) brandBadge.className = 'w-9 h-9 rounded-sm font-mono font-black text-xs flex items-center justify-center shrink-0 border tracking-widest transition-colors ' + (isDark ? 'bg-white text-[#0F172A] border-white' : 'bg-[#0F172A] text-white border-[#0F172A]');
-      if (brandTitle) brandTitle.className = 'text-base sm:text-lg font-bold tracking-tight leading-tight truncate transition-colors ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      if (brandSub) brandSub.className = 'text-[11px] font-mono truncate transition-colors ' + (isDark ? 'text-slate-400' : 'text-slate-500');
-      if (jumpBtn) jumpBtn.className = 'text-xs py-1.5 px-3 rounded-sm flex items-center gap-1.5 cursor-pointer transition-colors border ' + (isDark ? 'bg-[#1E293B] border-[#334155] text-white hover:bg-[#334155]' : 'bg-white border-[#CBD5E1] text-[#0F172A] hover:bg-slate-50');
-      if (csvDeck) csvDeck.className = isDark ? 'border-t border-[#334155] bg-[#0B1120] px-3 sm:px-6 py-2 w-full transition-colors' : 'border-t border-[#E2E8F0] bg-slate-50/50 px-3 sm:px-6 py-2 w-full transition-colors';
-      if (csvLabel) csvLabel.className = 'flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      if (csvInput) csvInput.className = 'w-full text-xs font-mono pl-8 pr-3 py-1.5 rounded-sm transition-all shadow-2xs focus:outline-none border ' + (isDark ? 'bg-[#131D31] text-white border-[#334155] placeholder-slate-500' : 'bg-white text-[#0F172A] border-[#CBD5E1] placeholder-slate-400');
-      if (syncBtn) syncBtn.className = 'text-xs py-1.5 px-3 rounded-sm flex-1 md:flex-initial font-semibold transition-colors flex items-center gap-1.5 justify-center border cursor-pointer ' + (isDark ? 'bg-white text-[#0F172A] hover:bg-slate-100 border-white' : 'bg-[#0F172A] text-white border-[#0F172A]');
-      if (resetBtn) resetBtn.className = 'text-xs py-1.5 px-2.5 rounded-sm flex-1 md:flex-initial transition-colors cursor-pointer border ' + (isDark ? 'bg-[#1E293B] border-[#334155] text-white hover:bg-[#334155]' : 'bg-white text-slate-700 border-[#CBD5E1] hover:bg-slate-50');
-      if (atAGlanceCard) atAGlanceCard.className = 'rounded-sm p-4 mb-4 select-none shadow-2xs w-full max-w-full transition-colors border ' + (isDark ? 'bg-[#131D31] border-[#334155]' : 'bg-white border-[#E2E8F0]');
-      if (atAGlanceHeader) atAGlanceHeader.className = 'flex items-center justify-between pb-2.5 mb-3 border-b ' + (isDark ? 'border-[#334155]' : 'border-[#E2E8F0]');
-      if (atAGlanceTitle) atAGlanceTitle.className = 'text-sm font-bold tracking-tight leading-tight uppercase font-mono transition-colors ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      if (atAGlanceIcon) atAGlanceIcon.className = 'w-6 h-6 rounded-sm flex items-center justify-center font-mono ' + (isDark ? 'bg-white text-[#0F172A]' : 'bg-[#0F172A] text-white');
-      if (dispatchPanel) dispatchPanel.className = 'mb-4 rounded-sm border transition-colors ' + (isDark ? 'bg-[#131D31] border-[#334155]' : 'bg-white border-[#E2E8F0]');
-      if (dispatchTitle) dispatchTitle.className = 'text-xs font-bold font-mono tracking-wider uppercase ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      if (dispatchIcon) dispatchIcon.className = 'w-5 h-5 rounded-sm flex items-center justify-center font-mono ' + (isDark ? 'bg-white text-[#0F172A]' : 'bg-[#0F172A] text-white');
-      if (dispatchBody) dispatchBody.className = (isDispatchLogExpanded ? '' : 'hidden ') + 'p-3 border-t space-y-1.5 text-xs font-mono ' + (isDark ? 'border-[#334155]' : 'border-[#E2E8F0]');
-      if (legendBar) legendBar.className = 'mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-sm transition-colors border ' + (isDark ? 'border-[#334155] bg-[#131D31]' : 'border-[#E2E8F0] bg-slate-50/70');
-      if (legendText) legendText.className = 'flex items-center gap-2 text-xs font-mono flex-wrap ' + (isDark ? 'text-slate-300' : 'text-slate-600');
-      if (masterGridBox) masterGridBox.className = 'rounded-sm overflow-hidden shadow-2xs flex items-stretch select-none transition-colors border ' + (isDark ? 'bg-[#0F172A] border-[#334155]' : 'bg-white border-[#E2E8F0]');
-      if (staticDayWrapper) staticDayWrapper.className = 'w-24 sm:w-32 shrink-0 border-r flex flex-col z-20 transition-colors ' + (isDark ? 'border-[#334155] bg-[#0B1120]' : 'border-[#E2E8F0] bg-slate-50/70');
-      if (staticDayHeader) staticDayHeader.className = 'h-10 border-b px-3 flex items-center justify-between text-[11px] font-bold tracking-wide uppercase font-mono transition-colors ' + (isDark ? 'border-[#334155] bg-[#131D31] text-white' : 'border-[#E2E8F0] bg-slate-100/80 text-[#0F172A]');
-      if (timelineContainer) timelineContainer.className = 'flex-1 overflow-x-auto scroll-smooth timeline-touch-track transition-colors ' + (isDark ? 'bg-[#0F172A]' : 'bg-white');
-      if (axisHeader) axisHeader.className = 'h-10 border-b relative select-none transition-colors ' + (isDark ? 'border-[#334155] bg-[#131D31]' : 'border-[#E2E8F0] bg-slate-100/70');
-      if (secTitle) secTitle.className = 'font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      if (mainFooter) mainFooter.className = 'mt-8 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono transition-colors ' + (isDark ? 'border-[#334155] text-slate-400' : 'border-[#E2E8F0] text-slate-500');
-      if (footerBrand) footerBrand.className = 'font-bold uppercase transition-colors ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-      const legExam = document.getElementById('legend-exam-chip');
-      if (legExam) legExam.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded-sm font-semibold text-[11px] border ' + (isDark ? 'bg-[#78350F]/40 text-amber-200 border-[#F59E0B]' : 'bg-amber-50 text-[#78350F] border-[#D97706]');
-    }
-
-    function timeToMinutes(timeStr) {
-      if (!timeStr) return 0;
-      const parts = timeStr.trim().split(':');
-      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
-    }
-
-    function calculateSlot(startTime, endTime) {
-      const startMins = timeToMinutes(startTime);
-      const endMins = timeToMinutes(endTime);
-      const duration = Math.max(0, endMins - startMins);
-      const leftOffset = ((startMins - DAY_START_MINUTES) / TOTAL_DAY_MINUTES) * 100;
-      const width = (duration / TOTAL_DAY_MINUTES) * 100;
-      return {
-        left: Math.max(0, Math.min(100, leftOffset)),
-        width: Math.max(1, Math.min(100 - leftOffset, width)),
-        duration
-      };
-    }
-
-    function formatDuration(mins) {
-      if (mins < 60) return mins + 'M';
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return m > 0 ? h + 'H ' + m + 'M' : h + 'H';
-    }
-
-    function isExportLectureType(eventType) {
-      const raw = (eventType || '').trim().toLowerCase();
+    function isLectureType(eventType) {
+      const raw = String(eventType || '').trim().toLowerCase();
       if (!raw) return false;
-      if (raw.includes('exam') || raw === 'ct' || raw.startsWith('test') || raw === 'tf' || raw.includes('final') || raw.includes('lab') || raw.includes('sessional')) {
-        return false;
-      }
+      if (raw.includes('exam') || raw === 'ct' || raw.startsWith('test') || raw === 'tf' || raw.includes('final') || raw.includes('lab') || raw.includes('sessional')) return false;
       return raw.includes('lecture') || raw === 'class' || raw === 'theory';
     }
 
-    function splitFacultyTopLevel(input) {
+    function splitTopLevelFaculty(input) {
       const parts = [];
       const connectors = [];
-      let current = '';
+      let cur = '';
       let depth = 0;
-      let pendingSep = null;
+      let pending = null;
       for (let i = 0; i < input.length; i++) {
         const ch = input[i];
-        if (ch === '(') { depth++; current += ch; }
-        else if (ch === ')') { depth = Math.max(0, depth - 1); current += ch; }
+        if (ch === '(') { depth++; cur += ch; }
+        else if (ch === ')') { depth = Math.max(0, depth - 1); cur += ch; }
         else if (depth === 0 && (ch === '/' || ch === '&')) {
-          if (current.trim()) {
-            if (parts.length > 0 && pendingSep) connectors.push(pendingSep);
-            parts.push(current.trim());
+          if (cur.trim()) {
+            if (parts.length > 0 && pending) connectors.push(pending);
+            parts.push(cur.trim());
           }
-          pendingSep = ch;
-          current = '';
-        } else { current += ch; }
+          pending = ch;
+          cur = '';
+        } else {
+          cur += ch;
+        }
       }
-      if (current.trim()) {
-        if (parts.length > 0 && pendingSep) connectors.push(pendingSep);
-        parts.push(current.trim());
+      if (cur.trim()) {
+        if (parts.length > 0 && pending) connectors.push(pending);
+        parts.push(cur.trim());
       }
       return { parts, connectors };
     }
 
-    function joinFacultyWithConnectors(items, connectors) {
+    function parseSingleFaculty(chunk) {
+      const t = String(chunk || '').trim();
+      if (!t || ['tba', 'n/a', 'na', '-', 'none'].includes(t.toLowerCase())) return null;
+
+      const hyphen = t.match(/^(.+?)\\s*[-–—]\\s*(.+)$/);
+      if (hyphen) {
+        const left = hyphen[1].trim();
+        const right = hyphen[2].trim();
+        if (isUppercaseCode(left) && !isUppercaseCode(right)) return { initials: left, fullName: right, display: right + ' - ' + left };
+        if (isUppercaseCode(right) && !isUppercaseCode(left)) return { initials: right, fullName: left, display: left + ' - ' + right };
+      }
+
+      const paren = t.match(/^([^()]+?)\\s*\\(([^()]+)\\)$/);
+      if (paren) {
+        const p = paren[1].trim();
+        const inner = paren[2].trim();
+        if (isUppercaseCode(p) && /[a-z]/.test(inner)) return { initials: p, fullName: inner, display: inner + ' - ' + p };
+        if (isUppercaseCode(inner) && /[a-z]/.test(p)) return { initials: inner, fullName: p, display: p + ' - ' + inner };
+        if (isUppercaseCode(p)) return { initials: p, fullName: '', display: p + ' (' + inner + ')' };
+      }
+
+      if (isUppercaseCode(t)) return { initials: t, fullName: '', display: t };
+      return { initials: t, fullName: t, display: t };
+    }
+
+    function parseFacultySchedule(raw, eventType) {
+      const t = String(raw || '').trim();
+      if (!t) return { members: [], connectors: [] };
+      const slashIsOr = isLectureType(eventType);
+      const resolve = (sep) => (sep === '/' && slashIsOr ? 'or' : '&');
+
+      const grouped = t.match(/^([^()]+?)\\s*\\(([^()]+)\\)$/);
+      if (grouped) {
+        const pRes = splitTopLevelFaculty(grouped[1].trim());
+        const iRes = splitTopLevelFaculty(grouped[2].trim());
+        if (pRes.parts.length > 0 && pRes.parts.length === iRes.parts.length) {
+          const members = [];
+          const connectors = [];
+          for (let i = 0; i < pRes.parts.length; i++) {
+            const m = parseSingleFaculty(pRes.parts[i] + ' (' + iRes.parts[i] + ')');
+            if (m) {
+              if (members.length > 0 && i > 0) {
+                const rawSep = (pRes.connectors[i - 1] === '&' || iRes.connectors[i - 1] === '&') ? '&' : '/';
+                connectors.push(resolve(rawSep));
+              }
+              members.push(m);
+            }
+          }
+          if (members.length > 0) return { members, connectors };
+        }
+      }
+
+      const res = splitTopLevelFaculty(t);
+      const members = [];
+      const connectors = [];
+      res.parts.forEach((p, idx) => {
+        const m = parseSingleFaculty(p);
+        if (m) {
+          if (members.length > 0 && idx > 0) connectors.push(resolve(res.connectors[idx - 1] || '&'));
+          members.push(m);
+        }
+      });
+      return { members, connectors };
+    }
+
+    function joinFaculty(items, connectors) {
       if (items.length === 0) return '';
       if (items.length === 1) return items[0];
       if (!connectors || connectors.length < items.length - 1) {
-        if (items.length === 2) return items[0] + ' & ' + items[1];
-        return items.slice(0, -1).join(', ') + ' & ' + items[items.length - 1];
+        return items.length === 2 ? items[0] + ' & ' + items[1] : items.slice(0, -1).join(', ') + ' & ' + items[items.length - 1];
       }
       const rel = connectors.slice(0, items.length - 1);
       if (items.length === 2) return items[0] + ' ' + rel[0] + ' ' + items[1];
-      if (rel.every(c => c === rel[0])) {
-        return items.slice(0, -1).join(', ') + ' ' + rel[0] + ' ' + items[items.length - 1];
-      }
+      if (rel.every(c => c === rel[0])) return items.slice(0, -1).join(', ') + ' ' + rel[0] + ' ' + items[items.length - 1];
       let out = items[0];
       for (let i = 0; i < rel.length; i++) out += ' ' + rel[i] + ' ' + items[i + 1];
       return out;
     }
 
-    function formatExportRoom(raw) {
-      const trimmed = (raw || '').trim();
-      if (!trimmed) return 'TBA';
-      const beforeDash = trimmed.split(/[\u002D\u2010-\u2015\u2212]/)[0].trim();
-      return beforeDash || trimmed;
+    function formatFacultyInitials(raw, eventType) {
+      const parsed = parseFacultySchedule(raw, eventType);
+      return joinFaculty(parsed.members.map(m => m.initials), parsed.connectors);
     }
 
-    function formatExportFaculty(raw, initialsOnly, eventType) {
-      const trimmed = (raw || '').trim();
-      if (!trimmed) return '';
-      const slashMeansOr = isExportLectureType(eventType);
-      const resolveConn = (sep) => (sep === '/' && slashMeansOr ? 'or' : '&');
-      const firstOpen = trimmed.indexOf('(');
-      const lastClose = trimmed.lastIndexOf(')');
-      if (firstOpen > 0 && lastClose === trimmed.length - 1 && trimmed.indexOf('(', firstOpen + 1) === -1) {
-        const prefixRes = splitFacultyTopLevel(trimmed.slice(0, firstOpen).trim());
-        const innerRes = splitFacultyTopLevel(trimmed.slice(firstOpen + 1, lastClose).trim());
-        if (prefixRes.parts.length > 0 && prefixRes.parts.length === innerRes.parts.length) {
-          const zippedConns = [];
-          for (let i = 1; i < prefixRes.parts.length; i++) {
-            const pSep = prefixRes.connectors[i - 1] || '/';
-            const iSep = innerRes.connectors[i - 1] || '/';
-            zippedConns.push(resolveConn(pSep === '&' || iSep === '&' ? '&' : '/'));
-          }
-          return joinFacultyWithConnectors(prefixRes.parts.map((p, idx) => initialsOnly ? p : p + ' (' + innerRes.parts[idx] + ')'), zippedConns);
-        }
-      }
-      const splitRes = splitFacultyTopLevel(trimmed);
-      const formatted = splitRes.parts.map(c => {
-        if (!initialsOnly) return c;
-        const pIdx = c.indexOf('(');
-        if (pIdx > 0) return c.slice(0, pIdx).trim();
-        const dIdx = c.indexOf(' - ');
-        if (dIdx > 0) return c.slice(0, dIdx).trim();
-        return c;
+    function matchesGroup(evt) {
+      if (selectedGroup === 'All') return true;
+      const meta = parseEventMeta(evt.type, evt.subject, evt.syllabus);
+      if (!meta.groupVariant || meta.groupVariant === 'A/B') return true;
+      if (selectedGroup === 'Group A') return meta.groupVariant === 'A';
+      if (selectedGroup === 'Group B') return meta.groupVariant === 'B';
+      return true;
+    }
+
+    function computeDynamicTotalMinutes() {
+      let endMins = DEFAULT_DAY_END_MINUTES;
+      events.forEach(e => {
+        const em = timeToMinutes(e.endTime);
+        if (em > endMins) endMins = em;
       });
-      return joinFacultyWithConnectors(formatted, splitRes.connectors.map(resolveConn));
+      return Math.max(540, Math.ceil((endMins - DAY_START_MINUTES) / 50) * 50);
     }
 
-    // 4. RENDER 'DEPARTURES & UP NEXT' QUEUE
-    function renderAtAGlance() {
-      const listEl = document.getElementById('at-a-glance-list');
-      if (!listEl) return;
-      listEl.innerHTML = '';
+    function getOperationalDays() {
+      const set = new Set(WEEK_DAYS);
+      events.forEach(e => {
+        if (e.day === 'Saturday' || e.day === 'Friday') set.add(e.day);
+      });
+      const order = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+      return order.filter(d => set.has(d));
+    }
 
-      const isDark = currentTheme === 'dark';
-      const weekInfo = getCalendarWeekInfo();
+    function examExclamationSvg() {
+      const outline = currentTheme === 'dark' ? '#100F0E' : '#EAE8E2';
+      const fill = currentTheme === 'dark' ? '#DC6B6B' : '#9E2C2C';
+      return '<svg viewBox="0 0 15 26" fill="none" aria-hidden="true" class="w-full h-full block overflow-visible">' +
+        '<path d="M7.5 2.8 Q7.6 1.2 9.3 1.7 L11.7 2.4 Q13.4 2.9 12.9 4.6 Q11.5 9.6 8.9 14.9 Q8.2 16.3 6.7 15.9 L5.8 15.65 Q4.2 15.2 4.8 13.8 Q7.0 8.5 7.5 2.8 Z" fill="' + fill + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke" />' +
+        '<rect x="2.2" y="18.5" width="5.2" height="5.2" rx="1.6" transform="rotate(14 4.8 21.1)" fill="' + fill + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke" />' +
+        '</svg>';
+    }
+
+    function renderGroupTabs() {
+      document.querySelectorAll('.group-tab').forEach(btn => {
+        const g = btn.getAttribute('data-group');
+        const active = g === selectedGroup;
+        btn.textContent = g;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.className = 'group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap ' +
+          (active
+            ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+            : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100');
+      });
+    }
+
+    function setGroupFilter(group) {
+      selectedGroup = group;
+      try { localStorage.setItem(GROUP_KEY, group); } catch (e) {}
+      renderAll();
+    }
+
+    function applyTheme(theme) {
+      currentTheme = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', currentTheme === 'dark');
+    }
+
+    function toggleTheme() {
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+      try { localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
+      renderAll();
+    }
+
+    function getUpcomingEntries() {
       const now = new Date();
-      const currentDayName = now.toLocaleDateString('en-US', { weekday: 'long' });
-      const currentMins = now.getHours() * 60 + now.getMinutes();
+      const todayDay = now.getDay();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const dayMap = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 
-      let currentDayIdx = DAYS.indexOf(currentDayName);
-      if (currentDayIdx === -1) currentDayIdx = 0;
+      const scored = events
+        .filter(e => e.status !== 'Cancelled' && matchesGroup(e))
+        .map(evt => {
+          const dNum = dayMap[evt.day];
+          if (dNum === undefined) return null;
+          const start = timeToMinutes(evt.startTime);
+          const end = timeToMinutes(evt.endTime);
+          let delta = dNum - todayDay;
+          if (delta < 0 || (delta === 0 && nowMins >= end)) delta += 7;
+          let rel = evt.day;
+          if (delta === 0) rel = nowMins >= start ? 'Active Now' : 'Today';
+          else if (delta === 1) rel = 'Tomorrow';
+          return { event: evt, relativeLabel: rel, sortKey: delta * 1440 + start, delta, start, end };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.sortKey - b.sortKey);
 
-      const activeEvents = currentEvents.filter(e => e.status !== 'Cancelled');
-      const upcoming = [];
+      if (scored.length === 0) return { hero: [], secondary: [] };
 
-      activeEvents.forEach(evt => {
-        const evtDayIdx = DAYS.indexOf(evt.day);
-        if (evtDayIdx === -1) return;
+      const first = scored[0];
+      const hero = scored.filter(item =>
+        item.event.day === first.event.day &&
+        item.start === first.start &&
+        item.end === first.end
+      );
+      const heroSet = new Set(hero);
+      const secondary = scored.filter(item => !heroSet.has(item)).slice(0, 2);
+      return { hero, secondary };
+    }
 
-        const startMins = timeToMinutes(evt.startTime);
-        const endMins = timeToMinutes(evt.endTime);
-        let dayDelta = evtDayIdx - currentDayIdx;
+    function renderAtAGlance() {
+      const heroContainer = document.getElementById('hero-card-container');
+      const secContainer = document.getElementById('secondary-card-container');
+      const { hero, secondary } = getUpcomingEntries();
 
-        if (dayDelta === 0 && currentMins > endMins) dayDelta = 5;
-        else if (dayDelta < 0) dayDelta += 5;
-
-        let relativeLabel = '';
-        if (dayDelta === 0) {
-          if (currentMins < startMins) {
-            const diff = startMins - currentMins;
-            relativeLabel = diff < 60 ? 'in ' + diff + 'm' : 'Today ' + evt.startTime;
-          } else {
-            relativeLabel = 'Active Now';
-          }
-        } else if (dayDelta === 1) {
-          relativeLabel = 'Tomorrow ' + evt.startTime;
-        } else {
-          relativeLabel = evt.day.slice(0, 3) + ' ' + evt.startTime;
-        }
-
-        upcoming.push({ event: evt, relativeLabel, sortScore: dayDelta * 1440 + startMins });
-      });
-
-      upcoming.sort((a, b) => a.sortScore - b.sortScore);
-      const next3 = upcoming.slice(0, 3);
-
-      if (next3.length === 0) {
-        listEl.innerHTML = '<div class="py-6 text-center text-xs font-mono border rounded-sm ' + (isDark ? 'text-slate-400 bg-[#0F172A] border-[#334155]' : 'text-slate-500 bg-slate-50 border-[#E2E8F0]') + '">NO DEPARTURES IN ACTIVE QUEUE</div>';
+      if (hero.length === 0) {
+        heroContainer.innerHTML = '<div class="hero-surface rounded-[var(--se-tray-radius)] px-5 py-5 text-center text-xs text-stone-500 dark:text-stone-400">No upcoming classes in queue</div>';
+        secContainer.innerHTML = '';
         return;
       }
 
-      next3.forEach(({ event: evt, relativeLabel }, index) => {
-        const alternating = parseAlternatingSchedule(evt.type, evt.subject, evt.syllabus);
-        const isExam = alternating.category === 'EXAM';
-        const isLab = alternating.category === 'LAB';
+      if (hero.length === 1) {
+        const { event, relativeLabel } = hero[0];
+        const { code, title } = splitSubject(event.subject);
+        const meta = parseEventMeta(event.type, event.subject, event.syllabus);
+        const isExam = meta.category === 'EXAM';
+        const faculty = formatFacultyInitials(event.teacher, event.type);
+        const timeLine = (relativeLabel === 'Active Now' ? 'Now' : relativeLabel) + ', ' + formatTo12Hour(event.startTime) + ' – ' + formatTo12Hour(event.endTime);
 
-        const item = document.createElement('div');
-        item.className = 'p-2.5 sm:p-3 rounded-sm transition-all duration-120 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 group shadow-2xs border ' + 
-          (isDark ? 'bg-[#0F172A] hover:bg-[#1E293B] border-[#334155] hover:border-slate-400' : 'bg-white hover:bg-slate-50/80 border-[#E2E8F0] hover:border-slate-400');
-        item.onclick = () => openInspectionModal(evt);
-
-        const typeBadge = isExam
-          ? (isDark ? 'bg-amber-950/80 text-amber-300 border-amber-700' : 'bg-amber-100 text-[#B45309] border-amber-300')
-          : isLab
-          ? (isDark ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700' : 'bg-emerald-100 text-[#064E3B] border-emerald-300')
-          : (isDark ? 'bg-[#1E293B] text-slate-200 border-[#334155]' : 'bg-slate-100 text-slate-900 border-slate-300');
-
-        let groupBadge = '';
-        if (alternating.groupTag) {
-          groupBadge = '<span class="badge-group">' + alternating.groupTag + '</span>';
-        }
-
-        item.innerHTML = 
-          '<div class="flex items-start sm:items-center gap-3 min-w-0">' +
-            '<div class="w-6 h-6 rounded-sm font-mono font-bold text-xs flex items-center justify-center shrink-0 border tabular-nums ' + (isDark ? 'bg-[#1E293B] text-slate-200 border-[#334155]' : 'bg-slate-100 text-slate-700 border-slate-200') + '">0' + (index + 1) + '</div>' +
-            '<div class="min-w-0">' +
-              '<div class="flex items-center gap-2 flex-wrap">' +
-                '<span class="text-xs sm:text-sm font-bold tracking-tight truncate transition-colors ' + (isDark ? 'text-white' : 'text-[#0F172A]') + '">' + evt.subject + '</span>' +
-                '<span class="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-sm border uppercase ' + typeBadge + '">' + (isLab ? 'LAB' : isExam ? 'EXAM' : 'LECTURE') + '</span>' +
-                groupBadge +
+        heroContainer.innerHTML =
+          '<button type="button" data-hero-idx="0" class="hero-surface hero-surface-interactive w-full text-left rounded-[var(--se-tray-radius)] px-5 py-4 sm:px-6 sm:py-5 cursor-pointer">' +
+            '<div class="flex justify-between items-start gap-4">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xl font-bold tracking-tight leading-none text-stone-900 dark:text-stone-100">' +
+                  esc(code) + (isExam ? '<span class="font-semibold text-stone-500 dark:text-stone-400"> · ' + esc(meta.examLabel) + '</span>' : '') +
+                '</div>' +
+                (title ? '<div class="mt-1.5 text-sm font-normal leading-snug text-stone-500 dark:text-stone-400">' + esc(title) + '</div>' : '') +
+                (faculty ? '<div class="mt-1 text-xs font-medium leading-snug text-stone-500 dark:text-stone-400">' + esc(faculty) + '</div>' : '') +
               '</div>' +
-              '<div class="text-[11px] font-mono flex items-center gap-2 mt-0.5 flex-wrap ' + (isDark ? 'text-slate-400' : 'text-slate-500') + '">' +
-                '<span class="font-medium ' + (isDark ? 'text-slate-200' : 'text-slate-700') + '">Room ' + formatExportRoom(evt.room) + '</span>' +
-                '<span class="' + (isDark ? 'text-slate-600' : 'text-slate-300') + '">/</span>' +
-                '<span class="truncate ' + (isDark ? 'text-slate-300' : 'text-slate-600') + '">' + formatExportFaculty(evt.teacher, true, evt.type) + '</span>' +
+              '<div class="shrink-0 text-right mt-0.5">' +
+                '<div class="text-[10px] font-medium uppercase tracking-wider leading-none text-stone-400">Room</div>' +
+                '<div class="mt-1 text-xl font-bold tracking-tight leading-tight tabular-nums text-stone-900 dark:text-stone-100 whitespace-nowrap">' + esc(formatCompactRoom(event.room)) + '</div>' +
               '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">' +
-            '<div class="text-left sm:text-right font-mono">' +
-              '<div class="text-[11px] font-bold px-2 py-0.5 rounded-sm inline-block uppercase border ' + (isDark ? 'text-emerald-300 bg-emerald-950/60 border-emerald-800' : 'text-[#064E3B] bg-emerald-50 border-emerald-200') + '">' + relativeLabel + '</div>' +
-              '<div class="text-[11px] font-semibold flex items-center gap-1 sm:justify-end mt-0.5 tabular-nums ' + (isDark ? 'text-slate-300' : 'text-slate-600') + '">🕒 ' + evt.day.slice(0, 3) + ' ' + evt.startTime + ' – ' + evt.endTime + '</div>' +
+            '<div class="mt-3 pt-3 border-t divider-line flex items-center justify-between gap-2">' +
+              '<span class="text-[15px] font-semibold tabular-nums tracking-[-0.01em] text-stone-900 dark:text-stone-100">' + esc(timeLine) + '</span>' +
+              (!isExam && meta.groupVariant ? '<span class="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">' + esc(meta.groupVariant) + '</span>' : '') +
             '</div>' +
-            '<div class="w-6 h-6 rounded-sm flex items-center justify-center transition-colors border ' + (isDark ? 'bg-[#1E293B] text-slate-300 border-[#334155]' : 'bg-slate-100 text-slate-500 border-slate-200') + '">→</div>' +
-          '</div>';
-        listEl.appendChild(item);
-      });
-    }
+          '</button>';
 
-    // 5. RENDER MASTER MATRIX GRID (GATE IDENTIFIER STYLE + 1PX EXACT ALIGNMENT)
-    function renderAcademicPeriodGrid() {
-      const isDark = currentTheme === 'dark';
-      const weekInfo = getCalendarWeekInfo();
-      const staticDayCol = document.getElementById('static-day-column');
-      if (!staticDayCol) return;
-      staticDayCol.innerHTML = '';
-      const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-
-      // Static Day Column: Airport Boarding Gate Style (Clean Flex Center)
-      DAYS.forEach((day) => {
-        const isToday = day.toLowerCase() === todayName.toLowerCase();
-        const dayEventsCount = currentEvents.filter(e => e.day.toLowerCase() === day.toLowerCase()).length;
-
-        const cell = document.createElement('div');
-        cell.className = 'h-24 p-2 flex items-center justify-center transition-colors border-b last:border-b-0 ' + 
-          (isDark ? 'border-[#334155] ' + (isToday ? 'bg-[#131D31]' : 'bg-[#0B1120]') : 'border-[#E2E8F0] ' + (isToday ? 'bg-slate-100/90' : 'bg-slate-50/40'));
-
-        cell.innerHTML = 
-          '<div class="w-full h-full rounded-sm p-2 flex flex-col items-center justify-center text-center transition-all border ' +
-            (isToday 
-              ? (isDark ? 'bg-[#1E293B] border-emerald-500 text-white shadow-xs' : 'bg-[#0F172A] border-[#0F172A] text-white shadow-xs')
-              : (isDark ? 'bg-[#131D31] border-[#334155] text-white hover:border-slate-500' : 'bg-white border-[#E2E8F0] text-[#0F172A] hover:border-slate-300')) + '">' +
-            '<div class="flex items-center justify-center gap-1.5 leading-none">' +
-              '<span class="text-base font-black tracking-widest font-mono uppercase">' + day.slice(0, 3) + '</span>' +
-              (isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>' : '') +
-            '</div>' +
-            '<div class="mt-1 flex items-center justify-center gap-1 font-mono text-[9px] tracking-wider uppercase opacity-80 leading-none">' +
-              '<span>GATE ' + day.slice(0, 1) + '</span>' +
-              '<span>·</span>' +
-              '<span>' + dayEventsCount + (dayEventsCount === 1 ? ' FLT' : ' FLTS') + '</span>' +
-            '</div>' +
-          '</div>';
-
-        staticDayCol.appendChild(cell);
-      });
-
-      // Axis Header: Precision Hairline Ticks (100% Mathematically Aligned with Gridlines)
-      const axisHeader = document.getElementById('academic-axis-header');
-      if (!axisHeader) return;
-      axisHeader.innerHTML = '';
-      ACADEMIC_PERIOD_TIMES.forEach((timeStr, idx) => {
-        const mins = timeToMinutes(timeStr);
-        const leftPercent = ((mins - DAY_START_MINUTES) / TOTAL_DAY_MINUTES) * 100;
-        const isFirst = idx === 0;
-        const isLast = idx === ACADEMIC_PERIOD_TIMES.length - 1;
-
-        // 1. Tick line
-        const tick = document.createElement('div');
-        tick.style.left = leftPercent + '%';
-        tick.className = 'absolute bottom-0 h-2.5 w-px border-l pointer-events-none ' + (isDark ? 'border-[#334155]' : 'border-slate-300');
-        axisHeader.appendChild(tick);
-
-        // 2. Centered Text label
-        const markText = document.createElement('div');
-        markText.style.left = leftPercent + '%';
-        markText.className = 'absolute top-1 text-[10px] font-mono font-semibold whitespace-nowrap tabular-nums pointer-events-none ' + 
-          (isFirst ? 'translate-x-0 pl-1' : isLast ? '-translate-x-full pr-1' : '-translate-x-1/2') + ' ' + 
-          (isDark ? 'text-slate-300' : 'text-slate-600');
-        markText.textContent = timeStr;
-        axisHeader.appendChild(markText);
-      });
-
-      const tracksContainer = document.getElementById('academic-tracks-container');
-      if (!tracksContainer) return;
-      tracksContainer.innerHTML = '';
-
-      DAYS.forEach((day) => {
-        const isToday = day.toLowerCase() === todayName.toLowerCase();
-        const dayEvents = currentEvents.filter(e => e.day.toLowerCase() === day.toLowerCase());
-
-        const trackRow = document.createElement('div');
-        trackRow.className = 'h-24 relative py-1 transition-colors border-b last:border-b-0 ' + 
-          (isDark ? 'border-[#334155] ' + (isToday ? 'bg-[#131D31]/40' : 'bg-[#0F172A]') : 'border-[#E2E8F0] ' + (isToday ? 'bg-slate-50/50' : 'bg-white'));
-
-        // Exact 1px vertical hairline matrix lines
-        ACADEMIC_PERIOD_TIMES.forEach(timeStr => {
-          const mins = timeToMinutes(timeStr);
-          const leftPercent = ((mins - DAY_START_MINUTES) / TOTAL_DAY_MINUTES) * 100;
-          const line = document.createElement('div');
-          line.style.left = leftPercent + '%';
-          line.className = 'absolute top-0 bottom-0 w-px border-l pointer-events-none ' + (isDark ? 'border-[#334155]' : 'border-[#E2E8F0]');
-          trackRow.appendChild(line);
-        });
-
-        // Event cards
-        dayEvents.forEach(evt => {
-          const geom = calculateSlot(evt.startTime, evt.endTime);
-          const isCancelled = evt.status === 'Cancelled';
-          const alternating = parseAlternatingSchedule(evt.type, evt.subject, evt.syllabus);
-          const isExam = alternating.category === 'EXAM';
-          const isLab = alternating.category === 'LAB';
-          const isCompactExam = isExam && geom.duration < 35 && !isCancelled;
-          const isCompact = geom.duration <= 35;
-
-          const card = document.createElement('div');
-          card.style.left = geom.left + '%';
-          card.style.width = geom.width + '%';
-          card.style.boxSizing = 'border-box';
-          card.style.display = 'flex';
-          card.style.flexDirection = 'column';
-          card.style.justifyContent = 'space-between';
-          card.style.overflow = 'hidden';
-
-          // 1. NARROW EXAM COMPACT CARD (< 35 mins)
-          if (isCompactExam) {
-            card.style.padding = '4px 6px';
-            card.style.alignItems = 'center';
-            card.className = 'absolute top-1 bottom-1 z-10 select-none cursor-pointer rounded-sm border transition-all duration-120 group ' + 
-              (isDark
-                ? 'compact-exam bg-[#D97706] border-[#F59E0B] text-white shadow-2xs hover:bg-[#F59E0B] hover:text-slate-950'
-                : 'compact-exam bg-[#D97706] border-[#B45309] text-white shadow-2xs hover:bg-[#B45309]');
-            card.onclick = () => openInspectionModal(evt);
-            card.title = 'EXAM / CT: ' + evt.subject + ' [' + evt.startTime + ' - ' + evt.endTime + ']';
-
-            let html = '';
-            html += '<div class="text-[8px] font-mono font-bold tracking-wider uppercase opacity-90 shrink-0 leading-none">EXAM</div>';
-            html += '<div class="my-auto flex flex-col items-center justify-center text-center"><span class="font-mono font-black text-xs sm:text-sm tracking-wider uppercase leading-none drop-shadow-2xs">CT</span></div>';
-            html += '<div class="text-[9px] font-mono font-bold tabular-nums shrink-0 leading-none opacity-95">' + evt.startTime + '</div>';
-            card.innerHTML = html;
-            trackRow.appendChild(card);
-            return;
-          }
-
-          // 2. STANDARD CARD
-          card.style.padding = '6px 8px';
-
-          let theme = isDark
-            ? 'bg-[#131D31] border-[#334155] text-white hover:border-slate-300 hover:bg-[#1E293B]'
-            : 'bg-white border-slate-300 text-[#0F172A] hover:border-[#0F172A] hover:bg-slate-50/60';
-          let chipClass = isDark
-            ? 'bg-slate-800 text-slate-200 border-[#334155]'
-            : 'bg-slate-100 text-slate-800 border-slate-300';
-
-          if (isCancelled) {
-            theme = isDark
-              ? 'bg-slate-900/80 border-[#334155] text-slate-500 opacity-60 hover:opacity-90'
-              : 'bg-slate-100/90 border-slate-300 text-slate-500 opacity-65 hover:opacity-100';
-            chipClass = isDark ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-slate-200 text-slate-600 border-slate-300';
-          } else if (isExam) {
-            theme = isDark
-              ? 'bg-[#78350F]/40 border-[#F59E0B] text-amber-100 shadow-2xs hover:border-amber-400 hover:bg-[#78350F]/60'
-              : 'bg-amber-50/90 border-[#D97706] text-[#78350F] shadow-2xs hover:bg-amber-100/90 hover:border-[#B45309]';
-          } else if (isLab) {
-            theme = isDark
-              ? 'bg-[#064E3B]/30 border-emerald-600/80 text-emerald-200 hover:border-emerald-400'
-              : 'bg-emerald-50/60 border-emerald-300 text-[#064E3B] hover:border-[#064E3B] hover:bg-emerald-50';
-            chipClass = isDark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700' : 'bg-emerald-100 text-[#064E3B] border-emerald-300';
-          }
-
-          card.className = 'absolute top-1 bottom-1 z-10 select-none cursor-pointer rounded-sm border transition-all duration-120 group ' + theme;
-          card.onclick = () => openInspectionModal(evt);
-          card.title = evt.subject + ' [' + evt.startTime + ' - ' + evt.endTime + ']';
-
-          let html = '';
-          // 1. Aviation Amber Exam Banner
-          if (isExam && !isCancelled) {
-            html += '<div class="-mx-2 -mt-1.5 px-2 py-0.5 mb-1 flex items-center justify-between text-[9px] font-bold font-mono tracking-wider uppercase shrink-0 border-b ' + 
-              (isDark ? 'bg-[#B45309] text-amber-50 border-amber-600/50' : 'bg-[#D97706] text-white border-amber-700') + '">';
-            html += '<span class="flex items-center gap-1"><span>📝</span> EXAM / CT</span>';
-            html += '<span class="text-[8px] font-mono truncate ml-1 opacity-95">' + (evt.marks || 'ASSESSMENT') + '</span>';
-            html += '</div>';
-          }
-
-          // 2. Header tags
-          html += '<div class="flex items-center justify-between gap-1 text-[10px] shrink-0 leading-none">';
-          html += '<div class="flex items-center gap-1 truncate min-w-0 flex-wrap">';
-          if (!isExam) {
-            html += '<span class="text-[9px] font-semibold tracking-wide uppercase px-1 py-0.2 rounded-sm border leading-none shrink-0 ' + chipClass + '">' + (isLab ? 'LAB' : 'LECTURE') + '</span>';
-          }
-          if (alternating.groupTag && !isCancelled) {
-            html += '<span class="badge-group">' + alternating.groupTag + '</span>';
-          }
-          if (alternating.hasReportDue && !isCancelled) {
-            html += '<span class="inline-flex items-center gap-0.5 text-[8px] font-mono font-bold px-1.5 py-0.2 rounded-sm border uppercase tracking-wider shrink-0 leading-none ' + 
-              (isDark ? 'bg-emerald-950/90 text-emerald-300 border-emerald-700' : 'bg-emerald-100 text-[#064E3B] border-emerald-300') + '">📄 REPORT DUE</span>';
-          }
-          if (isCancelled) {
-            html += '<span class="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-sm shrink-0 tracking-wide border ' + 
-              (isDark ? 'bg-slate-800 text-slate-300 border-slate-600' : 'bg-slate-200 text-slate-700 border-slate-400') + '">CANCELLED</span>';
-          }
-          html += '</div>';
-          html += '<span class="text-[9px] font-mono font-medium shrink-0 tabular-nums ' + (isExam ? (isDark ? 'text-amber-300/80' : 'text-amber-800') : (isDark ? 'text-slate-400' : 'text-slate-500')) + '">' + formatDuration(geom.duration) + '</span>';
-          html += '</div>';
-
-          // 3. Middle Subject & Room
-          html += '<div class="my-auto py-0.5 min-w-0">';
-          html += '<div class="text-[11px] sm:text-xs font-bold leading-snug truncate tracking-tight ' + 
-            (isCancelled ? 'line-through text-slate-500' : isExam ? (isDark ? 'text-amber-100' : 'text-[#78350F]') : (isDark ? 'text-white' : 'text-[#0F172A]')) + '">' + evt.subject + '</div>';
-          if (!isCompact) {
-            html += '<div class="text-[10px] truncate flex items-center gap-1.5 mt-0.5 font-mono ' + 
-              (isExam ? (isDark ? 'text-amber-200/80' : 'text-amber-900/80') : (isDark ? 'text-slate-300' : 'text-slate-600')) + ' ' + (isCancelled ? 'line-through opacity-70' : '') + '">';
-            html += '<span class="truncate font-medium ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-200' : 'text-slate-700')) + '">Room ' + formatExportRoom(evt.room) + '</span>';
-            html += '<span class="' + (isExam ? 'text-amber-500/50' : (isDark ? 'text-slate-600' : 'text-slate-300')) + '">/</span>';
-            html += '<span class="truncate ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-300' : 'text-slate-700')) + '">' + formatExportFaculty(evt.teacher, true, evt.type) + '</span>';
-            html += '</div>';
-          }
-          html += '</div>';
-
-          // 4. Footer time
-          html += '<div class="flex items-center justify-between text-[9px] sm:text-[10px] shrink-0 pt-0.5 font-mono tabular-nums leading-none border-t ' + 
-            (isExam ? (isDark ? 'border-amber-700/50 text-amber-200' : 'border-amber-200 text-amber-900') : (isDark ? 'border-[#334155] text-slate-300' : 'border-slate-200 text-slate-600')) + ' ' + (isCancelled ? 'line-through opacity-70' : '') + '">';
-          html += '<span class="font-semibold">🕒 ' + evt.startTime + ' – ' + evt.endTime + '</span>';
-          if (isExam && !isCancelled) {
-            html += '<span class="text-[8px] font-bold px-1 py-0.2 rounded-sm border uppercase tracking-wider ' + 
-              (isDark ? 'bg-amber-950/80 text-amber-300 border-amber-700' : 'bg-amber-100 text-[#B45309] border-amber-300') + '">REQ</span>';
-          }
-          html += '</div>';
-
-          card.innerHTML = html;
-          trackRow.appendChild(card);
-        });
-
-        tracksContainer.appendChild(trackRow);
-      });
-    }
-
-    // 6. SINGLE-TABLE CSV DATA SYNC PIPELINE
-    function updateSyncStatus(status, text) {
-      const el = document.getElementById('sync-status-indicator');
-      const icon = document.getElementById('sync-icon');
-      const isDark = currentTheme === 'dark';
-      if (!el) return;
-      el.textContent = text;
-      if (status === 'error') {
-        el.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ' + 
-          (isDark ? 'bg-[#DC6B6B]/20 text-[#DC6B6B] border-[#DC6B6B]/50' : 'bg-[#9E2C2C]/10 text-[#9E2C2C] border-[#9E2C2C]/30');
-        if (icon) icon.classList.remove('animate-spin');
-      } else if (status === 'success') {
-        el.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ' + 
-          (isDark ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800' : 'bg-emerald-50 text-[#064E3B] border-emerald-200');
-        if (icon) icon.classList.remove('animate-spin');
-      } else if (status === 'syncing') {
-        el.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ' + 
-          (isDark ? 'bg-slate-800 text-slate-200 border-slate-600' : 'bg-slate-100 text-slate-800 border-slate-300');
-        if (icon) icon.classList.add('animate-spin');
+        heroContainer.querySelector('[data-hero-idx="0"]').onclick = () => openModal(event);
       } else {
-        el.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wide border ' + 
-          (isDark ? 'bg-[#131D31] text-slate-300 border-[#334155]' : 'bg-white text-slate-600 border-[#E2E8F0]');
-        if (icon) icon.classList.remove('animate-spin');
-      }
-    }
+        const first = hero[0];
+        const rowsHtml = hero.map((entry, idx) => {
+          const { event } = entry;
+          const { code, title } = splitSubject(event.subject);
+          const meta = parseEventMeta(event.type, event.subject, event.syllabus);
+          const isExam = meta.category === 'EXAM';
+          const faculty = formatFacultyInitials(event.teacher, event.type);
 
-    async function fetchAndSync(targetUrl) {
-      const inputEl = document.getElementById('testing-csv-input');
-      const url = (targetUrl !== undefined ? targetUrl : (inputEl ? inputEl.value : '')).trim();
-      if (!url) {
-        updateSyncStatus('error', 'EMPTY_URL');
+          return '<button type="button" data-hero-idx="' + idx + '" class="w-full text-left px-5 py-4 sm:px-6 sm:py-5 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
+            '<div class="flex justify-between items-start gap-4">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-baseline gap-2 min-w-0">' +
+                  '<span class="text-lg sm:text-xl font-bold tracking-tight leading-none truncate text-stone-900 dark:text-stone-100">' + esc(code) + '</span>' +
+                  (isExam ? '<span class="text-xs font-semibold shrink-0 text-stone-500 dark:text-stone-400">· ' + esc(meta.examLabel) + '</span>' : meta.groupVariant ? '<span class="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">' + esc(meta.groupVariant) + '</span>' : '') +
+                '</div>' +
+                (title ? '<div class="mt-1.5 text-xs sm:text-sm font-normal leading-snug truncate text-stone-500 dark:text-stone-400">' + esc(title) + '</div>' : '') +
+                (faculty ? '<div class="mt-1 text-xs font-medium leading-snug truncate text-stone-500 dark:text-stone-400">' + esc(faculty) + '</div>' : '') +
+              '</div>' +
+              '<div class="shrink-0 text-right mt-0.5">' +
+                '<div class="text-[10px] font-medium uppercase tracking-wider leading-none text-stone-400">Room</div>' +
+                '<div class="mt-1 text-lg sm:text-xl font-bold tracking-tight leading-tight tabular-nums text-stone-900 dark:text-stone-100 whitespace-nowrap">' + esc(formatCompactRoom(event.room)) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</button>';
+        }).join('');
+
+        const timeLine = (first.relativeLabel === 'Active Now' ? 'Now' : first.relativeLabel) + ', ' + formatTo12Hour(first.event.startTime) + ' – ' + formatTo12Hour(first.event.endTime);
+
+        heroContainer.innerHTML =
+          '<div class="hero-surface overflow-hidden rounded-[var(--se-tray-radius)] flex flex-col">' +
+            '<div class="divide-y divider-line">' + rowsHtml + '</div>' +
+            '<div class="px-5 py-3.5 sm:px-6 sm:py-4 border-t divider-line">' +
+              '<span class="text-[14px] sm:text-[15px] font-semibold tabular-nums text-stone-900 dark:text-stone-100">' + esc(timeLine) + '</span>' +
+            '</div>' +
+          '</div>';
+
+        heroContainer.querySelectorAll('[data-hero-idx]').forEach(btn => {
+          const i = parseInt(btn.getAttribute('data-hero-idx'), 10);
+          btn.onclick = () => openModal(hero[i].event);
+        });
+      }
+
+      if (secondary.length === 0) {
+        secContainer.innerHTML = '';
         return;
       }
 
-      updateSyncStatus('syncing', 'FETCHING_STREAM...');
+      const secRows = secondary.map((entry, idx) => {
+        const { event, relativeLabel } = entry;
+        const { code } = splitSubject(event.subject);
+        const rel = relativeLabel === 'Active Now' ? 'Now' : relativeLabel;
+        return '<button type="button" data-sec-idx="' + idx + '" class="w-full px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
+          '<div class="flex items-center gap-3 min-w-0">' +
+            '<span class="text-xs font-medium tabular-nums shrink-0 text-stone-500 dark:text-stone-400">' + esc(rel + ', ' + formatTo12Hour(event.startTime)) + '</span>' +
+            '<span class="text-xs sm:text-sm font-semibold truncate text-stone-900 dark:text-stone-100">' + esc(code) + '</span>' +
+          '</div>' +
+          '<span class="text-xs font-medium tabular-nums shrink-0 text-stone-500 dark:text-stone-400 whitespace-nowrap">' + esc(formatCompactRoom(event.room)) + '</span>' +
+        '</button>';
+      }).join('');
+
+      secContainer.innerHTML = '<div class="secondary-surface overflow-hidden rounded-[var(--se-tray-radius)] divide-y divider-line">' + secRows + '</div>';
+      secContainer.querySelectorAll('[data-sec-idx]').forEach(btn => {
+        const i = parseInt(btn.getAttribute('data-sec-idx'), 10);
+        btn.onclick = () => openModal(secondary[i].event);
+      });
+    }
+
+    function assignLanes(dayEvents) {
+      const sorted = dayEvents
+        .map((evt, idx) => ({ evt, idx, start: timeToMinutes(evt.startTime), end: timeToMinutes(evt.endTime) }))
+        .sort((a, b) => a.start - b.start || a.end - b.end);
+
+      const clusters = [];
+      sorted.forEach(item => {
+        let placed = false;
+        for (const c of clusters) {
+          if (item.start < c.maxEnd) {
+            c.items.push(item);
+            c.maxEnd = Math.max(c.maxEnd, item.end);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) clusters.push({ items: [item], maxEnd: item.end });
+      });
+
+      const out = [];
+      clusters.forEach(c => {
+        const lanes = [];
+        c.items.forEach(item => {
+          let lane = lanes.findIndex(end => item.start >= end);
+          if (lane === -1) { lane = lanes.length; lanes.push(item.end); }
+          else lanes[lane] = item.end;
+          out.push({ evt: item.evt, laneIndex: lane, laneCount: 1 });
+        });
+        const count = Math.max(1, lanes.length);
+        out.slice(out.length - c.items.length).forEach(entry => { entry.laneCount = count; });
+      });
+      return out;
+    }
+
+    function renderGrid() {
+      const days = getOperationalDays();
+      const totalMins = computeDynamicTotalMinutes();
+      const now = new Date();
+      const todayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nowOffset = (nowMins >= DAY_START_MINUTES && nowMins <= DAY_START_MINUTES + totalMins) ? nowMins - DAY_START_MINUTES : null;
+      const nowPercent = nowOffset !== null ? (nowOffset / totalMins) * 100 : null;
+
+      const jumpLabel = document.getElementById('jump-label');
+      if (jumpLabel) jumpLabel.textContent = nowOffset !== null ? 'Now' : 'Next';
+
+      const canvas = document.getElementById('timeline-canvas');
+      if (canvas) canvas.style.minWidth = Math.max(880, Math.round((totalMins / 540) * 920)) + 'px';
+
+      // Day Column
+      const dayCol = document.getElementById('day-column');
+      dayCol.innerHTML = days.map(day => {
+        const isToday = day.toLowerCase() === todayName.toLowerCase();
+        const count = events.filter(e => e.day === day && e.status !== 'Cancelled' && matchesGroup(e)).length;
+        return '<div class="h-24 p-2 flex items-center justify-center">' +
+          '<div class="w-full h-full rounded-xl flex flex-col items-center justify-center text-center ' + (isToday ? 'day-today-surface' : 'tile-surface text-stone-900 dark:text-stone-100') + '">' +
+            '<span class="font-bold text-base tracking-tight leading-none">' + esc(day.slice(0, 3)) + '</span>' +
+            '<span class="mt-1.5 text-[10px] opacity-75 leading-none tabular-nums">' + count + (count === 1 ? ' class' : ' classes') + '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      // Period Gridlines & Time Axis
+      const gridlines = document.getElementById('period-gridlines');
+      const axis = document.getElementById('time-axis');
+      const markers = ACADEMIC_PERIODS.filter(t => timeToMinutes(t) <= DAY_START_MINUTES + totalMins);
+
+      gridlines.innerHTML = markers.map(t => {
+        const left = ((timeToMinutes(t) - DAY_START_MINUTES) / totalMins) * 100;
+        return '<div style="left:' + left + '%; border-color: var(--divider);" class="absolute top-0 bottom-0 w-px border-l"></div>';
+      }).join('');
+
+      let axisHtml = markers.map(t => {
+        const left = ((timeToMinutes(t) - DAY_START_MINUTES) / totalMins) * 100;
+        const collides = nowPercent !== null && Math.abs(left - nowPercent) < 5.5;
+        return '<div style="left:' + left + '%;" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-[10px] font-medium tabular-nums whitespace-nowrap text-stone-500 dark:text-stone-400/90 ' + (collides ? 'opacity-0' : '') + '">' + esc(formatTo12Hour(t)) + '</div>';
+      }).join('');
+
+      if (nowPercent !== null) {
+        axisHtml += '<div style="left:' + nowPercent + '%; background-color: var(--crimson); color: var(--crimson-ink);" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 -mt-[1.5px] z-20 h-6 px-2.5 rounded-full text-[11px] font-semibold tabular-nums inline-flex items-center justify-center whitespace-nowrap shadow-sm">' +
+          esc(formatTo12Hour(Math.floor(nowMins / 60) + ':' + String(nowMins % 60).padStart(2, '0'))) +
+          '</div>';
+      }
+      axis.innerHTML = axisHtml;
+
+      // Day Tracks
+      const tracksEl = document.getElementById('tracks-container');
+      tracksEl.innerHTML = '';
+
+      days.forEach(day => {
+        const isToday = day.toLowerCase() === todayName.toLowerCase();
+        const row = document.createElement('div');
+        row.className = 'relative h-24 px-6 py-1';
+
+        const inner = document.createElement('div');
+        inner.className = 'relative w-full h-full';
+
+        if (isToday && nowPercent !== null) {
+          const line = document.createElement('div');
+          line.style.left = nowPercent + '%';
+          line.style.marginLeft = '-1.25px';
+          line.style.backgroundColor = 'var(--crimson)';
+          line.className = 'absolute top-0 bottom-0 w-[2.5px] rounded-full z-[15] pointer-events-none';
+          inner.appendChild(line);
+        }
+
+        const slotWrap = document.createElement('div');
+        slotWrap.className = 'w-full h-full py-1';
+        const slotTrack = document.createElement('div');
+        slotTrack.className = 'relative w-full h-full';
+
+        const visibleDayEvents = events.filter(e => e.day === day && matchesGroup(e));
+        const positioned = assignLanes(visibleDayEvents);
+
+        if (positioned.length === 0) {
+          slotTrack.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-stone-400 dark:text-stone-500">No classes scheduled for ' + esc(day) + '</div>';
+        } else {
+          positioned.forEach(({ evt, laneIndex, laneCount }) => {
+            const start = timeToMinutes(evt.startTime);
+            const end = timeToMinutes(evt.endTime);
+            const dur = Math.max(20, end - start);
+            const left = Math.max(0, ((start - DAY_START_MINUTES) / totalMins) * 100);
+            const width = Math.max(2, Math.min(100 - left, (dur / totalMins) * 100));
+
+            const isSplit = laneCount > 1;
+            const gap = 3.75;
+            const height = isSplit ? (100 - (laneCount - 1) * gap) / laneCount : 100;
+            const top = isSplit ? laneIndex * (height + gap) : 0;
+
+            const isCancelled = evt.status === 'Cancelled';
+            const meta = parseEventMeta(evt.type, evt.subject, evt.syllabus);
+            const isExam = meta.category === 'EXAM';
+            const isLab = meta.category === 'LAB';
+            const { code } = splitSubject(evt.subject);
+            const faculty = formatFacultyInitials(evt.teacher, evt.type);
+
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.style.left = left + '%';
+            tile.style.width = width + '%';
+            tile.style.top = top + '%';
+            tile.style.height = height + '%';
+            tile.onclick = () => openModal(evt);
+            tile.title = evt.subject + ' (' + formatTo12Hour(evt.startTime) + ' – ' + formatTo12Hour(evt.endTime) + ')';
+
+            tile.className = 'absolute rounded-xl text-left cursor-pointer overflow-visible px-3 py-2 flex flex-col justify-between ' +
+              (isCancelled
+                ? 'bg-transparent border border-transparent text-stone-900 dark:text-stone-100 hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
+                : 'tile-surface text-stone-900 dark:text-stone-100 z-10');
+
+            let badge = '';
+            if (!isCancelled && isExam) {
+              badge = '<span style="top:-8px; right:-2px; width:16px; height:27px;" class="pointer-events-none absolute z-20 block">' + examExclamationSvg() + '</span>';
+            }
+
+            if (isCancelled) {
+              tile.innerHTML = '<div class="my-auto text-sm font-bold tracking-tight line-through opacity-45 truncate whitespace-nowrap">' + esc(code) + '</div>';
+            } else {
+              const topMeta = isExam
+                ? esc(formatTo12Hour(evt.startTime)) + ' · <span class="font-semibold">' + esc(meta.examLabel) + '</span>'
+                : isLab
+                ? esc(formatTo12Hour(evt.startTime)) + ' · ' + esc(meta.groupVariant ? 'Lab (' + meta.groupVariant + ')' : 'Lab')
+                : esc(formatTo12Hour(evt.startTime));
+
+              tile.innerHTML = badge +
+                '<div class="text-[10.5px] font-medium tabular-nums text-stone-500 dark:text-stone-400 leading-none truncate ' + (isExam ? 'pr-3' : '') + '">' + topMeta + '</div>' +
+                '<div class="text-sm font-bold tracking-tight leading-none truncate my-auto">' + esc(code) + '</div>' +
+                (isSplit ? '' : '<div class="text-[10.5px] tabular-nums text-stone-500 dark:text-stone-400 leading-none truncate">' +
+                  '<span class="font-medium">' + esc(formatCompactRoom(evt.room)) + '</span>' +
+                  (faculty ? ' · ' + esc(faculty) : '') +
+                '</div>');
+            }
+
+            slotTrack.appendChild(tile);
+          });
+        }
+
+        slotWrap.appendChild(slotTrack);
+        inner.appendChild(slotWrap);
+        row.appendChild(inner);
+        tracksEl.appendChild(row);
+      });
+    }
+
+    function openModal(evt) {
+      const modal = document.getElementById('event-modal');
+      const backdrop = document.getElementById('modal-backdrop');
+      const sheet = document.getElementById('modal-sheet');
+      const eyebrow = document.getElementById('modal-eyebrow');
+      const subject = document.getElementById('modal-subject');
+      const sylRow = document.getElementById('modal-syllabus-row');
+      const sylLabel = document.getElementById('modal-syllabus-label');
+      const sylBody = document.getElementById('modal-syllabus-body');
+      const timeEl = document.getElementById('modal-time');
+      const roomEl = document.getElementById('modal-room');
+      const facRow = document.getElementById('modal-faculty-row');
+      const facEl = document.getElementById('modal-faculty');
+
+      const meta = parseEventMeta(evt.type, evt.subject, evt.syllabus);
+      const isCancelled = evt.status === 'Cancelled';
+      const isLab = meta.category === 'LAB';
+      const isExam = meta.category === 'EXAM';
+
+      let eyebrowHtml = esc(isLab ? 'Lab' : isExam ? 'Exam' : 'Lecture');
+      if (meta.groupVariant) {
+        const groupText = meta.groupVariant === 'A/B' ? 'Group A & B' : 'Group ' + meta.groupVariant;
+        eyebrowHtml += ' for <span class="font-bold text-[#9E2C2C] dark:text-[#DC6B6B]">' + esc(groupText) + '</span>';
+      }
+      eyebrowHtml += ' on ' + esc(evt.day);
+      if (evt.marks && String(evt.marks).trim()) {
+        const mText = /mark/i.test(evt.marks) ? evt.marks : evt.marks + ' Marks';
+        eyebrowHtml += '<span class="tabular-nums">, for ' + esc(mText) + '</span>';
+      }
+      if (isCancelled) eyebrowHtml += ', Canceled';
+      eyebrow.innerHTML = eyebrowHtml;
+
+      subject.textContent = evt.subject || '';
+      subject.className = 'text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ' +
+        (isCancelled ? 'line-through text-stone-500' : 'text-stone-900 dark:text-stone-100');
+
+      const sylLines = String(evt.syllabus || '')
+        .replace(/\\\\n/g, '\\n')
+        .split(/\\r?\\n/)
+        .map(s => s.replace(/^[•\\-*▸]\\s*/, '').trim())
+        .filter(Boolean);
+
+      if (sylLines.length > 0) {
+        sylRow.classList.remove('hidden');
+        sylLabel.textContent = isLab ? 'Report Due' : 'Syllabus';
+        sylBody.innerHTML = sylLines.map(line => '<p>' + esc(line) + '</p>').join('');
+      } else {
+        sylRow.classList.add('hidden');
+      }
+
+      timeEl.textContent = formatTo12Hour(evt.startTime) + ' – ' + formatTo12Hour(evt.endTime);
+      // Expanded modal always displays the full room entry
+      roomEl.textContent = (evt.room && String(evt.room).trim()) ? String(evt.room).trim() : 'Room TBA';
+
+      const parsedFac = parseFacultySchedule(evt.teacher, evt.type);
+      if (parsedFac.members.length === 0) {
+        facRow.classList.remove('hidden');
+        facEl.innerHTML = '<p>Not designated</p>';
+      } else if (parsedFac.members.length === 1) {
+        facRow.classList.remove('hidden');
+        facEl.innerHTML = '<p>' + esc(parsedFac.members[0].display) + '</p>';
+      } else {
+        facRow.classList.remove('hidden');
+        facEl.innerHTML = parsedFac.members.map((m, idx) => {
+          const next = parsedFac.connectors[idx];
+          return '<p>' + esc(m.display) + (next === 'or' ? '<span class="font-normal text-stone-500 dark:text-stone-400"> or</span>' : '') + '</p>';
+        }).join('');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      backdrop.classList.remove('modal-backdrop-open');
+      sheet.classList.remove('modal-sheet-open');
+      void sheet.offsetWidth;
+      backdrop.classList.add('modal-backdrop-open');
+      sheet.classList.add('modal-sheet-open');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('event-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function scrollToNowOrNext() {
+      const scroller = document.getElementById('timeline-scroller');
+      const canvas = document.getElementById('timeline-canvas');
+      if (!scroller || !canvas) return;
+      const totalMins = computeDynamicTotalMinutes();
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      let targetMins = nowMins;
+      if (nowMins < DAY_START_MINUTES || nowMins > DAY_START_MINUTES + totalMins) {
+        const up = getUpcomingEntries();
+        targetMins = up.hero[0] ? timeToMinutes(up.hero[0].event.startTime) : DAY_START_MINUTES + 160;
+      }
+      const ratio = Math.max(0, Math.min(1, (targetMins - DAY_START_MINUTES) / totalMins));
+      const targetLeft = Math.max(0, ratio * canvas.scrollWidth - scroller.clientWidth * 0.45);
+      scroller.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    }
+
+    // RFC-4180 aware CSV parser (handles quoted commas and multi-line syllabus cells)
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cell); cell = ''; }
+          else if (ch === '\\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else if (ch === '\\r') { /* skip */ }
+          else cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    async function fetchAndSync() {
+      if (isSyncing || !DEFAULT_CSV_URL) return;
+      isSyncing = true;
+      const icon = document.getElementById('refresh-icon');
+      const note = document.getElementById('sync-note');
+      const btn = document.getElementById('btn-refresh');
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('spin-soft');
+      if (note) note.textContent = 'Syncing…';
+
       try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(url + sep + '_cb=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP_' + res.status);
-        const text = await res.text();
-        const rows = text.split(/\\r?\\n/).map(l => l.split(',').map(c => c.replace(/^"(.*)"$/, '$1').trim()));
-        if (rows.length < 2) throw new Error('NO_VALID_DATA_ROWS');
+        const sep = DEFAULT_CSV_URL.includes('?') ? '&' : '?';
+        const res = await fetch(DEFAULT_CSV_URL + sep + '_cb=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const csvText = await res.text();
+        const rows = parseCsv(csvText);
+        if (rows.length < 2) throw new Error('Empty feed');
 
         const headers = rows[0].map(h => h.toLowerCase().replace(/[^a-z]/g, ''));
-        const dayIdx = headers.findIndex(h => h.includes('day'));
-        const startIdx = headers.findIndex(h => h.includes('start'));
-        const endIdx = headers.findIndex(h => h.includes('end'));
-        const subIdx = headers.findIndex(h => h.includes('sub') || h.includes('course'));
-        const teaIdx = headers.findIndex(h => h.includes('teach') || h.includes('proctor'));
-        const rmIdx = headers.findIndex(h => h.includes('room'));
-        const typeIdx = headers.findIndex(h => h.includes('type'));
-        const statIdx = headers.findIndex(h => h.includes('stat'));
-        const sylIdx = headers.findIndex(h => h.includes('syl'));
-        const mkIdx = headers.findIndex(h => h.includes('mark'));
+        const idxDay = headers.findIndex(h => h.includes('day'));
+        const idxStart = headers.findIndex(h => h.includes('start'));
+        const idxEnd = headers.findIndex(h => h.includes('end'));
+        const idxSub = headers.findIndex(h => h.includes('sub') || h.includes('course'));
+        const idxTeach = headers.findIndex(h => h.includes('teach') || h.includes('faculty') || h.includes('proctor'));
+        const idxRoom = headers.findIndex(h => h.includes('room'));
+        const idxType = headers.findIndex(h => h.includes('type'));
+        const idxStatus = headers.findIndex(h => h.includes('stat'));
+        const idxSyl = headers.findIndex(h => h.includes('syl') || h.includes('note'));
+        const idxMarks = headers.findIndex(h => h.includes('mark'));
 
         const parsed = [];
         for (let i = 1; i < rows.length; i++) {
           const r = rows[i];
-          if (r.length < 3 || !r[dayIdx]) continue;
-          const rawType = (r[typeIdx] || '').trim();
-          const lowerType = rawType.toLowerCase();
-          let finalType = 'Lecture';
-          if (lowerType.includes('exam') || lowerType.includes('test')) {
-            finalType = 'Exam';
-          } else if (lowerType.includes('lab') || lowerType.includes('sessional')) {
-            finalType = rawType || 'Lab'; // Never falls back to 'Lecture'
-          } else {
-            finalType = 'Lecture';
-          }
+          const day = (r[idxDay] || '').trim();
+          const subject = (r[idxSub] || '').trim();
+          if (!day || !subject) continue;
+          const lowerType = (r[idxType] || '').trim().toLowerCase();
+          if (lowerType.includes('assignment') || lowerType === 'tf' || lowerType.includes('final')) continue;
 
           parsed.push({
-            day: r[dayIdx],
-            startTime: r[startIdx] || '08:00',
-            endTime: r[endIdx] || '08:50',
-            subject: r[subIdx] || 'Course',
-            teacher: r[teaIdx] || '',
-            room: r[rmIdx] || '',
-            type: finalType,
-            status: r[statIdx] || 'Normal',
-            syllabus: r[sylIdx] || '',
-            marks: r[mkIdx] || ''
+            day: day,
+            startTime: (r[idxStart] || '08:00').trim(),
+            endTime: (r[idxEnd] || '08:50').trim(),
+            subject: subject,
+            teacher: (r[idxTeach] || '').trim(),
+            room: (r[idxRoom] || '').trim(),
+            type: (r[idxType] || 'Lecture').trim(),
+            status: (r[idxStatus] || 'Normal').trim(),
+            syllabus: (r[idxSyl] || '').trim(),
+            marks: (r[idxMarks] || '').trim(),
           });
         }
 
-        if (parsed.length === 0) throw new Error('ZERO_VALID_ROWS');
-
-        currentEvents = parsed;
-        renderAtAGlance();
-        renderAcademicPeriodGrid();
-        processDifferentialLogs(parsed);
-        updateSyncStatus('success', 'SYNC_OK: ' + parsed.length + '_CLASSES');
+        if (parsed.length > 0) {
+          events = parsed;
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(parsed)); } catch (e) {}
+          if (note) note.textContent = 'Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          renderAll();
+        }
       } catch (err) {
-        console.warn('Sync failed:', err);
-        updateSyncStatus('error', 'FAILED: ' + (err.message || 'CORS_ERROR'));
+        if (note) note.textContent = 'Offline copy';
+      } finally {
+        isSyncing = false;
+        if (btn) btn.disabled = false;
+        if (icon) icon.classList.remove('spin-soft');
       }
     }
 
-    function resetToBaselineDefault() {
-      currentEvents = [...baselineTestData];
-      const inputEl = document.getElementById('testing-csv-input');
-      if (inputEl) inputEl.value = '';
+    function renderAll() {
+      renderGroupTabs();
       renderAtAGlance();
-      renderAcademicPeriodGrid();
-      processDifferentialLogs(baselineTestData);
-      updateSyncStatus('idle', 'BASELINE_RESTORED');
+      renderGrid();
     }
 
-    // 7. INSPECTION MODAL
-    function openInspectionModal(evt) {
-      const isDark = currentTheme === 'dark';
-      const weekInfo = getCalendarWeekInfo();
-      const modal = document.getElementById('inspection-modal');
-      const kicker = document.getElementById('modal-type-kicker');
-      const title = document.getElementById('modal-subject-title');
-      const altCallout = document.getElementById('modal-alternating-callout');
-      const banner = document.getElementById('modal-cancellation-banner');
-      const timeWindow = document.getElementById('modal-time-window');
-      const roomNumber = document.getElementById('modal-room-number');
-      const teacherName = document.getElementById('modal-teacher-name');
-      const examDetails = document.getElementById('modal-exam-details');
-      const marksEl = document.getElementById('modal-marks');
-      const syllabusList = document.getElementById('modal-syllabus-list');
-
-      const alternating = parseAlternatingSchedule(evt.type, evt.subject, evt.syllabus);
-      const isExam = alternating.category === 'EXAM';
-      const isLab = alternating.category === 'LAB';
-      const isCancelled = evt.status === 'Cancelled';
-
-      const typeBadge = isExam
-        ? (isDark ? 'bg-amber-950/80 text-amber-300 border-amber-700' : 'bg-amber-100 text-[#B45309] border-amber-300')
-        : isLab
-        ? (isDark ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700' : 'bg-emerald-100 text-[#064E3B] border-emerald-300')
-        : (isDark ? 'bg-slate-800 text-slate-200 border-[#334155]' : 'bg-slate-100 text-[#0F172A] border-slate-300');
-
-      let kickerHtml = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-sm border uppercase tracking-wide ' + typeBadge + '">' + (isLab ? 'LAB' : isExam ? 'EXAM' : 'LECTURE') + '</span>';
-      if (alternating.groupTag && !isCancelled) {
-        kickerHtml += '<span class="badge-group">' + alternating.groupTag + '</span>';
-      }
-      kickerHtml += '<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-sm uppercase border ' + (isDark ? 'text-slate-300 bg-slate-800 border-[#334155]' : 'text-slate-600 bg-slate-100 border border-slate-200') + '">📅 ' + evt.day + '</span>';
-      if (isCancelled) {
-        kickerHtml += '<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase border ' + (isDark ? 'bg-slate-800 text-slate-300 border-slate-600' : 'bg-slate-200 text-slate-700 border-slate-400') + '">CANCELLED</span>';
-      }
-      kicker.innerHTML = kickerHtml;
-
-      title.textContent = evt.subject;
-      title.className = 'text-lg sm:text-xl font-bold tracking-tight leading-tight mb-2 ' + (isCancelled ? 'line-through text-slate-500' : (isDark ? 'text-white' : 'text-[#0F172A]'));
-
-      if (isCancelled) {
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-
-      timeWindow.textContent = evt.startTime + ' – ' + evt.endTime;
-      roomNumber.textContent = evt.room || 'GATE TBA';
-      teacherName.textContent = formatExportFaculty(evt.teacher, false, evt.type) || 'Not designated';
-
-      // Prominent Lab Group Designation Card
-      const groupBox = document.getElementById('modal-group-box');
-      const groupChip = document.getElementById('modal-group-chip');
-      const groupDesc = document.getElementById('modal-group-desc');
-      const groupStatus = document.getElementById('modal-group-status');
-
-      if (isLab || alternating.groupTag) {
-        if (groupBox) {
-          groupBox.classList.remove('hidden');
-          groupBox.className = 'rounded-sm p-3 sm:col-span-2 border transition-colors ' + 
-            (isDark ? 'bg-[#131D31] border-[#334155]' : 'bg-emerald-50/50 border-emerald-300');
-          if (groupChip) {
-            groupChip.textContent = alternating.groupTag || 'ALL GROUPS';
-            groupChip.className = 'badge-group ' + (isDark ? 'bg-[#1E293B] text-emerald-300 border-emerald-600/70' : 'bg-emerald-100 text-[#064E3B] border-emerald-400');
-          }
-          if (groupDesc) {
-            groupDesc.className = 'text-sm font-bold mt-1.5 font-mono ' + (isDark ? 'text-white' : 'text-[#0F172A]');
-            groupDesc.textContent = alternating.groupTag === 'GRP A'
-              ? 'Group A Only (Sessional Attendance)'
-              : alternating.groupTag === 'GRP B'
-              ? 'Group B Only (Sessional Attendance)'
-              : alternating.groupTag === 'GRP A/B'
-              ? 'Dual Group (Group A & Group B Dual Attendance)'
-              : 'Full Batch Laboratory Sessional (Combined Attendance)';
-          }
-          if (groupStatus) {
-            groupStatus.className = 'text-[11px] font-mono mt-0.5 ' + (isDark ? 'text-slate-400' : 'text-slate-600');
-            groupStatus.textContent = alternating.groupTag
-              ? '● Roster: Designated subgroup session in MSE departmental lab'
-              : '● Roster: Combined laboratory session for all students';
-          }
-        }
-      } else {
-        if (groupBox) groupBox.classList.add('hidden');
-      }
-
-      if (isExam) {
-        examDetails.classList.remove('hidden');
-        marksEl.textContent = evt.marks || '20 MARKS (5% WEIGHT)';
-        syllabusList.innerHTML = '';
-        if (evt.syllabus) {
-          evt.syllabus.split('\\n').forEach(line => {
-            const clean = line.replace(/^[•\\-\\*]\\s*/, '').trim();
-            if (clean) {
-              const li = document.createElement('li');
-              li.className = 'flex items-start gap-2';
-              li.innerHTML = '<span class="text-amber-500 font-bold font-mono">•</span><span class="leading-relaxed">' + clean + '</span>';
-              syllabusList.appendChild(li);
-            }
-          });
-        } else {
-          syllabusList.innerHTML = '<li class="text-slate-400 italic">No specific syllabus topics appended</li>';
-        }
-      } else {
-        examDetails.classList.add('hidden');
-      }
-
-      modal.classList.remove('hidden');
-    }
-
-    function closeInspectionModal() { 
-      document.getElementById('inspection-modal').classList.add('hidden'); 
-    }
-
-    function scrollToCurrentHour() {
-      const track = document.getElementById('timeline-scroll-container');
-      if (track) {
-        track.scrollTo({ left: 240, behavior: 'smooth' });
-      }
-    }
-
-    setInterval(() => {
-      const now = new Date();
-      const el = document.getElementById('digital-clock');
-      if (el) {
-        el.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) + ' LOC';
-      }
-    }, 1000);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
-      const weekInfo = getCalendarWeekInfo();
-      const weekBadge = document.getElementById('week-cycle-badge');
-      const legendWeek = document.getElementById('legend-week-info');
-      if (weekBadge) weekBadge.textContent = weekInfo.cycleLabel;
-      if (legendWeek) legendWeek.textContent = weekInfo.cycleLabel;
-
-      initTheme();
-      renderAtAGlance();
-      renderAcademicPeriodGrid();
-
-      // Initialize differential logs
-      let existingLogs = [];
       try {
-        existingLogs = JSON.parse(localStorage.getItem(DISPATCH_LOGS_KEY) || '[]');
-      } catch (e) {}
-      if (existingLogs.length > 0) {
-        renderDispatchLogs(existingLogs);
-      } else {
-        processDifferentialLogs(baselineTestData);
-      }
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme('dark');
 
-      const inputEl = document.getElementById('testing-csv-input');
-      if (inputEl) {
-        inputEl.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            fetchAndSync();
-          }
-        });
-        if (DATABASE_ENDPOINT && DATABASE_ENDPOINT.trim()) {
-          inputEl.value = DATABASE_ENDPOINT.trim();
+        const savedGroup = localStorage.getItem(GROUP_KEY);
+        if (savedGroup === 'All' || savedGroup === 'Group A' || savedGroup === 'Group B') selectedGroup = savedGroup;
+
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) events = parsed;
         }
-      }
+      } catch (e) {}
 
-      if (DATABASE_ENDPOINT && DATABASE_ENDPOINT.trim()) {
-        fetchAndSync(DATABASE_ENDPOINT);
-      }
+      renderAll();
+      if (DEFAULT_CSV_URL) fetchAndSync();
+      setInterval(renderAll, 60000);
     });
   </script>
 </body>

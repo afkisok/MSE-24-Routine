@@ -304,10 +304,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             whileHover={{ y: -1.5, scale: 1.025 }}
             whileTap={{ scale: 0.94 }}
             transition={TACTILE_SPRING}
-            className={`relative overflow-visible h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 ${
+            className={`relative overflow-visible h-9 px-3.5 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center border transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.04)] hover:bg-[#262523] focus-visible:ring-stone-400'
-                : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.06),0_2px_6px_-1px_rgba(28,25,23,0.04)] hover:bg-stone-50 focus-visible:ring-stone-500'
+                ? 'bg-[#1F1E1C] border-transparent text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)] hover:bg-[#262523] focus-visible:ring-stone-400'
+                : 'bg-white border-black/[0.055] text-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)] hover:bg-stone-50 focus-visible:ring-stone-500'
             }`}
           >
             {assignmentsCount > 0 && (
@@ -545,11 +545,11 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   const isHeroClickable = !isHeroEmpty && !isHeroSplit;
 
   const heroCardSurfaceClass = isDark
-    ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_3px_8px_rgba(0,0,0,0.32),0_14px_32px_-6px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-[#242321] hover:shadow-[0_4px_12px_rgba(0,0,0,0.38),0_18px_38px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.07)]'
-    : 'bg-white border-transparent text-stone-900 shadow-[0_2px_5px_rgba(28,25,23,0.04),0_10px_25px_-4px_rgba(28,25,23,0.11)] hover:bg-stone-50/70 hover:shadow-[0_3px_7px_rgba(28,25,23,0.06),0_14px_30px_-6px_rgba(28,25,23,0.14)]';
+    ? 'bg-[#201F1D] border-transparent text-stone-100 shadow-[0_4px_12px_rgba(0,0,0,0.4),0_16px_36px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.075)] hover:bg-[#262523] hover:shadow-[0_6px_16px_rgba(0,0,0,0.45),0_20px_42px_-8px_rgba(0,0,0,0.66),inset_0_1px_0_rgba(255,255,255,0.095)]'
+    : 'bg-white border-black/[0.055] text-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.045),0_12px_28px_-6px_rgba(28,25,23,0.1)] hover:bg-stone-50/80 hover:border-black/[0.08] hover:shadow-[0_4px_10px_rgba(28,25,23,0.065),0_16px_34px_-8px_rgba(28,25,23,0.13)]';
   const heroCardStaticSurfaceClass = isDark
-    ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_3px_8px_rgba(0,0,0,0.32),0_14px_32px_-6px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.05)]'
-    : 'bg-white border-transparent text-stone-900 shadow-[0_2px_5px_rgba(28,25,23,0.04),0_10px_25px_-4px_rgba(28,25,23,0.11)]';
+    ? 'bg-[#201F1D] border-transparent text-stone-100 shadow-[0_4px_12px_rgba(0,0,0,0.4),0_16px_36px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.075)]'
+    : 'bg-white border-black/[0.055] text-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.045),0_12px_28px_-6px_rgba(28,25,23,0.1)]';
 
   const renderTermFinalHeroContent = (exam: TermFinalExam) => {
     const relativeLabel = getTermFinalRelativeLabel(exam, effectiveNowMs);
@@ -589,7 +589,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             </div>
             {exam.courseTitle && (
               <div
-                className={`mt-1.5 text-sm font-normal leading-snug ${
+                className={`mt-1.5 text-sm font-normal leading-snug text-balance ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
@@ -623,10 +623,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
           }
           className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
             shouldPlayExamStartup ? 'startup-text-in' : ''
-          } ${isDark ? 'border-white/[0.06]' : 'border-black/5'}`}
+          } ${isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'}`}
         >
           <span
-            className={`text-[15px] font-semibold font-sans tabular-nums leading-snug ${
+            className={`text-[15px] font-semibold font-sans tabular-nums tracking-[-0.01em] leading-snug ${
               isDark ? 'text-stone-100' : 'text-stone-900'
             }`}
           >
@@ -676,7 +676,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             </div>
             {title && (
               <div
-                className={`mt-1.5 text-sm font-normal leading-snug ${
+                className={`mt-1.5 text-sm font-normal leading-snug text-balance ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
@@ -710,10 +710,10 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
           }
           className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
             shouldPlayHeroStartup ? 'startup-text-in' : ''
-          } ${isDark ? 'border-white/[0.06]' : 'border-black/5'}`}
+          } ${isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'}`}
         >
           <span
-            className={`text-[15px] font-semibold font-sans tabular-nums leading-snug ${
+            className={`text-[15px] font-semibold font-sans tabular-nums tracking-[-0.01em] leading-snug ${
               isDark ? 'text-stone-100' : 'text-stone-900'
             }`}
           >
@@ -740,7 +740,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
 
     return (
       <div className="flex flex-col">
-        <div className={`divide-y ${isDark ? 'divide-white/[0.06]' : 'divide-black/5'}`}>
+        <div className={`divide-y ${isDark ? 'divide-white/[0.075]' : 'divide-black/[0.06]'}`}>
           {entries.map((entry, idx) => {
             const { event, relativeLabel } = entry;
             const { code, title } = splitSubject(event.subject);
@@ -767,7 +767,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     onSelectEvent(event);
                   }
                 }}
-                className={`px-5 py-3 sm:px-6 sm:py-3.5 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                className={`px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                   isDark
                     ? 'hover:bg-white/[0.03] focus-visible:ring-stone-400'
                     : 'hover:bg-stone-50/80 focus-visible:ring-stone-500'
@@ -804,7 +804,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     </div>
                     {title && (
                       <div
-                        className={`mt-1 text-xs sm:text-sm font-normal leading-snug truncate ${
+                        className={`mt-1.5 text-xs sm:text-sm font-normal leading-snug truncate ${
                           isDark ? 'text-stone-400' : 'text-stone-500'
                         }`}
                       >
@@ -813,7 +813,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     )}
                     {facultyInitials && (
                       <div
-                        className={`mt-0.5 text-xs font-medium leading-snug truncate ${
+                        className={`mt-1 text-xs font-medium leading-snug truncate ${
                           isDark ? 'text-stone-400' : 'text-stone-500'
                         }`}
                       >
@@ -822,7 +822,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                     )}
                     {!sameWindow && (
                       <div
-                        className={`mt-1.5 text-xs font-semibold font-sans tabular-nums leading-snug ${
+                        className={`mt-2 text-xs font-semibold font-sans tabular-nums leading-snug ${
                           isDark ? 'text-stone-200' : 'text-stone-800'
                         }`}
                       >
@@ -846,9 +846,9 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 ? ({ '--startup-delay': '215ms' } as React.CSSProperties)
                 : undefined
             }
-            className={`px-5 py-2.5 sm:px-6 sm:py-3 border-t flex items-center justify-between gap-2 ${
+            className={`px-5 py-3.5 sm:px-6 sm:py-4 border-t flex items-center justify-between gap-2 ${
               shouldPlayHeroStartup ? 'startup-text-in' : ''
-            } ${isDark ? 'border-white/[0.06]' : 'border-black/5'}`}
+            } ${isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'}`}
           >
             <span
               className={`text-[14px] sm:text-[15px] font-semibold font-sans tabular-nums leading-snug ${
@@ -920,7 +920,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 }
               : undefined
           }
-          className={`relative z-0 overflow-hidden rounded-[var(--se-tray-radius)] transition-[background-color,box-shadow] duration-200 border ${
+          className={`relative z-0 overflow-hidden rounded-[var(--se-tray-radius)] transition-[background-color,border-color,box-shadow] duration-200 border ${
             isHeroClickable
               ? `cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${heroCardSurfaceClass} ${
                   isDark ? 'focus-visible:ring-stone-400' : 'focus-visible:ring-stone-500'
@@ -1013,15 +1013,15 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   initial={isColdStartup ? { opacity: 0, y: 11, scale: 0.985 } : false}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={isColdStartup ? startupPopTransition(0.2, 0.24) : CARD_INTERACTION_SPRING}
-                  className={`relative z-10 overflow-hidden rounded-[var(--se-tray-radius)] border border-transparent transition-[background-color,box-shadow] duration-200 ${
+                  className={`relative z-10 overflow-hidden rounded-[var(--se-tray-radius)] border transition-[background-color,border-color,box-shadow] duration-200 ${
                     isDark
-                      ? 'bg-[#1E1D1C] text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.22),0_4px_12px_-3px_rgba(0,0,0,0.30),inset_0_1px_0_rgba(255,255,255,0.03)]'
-                      : 'bg-white text-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.03),0_3px_8px_-2px_rgba(28,25,23,0.05)]'
+                      ? 'bg-[#1D1C1A] border-transparent text-stone-100 shadow-[0_2px_8px_rgba(0,0,0,0.32),0_6px_16px_-4px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.05)]'
+                      : 'bg-white border-black/[0.05] text-stone-900 shadow-[0_1px_4px_rgba(28,25,23,0.035),0_4px_10px_-3px_rgba(28,25,23,0.055)]'
                   }`}
                 >
                   <AnimatedHeightFrame
                     shouldReduceMotion={shouldReduceMotion}
-                    innerClassName={`divide-y ${isDark ? 'divide-white/[0.06]' : 'divide-black/5'}`}
+                    innerClassName={`divide-y ${isDark ? 'divide-white/[0.075]' : 'divide-black/[0.06]'}`}
                   >
                     <AnimatePresence mode="popLayout" initial={false}>
                       {isTermFinalMode

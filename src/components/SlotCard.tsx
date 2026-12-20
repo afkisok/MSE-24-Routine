@@ -500,8 +500,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
     // Active Classes & Exams (unified crisp stone surface)
     return isDark
-      ? 'bg-[#1E1D1C] border-transparent text-stone-100 shadow-[0_1px_2px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.035)] hover:bg-[#242321]'
-      : 'bg-white border-transparent text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.045)] hover:bg-stone-50';
+      ? 'bg-[#201F1D] border-transparent text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624]'
+      : 'bg-white border-black/[0.05] text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05),0_2px_4px_-2px_rgba(28,25,23,0.04)] hover:bg-stone-50 hover:border-black/[0.08]';
   };
 
   let labFallbackLabel = 'Lab';

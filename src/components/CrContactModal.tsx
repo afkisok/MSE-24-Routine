@@ -63,7 +63,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
 
           <div
             className={`pb-4 mb-4 border-b transition-colors ${
-              isDark ? 'border-white/[0.07]' : 'border-black/[0.07]'
+              isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'
             }`}
           >
             <div
@@ -82,7 +82,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
-        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
+        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug text-balance mb-4 ${
           isDark ? 'text-stone-100' : 'text-stone-900'
         }`}
       >
@@ -104,7 +104,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
             whileHover={{ y: -1, scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
             transition={TACTILE_SPRING}
-            className={`w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none shadow-sm transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+            className={`group w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none shadow-[0_1px_3px_rgba(28,25,23,0.08),0_2px_6px_-1px_rgba(28,25,23,0.06)] transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
               isDark
                 ? 'bg-[#F5F5F4] text-stone-900 hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1E1D1C]'
                 : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
@@ -120,7 +120,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
                 <span className="font-bold">Message {action.roleLabel}</span>
               )}
             </span>
-            <ArrowUpRight className="w-4 h-4 opacity-70 shrink-0" />
+            <ArrowUpRight className="w-4 h-4 opacity-70 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </motion.a>
         ))}
       </motion.div>

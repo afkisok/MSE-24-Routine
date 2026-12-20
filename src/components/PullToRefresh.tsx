@@ -340,7 +340,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           }}
           className={`w-10 h-10 rounded-full flex items-center justify-center border transition-colors duration-200 ${
             isDark
-              ? `bg-[#1E1D1C] border-white/[0.08] shadow-[0_4px_14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] ${
+              ? `bg-[#1F1E1C] border-transparent shadow-[0_6px_18px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.075)] ${
                   isArmed ? 'text-stone-100' : 'text-stone-400'
                 }`
               : `bg-white border-black/[0.06] shadow-[0_4px_14px_rgba(28,25,23,0.12),0_1px_3px_rgba(28,25,23,0.06)] ${

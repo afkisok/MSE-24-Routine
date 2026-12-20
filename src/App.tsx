@@ -2333,7 +2333,7 @@ export default function App() {
                       transition={CARD_INTERACTION_SPRING}
                       onClick={() => handleScrollToOffRoutineSlot(outOfOrdinaryNotice.primaryTarget)}
                       title={`Jump to ${outOfOrdinaryNotice.label}`}
-                      className={`p-0 m-0 border-0 bg-transparent text-left text-sm leading-5 font-sans font-normal tabular-nums cursor-pointer select-none transition-colors duration-200 self-start max-w-full rounded-sm focus-visible:outline-none focus-visible:ring-2 ${
+                      className={`p-0 m-0 border-0 bg-transparent text-left text-sm leading-5 font-sans font-normal tabular-nums cursor-pointer select-none transition-colors duration-200 self-start max-w-full rounded-md focus-visible:outline-none focus-visible:ring-2 ${
                         isDark
                           ? 'text-stone-400 hover:text-stone-200 focus-visible:ring-stone-400'
                           : 'text-stone-500 hover:text-stone-800 focus-visible:ring-stone-500'
@@ -2349,10 +2349,10 @@ export default function App() {
                   initial={isColdScheduleStartup ? { opacity: 0, scale: 0.94, y: 6 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={startupPopTransition(0.25)}
-                  className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden border border-transparent transition-colors box-border shrink-0 ${
+                  className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden border transition-colors box-border shrink-0 ${
                     isDark
-                      ? 'bg-[#100F0E] shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
-                      : 'bg-[#EAE8E2] shadow-[inset_0_3px_18px_rgba(24,23,22,0.028),inset_0_1px_6px_rgba(24,23,22,0.015)]'
+                      ? 'bg-[#100F0E] border-transparent shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
+                      : 'bg-[#EAE8E2] border-black/[0.045] shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
                   }`}
                   role="tablist"
                   aria-label="Filter schedule by Section or Lab Group"
@@ -2445,10 +2445,10 @@ export default function App() {
                       ? 'Jump view to current operating hour'
                       : 'Jump view to next scheduled class'
                   }
-                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,box-shadow] duration-200 border select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
+                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 border select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
                     isDark
-                      ? 'bg-[#1E1D1C] hover:bg-[#262523] text-stone-100 border-transparent shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.04)] focus-visible:ring-stone-400'
-                      : 'bg-white hover:bg-stone-50 text-stone-900 border-transparent shadow-[0_1px_2px_rgba(28,25,23,0.06),0_2px_6px_-1px_rgba(28,25,23,0.04)] focus-visible:ring-stone-500'
+                      ? 'bg-[#1F1E1C] hover:bg-[#262523] text-stone-100 border-transparent shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)] focus-visible:ring-stone-400'
+                      : 'bg-white hover:bg-stone-50 text-stone-900 border-black/[0.055] shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)] focus-visible:ring-stone-500'
                   }`}
                 >
                   {isNowMode ? (
