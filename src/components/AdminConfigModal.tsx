@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw, Check, FileCode, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { RotateCcw, RefreshCcw, Check, FileCode, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { DEFAULT_ROUTINE_CSV_URL } from '../types/routine';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
@@ -66,6 +66,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const [isSavingPin, setIsSavingPin] = useState(false);
   const [pinSavedSuccess, setPinSavedSuccess] = useState(false);
   const [pinError, setPinError] = useState('');
+  const [isReloading, setIsReloading] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
   const pinSavedTimerRef = useRef<number | null>(null);
 
@@ -167,6 +168,40 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
     setPinSavedSuccess(true);
     if (pinSavedTimerRef.current !== null) window.clearTimeout(pinSavedTimerRef.current);
     pinSavedTimerRef.current = window.setTimeout(() => setPinSavedSuccess(false), 2200);
+  };
+
+  const handleForceReload = async () => {
+    if (isReloading) return;
+    setIsReloading(true);
+
+    try {
+      const cleanupTasks: Promise<unknown>[] = [];
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        cleanupTasks.push(
+          navigator.serviceWorker
+            .getRegistrations()
+            .then((regs) => Promise.allSettled(regs.map((reg) => reg.unregister())))
+        );
+      }
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        cleanupTasks.push(
+          window.caches
+            .keys()
+            .then((keys) => Promise.allSettled(keys.map((key) => window.caches.delete(key))))
+        );
+      }
+      await Promise.allSettled(cleanupTasks);
+    } catch {
+      // Proceed to cache-busted reload regardless
+    }
+
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('_r', String(Date.now()));
+      window.location.replace(nextUrl.toString());
+    } catch {
+      window.location.reload();
+    }
   };
 
   const statusText =
@@ -588,9 +623,23 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
           <div
             className={`mt-2 grid gap-2 ${
-              onOpenExport ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+              onOpenExport ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'
             }`}
           >
+            <motion.button
+              type="button"
+              onClick={handleForceReload}
+              disabled={isReloading}
+              title="Clear cached assets and force a fresh browser page reload"
+              whileHover={{ y: -1, scale: 1.01 }}
+              whileTap={{ scale: 0.97 }}
+              transition={TACTILE_SPRING}
+              className={secondaryBtnClass}
+            >
+              <RefreshCcw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
+              <span>{isReloading ? 'Reloading...' : 'Force Reload'}</span>
+            </motion.button>
+
             <motion.button
               type="button"
               onClick={onResetBaseline}

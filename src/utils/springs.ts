@@ -92,14 +92,14 @@ export const SLOT_SWAP_SPRING = {
 } as const;
 
 /**
- * Calm, smoothly damped spring (ζ ≈ 0.91) for resizing At-a-Glance containers
- * so expanding/shrinking cards and sliding siblings settle without vertical bounce.
+ * Subtle tactile spring (ζ ≈ 0.73, ~3.4% settle) for resizing At-a-Glance containers
+ * and corresponding vertical slide transitions so height shifts feel alive yet calm.
  */
 export const AT_A_GLANCE_RESIZE_SPRING = {
   type: 'spring',
-  stiffness: 270,
-  damping: 29,
-  mass: 0.9,
+  stiffness: 280,
+  damping: 23,
+  mass: 0.88,
 } as const;
 
 /**

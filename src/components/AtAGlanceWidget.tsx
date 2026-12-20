@@ -16,7 +16,6 @@ import {
   CARD_INTERACTION_SPRING,
   EASE_OUT_EXPO,
   MICRO_FADE_TRANSITION,
-  SLOT_SWAP_SPRING,
   startupPopTransition,
   startupTextTransition,
   TACTILE_SPRING,
@@ -212,14 +211,18 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
     : CARD_INTERACTION_SPRING;
 
   const heroSlideVariants = {
-    enter: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 },
+    enter: shouldReduceMotion
+      ? { opacity: 0 }
+      : { opacity: 0, y: 16, scale: 0.985 },
     center: {
       opacity: 1,
       y: 0,
+      scale: 1,
       transition: shouldReduceMotion
         ? { duration: 0.14, ease: EASE_OUT_EXPO }
         : {
-            y: SLOT_SWAP_SPRING,
+            y: AT_A_GLANCE_RESIZE_SPRING,
+            scale: AT_A_GLANCE_RESIZE_SPRING,
             opacity: { duration: 0.18, ease: EASE_OUT_EXPO },
           },
     },
@@ -228,19 +231,27 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
       : {
           opacity: 0,
           y: -12,
-          transition: { duration: 0.14, ease: [0.32, 0, 0.67, 0] as const },
+          scale: 0.985,
+          transition: {
+            duration: 0.16,
+            ease: [0.4, 0, 0.2, 1] as const,
+          },
         },
   };
 
   const secondarySlideVariants = {
-    enter: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 },
+    enter: shouldReduceMotion
+      ? { opacity: 0 }
+      : { opacity: 0, y: 14, scale: 0.988 },
     center: (delay: number) => ({
       opacity: 1,
       y: 0,
+      scale: 1,
       transition: shouldReduceMotion
         ? { duration: 0.14, ease: EASE_OUT_EXPO }
         : {
-            y: { ...SLOT_SWAP_SPRING, delay },
+            y: { ...AT_A_GLANCE_RESIZE_SPRING, delay },
+            scale: { ...AT_A_GLANCE_RESIZE_SPRING, delay },
             opacity: { duration: 0.18, delay, ease: EASE_OUT_EXPO },
           },
     }),
@@ -248,10 +259,11 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
       ? { opacity: 0, transition: { duration: 0.12 } }
       : {
           opacity: 0,
-          y: -12,
+          y: -10,
+          scale: 0.985,
           transition: {
-            y: SLOT_SWAP_SPRING,
-            opacity: { duration: 0.14, ease: EASE_OUT_EXPO },
+            duration: 0.15,
+            ease: [0.4, 0, 0.2, 1] as const,
           },
         },
   };
@@ -964,26 +976,34 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
               initial={
                 shouldReduceMotion
                   ? { opacity: 0, height: 0 }
-                  : { opacity: 0, height: 0 }
+                  : { opacity: 0, height: 0, y: -8, scale: 0.985 }
               }
               animate={{
                 opacity: 1,
                 height: 'auto',
+                y: 0,
+                scale: 1,
                 transition: shouldReduceMotion
                   ? { duration: 0.14, ease: EASE_OUT_EXPO }
                   : {
                       height: AT_A_GLANCE_RESIZE_SPRING,
+                      y: AT_A_GLANCE_RESIZE_SPRING,
+                      scale: AT_A_GLANCE_RESIZE_SPRING,
                       opacity: { duration: 0.2, ease: EASE_OUT_EXPO },
                     },
               }}
               exit={{
                 opacity: 0,
                 height: 0,
+                y: -8,
+                scale: 0.985,
                 transition: shouldReduceMotion
                   ? { duration: 0.12, ease: EASE_OUT_EXPO }
                   : {
                       height: AT_A_GLANCE_RESIZE_SPRING,
-                      opacity: { duration: 0.14, ease: EASE_OUT_EXPO },
+                      y: AT_A_GLANCE_RESIZE_SPRING,
+                      scale: AT_A_GLANCE_RESIZE_SPRING,
+                      opacity: { duration: 0.13, ease: EASE_OUT_EXPO },
                     },
               }}
               className="relative z-10 box-content overflow-hidden -mx-5 px-5 pb-5 -mb-5 pointer-events-none"

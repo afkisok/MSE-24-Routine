@@ -7,7 +7,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
-import { AT_A_GLANCE_RESIZE_SPRING, EASE_OUT_EXPO } from '../utils/springs';
+import { AT_A_GLANCE_RESIZE_SPRING, EASE_OUT_EXPO, TACTILE_SPRING } from '../utils/springs';
 
 interface PullToRefreshProps {
   onRefresh: () => void;
@@ -22,6 +22,14 @@ const TRIGGER_PULL_PX = 58;
 const HOLD_PULL_PX = 54;
 const MAX_PULL_PX = 96;
 const MIN_REFRESH_HOLD_MS = 520;
+
+function getPageScrollTop(): number {
+  return Math.max(
+    window.scrollY || 0,
+    document.documentElement.scrollTop || 0,
+    document.body.scrollTop || 0
+  );
+}
 
 function hasScrolledVerticalAncestor(target: EventTarget | null): boolean {
   let node = target instanceof HTMLElement ? target : null;
@@ -112,7 +120,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
     const handleTouchStart = (e: TouchEvent) => {
       if (disabledRef.current || isRefreshingRef.current) return;
       if (e.touches.length !== 1) return;
-      if (window.scrollY > 1) return;
+      if (getPageScrollTop() > 1) return;
       if (hasScrolledVerticalAncestor(e.target)) return;
 
       const touch = e.touches[0];
@@ -139,7 +147,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
       const dy = touch.clientY - g.startY;
 
       if (!g.engaged) {
-        if (window.scrollY > 1) {
+        if (getPageScrollTop() > 1) {
           g.rejected = true;
           return;
         }
@@ -200,8 +208,19 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
         springPullTo(HOLD_PULL_PX);
         onRefreshRef.current();
       } else {
-        setIsGestureActive(false);
-        springPullTo(0);
+        settleAnimRef.current?.stop();
+        if (shouldReduceMotion) {
+          pullY.jump(0);
+          setIsGestureActive(false);
+        } else {
+          const anim = animate(pullY, 0, AT_A_GLANCE_RESIZE_SPRING);
+          settleAnimRef.current = anim;
+          anim.then(() => {
+            if (!isRefreshingRef.current && !gestureRef.current.tracking) {
+              setIsGestureActive(false);
+            }
+          });
+        }
       }
     };
 
@@ -237,11 +256,26 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
       // Safety fallback in case sync didn't enter 'syncing'
       if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
       releaseTimerRef.current = setTimeout(() => {
-        setIsRefreshing(false);
-        isRefreshingRef.current = false;
-        setIsGestureActive(false);
-        setIndicatorStatus('idle');
-        springPullTo(0);
+        settleAnimRef.current?.stop();
+        if (shouldReduceMotion) {
+          pullY.jump(0);
+          setIsRefreshing(false);
+          isRefreshingRef.current = false;
+          setIsGestureActive(false);
+          setIndicatorStatus('idle');
+        } else {
+          const anim = animate(pullY, 0, {
+            duration: 0.36,
+            ease: EASE_OUT_EXPO,
+          });
+          settleAnimRef.current = anim;
+          anim.then(() => {
+            setIsRefreshing(false);
+            isRefreshingRef.current = false;
+            setIsGestureActive(false);
+            setIndicatorStatus('idle');
+          });
+        }
       }, 900);
       return;
     }
@@ -249,27 +283,28 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
     setIndicatorStatus(syncStatus === 'error' ? 'error' : 'success');
     const elapsed = performance.now() - refreshStartedAtRef.current;
     const holdRemaining = Math.max(0, MIN_REFRESH_HOLD_MS - elapsed);
-    const checkmarkPause = syncStatus === 'success' ? 560 : 280;
+    const checkmarkPause = syncStatus === 'success' ? 540 : 260;
 
     if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
     releaseTimerRef.current = setTimeout(() => {
-      setIsRefreshing(false);
-      isRefreshingRef.current = false;
-      setIsGestureActive(false);
       settleAnimRef.current?.stop();
       if (shouldReduceMotion) {
         pullY.jump(0);
+        setIsRefreshing(false);
+        isRefreshingRef.current = false;
+        setIsGestureActive(false);
         setIndicatorStatus('idle');
       } else {
         const anim = animate(pullY, 0, {
-          duration: 0.34,
+          duration: 0.36,
           ease: EASE_OUT_EXPO,
         });
         settleAnimRef.current = anim;
         anim.then(() => {
-          if (!isRefreshingRef.current) {
-            setIndicatorStatus('idle');
-          }
+          setIsRefreshing(false);
+          isRefreshingRef.current = false;
+          setIsGestureActive(false);
+          setIndicatorStatus('idle');
         });
       }
     }, holdRemaining + checkmarkPause);
@@ -291,7 +326,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
   const showLiveIndicator = isGestureActive || isRefreshing;
 
   return (
-    <div className="relative flex-1 flex flex-col w-full overflow-y-clip">
+    <div className="relative flex-1 flex flex-col w-full no-scrollbar">
       {/* Floating Pull-to-Refresh Pill Indicator */}
       <div
         aria-hidden="true"
@@ -314,6 +349,12 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           }`}
         >
           <motion.span
+            animate={
+              shouldReduceMotion
+                ? undefined
+                : { scale: isArmed && !isRefreshing ? 1.14 : 1 }
+            }
+            transition={TACTILE_SPRING}
             style={
               isRefreshing || shouldReduceMotion
                 ? undefined

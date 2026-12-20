@@ -9,7 +9,7 @@
   html {
     font-size: 17px;
     width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     scrollbar-width: none;
@@ -23,7 +23,7 @@
     background-color: #F4F3EF;
     color: #161514;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     scrollbar-width: none;
