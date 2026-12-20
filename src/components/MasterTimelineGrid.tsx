@@ -321,7 +321,7 @@ const DayEventCountLabel: React.FC<{ count: number }> = ({ count }) => {
             animate="center"
             exit="exit"
             transition={COUNT_ROLL_SPRING}
-            className="inline-flex items-center whitespace-nowrap will-change-transform"
+            className="inline-flex items-center whitespace-nowrap"
           >
             <span className="relative inline-flex items-center justify-center min-w-[1ch] text-center overflow-hidden py-[2px] -my-[2px]">
               <AnimatePresence mode="popLayout" initial={false} custom={direction}>
@@ -333,7 +333,7 @@ const DayEventCountLabel: React.FC<{ count: number }> = ({ count }) => {
                   animate="center"
                   exit="exit"
                   transition={COUNT_ROLL_SPRING}
-                  className="inline-block tabular-nums font-medium will-change-transform"
+                  className="inline-block tabular-nums font-medium"
                 >
                   {count}
                 </motion.span>
@@ -350,7 +350,7 @@ const DayEventCountLabel: React.FC<{ count: number }> = ({ count }) => {
             animate="center"
             exit="exit"
             transition={COUNT_ROLL_SPRING}
-            className="inline-block whitespace-nowrap will-change-transform"
+            className="inline-block whitespace-nowrap"
           >
             {count === 0 ? 'Free day' : 'Just 1 event'}
           </motion.span>
@@ -400,7 +400,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
     groupTransitionTimerRef.current = window.setTimeout(() => {
       allowGroupTransitionRef.current = false;
       groupTransitionTimerRef.current = null;
-    }, 650);
+    }, 500);
   }
 
   useEffect(() => {
@@ -413,9 +413,12 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
   }, []);
 
   const allowGroupTransition = allowGroupTransitionRef.current;
-  const baseDelay = useStartupTiming ? 0.35 : 0;
+  const baseDelay = useStartupTiming ? 0.28 : 0;
   const safeTotalMinutes = Math.max(TOTAL_DAY_MINUTES, totalDayMinutes);
-  const periodMarkers: PeriodMarker[] = getAcademicPeriodMarkers(safeTotalMinutes);
+  const periodMarkers: PeriodMarker[] = useMemo(
+    () => getAcademicPeriodMarkers(safeTotalMinutes),
+    [safeTotalMinutes]
+  );
   const isDark = theme === 'dark';
 
   // Pre-group events by lowercase weekday and parse alternating lab metadata once per events change

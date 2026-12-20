@@ -189,7 +189,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         rotate: { type: 'spring', stiffness: 300, damping: 22, mass: 0.78, delay: 0.085 },
         scale: { type: 'spring', stiffness: 320, damping: 24, mass: 0.78, delay: 0.085 },
       }
-    : startupTextTransition(0.06);
+    : startupTextTransition(0.07);
 
   const mastheadLine2Transition: Transition = shouldReduceMotion
     ? { duration: 0.16, ease: EASE_OUT_EXPO }
@@ -200,7 +200,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         rotate: { type: 'spring', stiffness: 300, damping: 22, mass: 0.78, delay: 0.13 },
         scale: { type: 'spring', stiffness: 320, damping: 24, mass: 0.78, delay: 0.13 },
       }
-    : startupTextTransition(0.12);
+    : startupTextTransition(0.11);
 
   // Timing and tap counter state for triple-tap verification (850ms window)
   const tapCountRef = useRef(0);
@@ -263,7 +263,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         <div className="flex items-center justify-between gap-3">
           {/* MSE '24 Brand Mark Badge (Strict Triple-Tap Protected; native touch-action: manipulation rejects pans) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.76, y: 5, rotate: -12 }}
+            initial={{ opacity: 0, scale: 0.88, y: 4, rotate: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
             transition={startupPopTransition(0.02)}
             className="inline-flex shrink-0"
@@ -306,9 +306,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 
           {/* Header Right Actions: Grouped Manual Refresh + Theme Toggle Pill (same 40px height, separated by a thin hairline divider) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.8, y: 6 }}
+            initial={{ opacity: 0, scale: 0.9, y: 4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={startupPopTransition(0.06)}
+            transition={startupPopTransition(0.05)}
             role="group"
             aria-label="Schedule sync and appearance controls"
             className={`h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 border select-none transition-[background-color,box-shadow,border-color] duration-200 ${
@@ -473,8 +473,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       ? { opacity: 0 }
                       : {
                           opacity: 0,
-                          y: isMastheadSwitch ? 13 : 16,
-                          rotate: isMastheadSwitch ? -0.75 : -0.6,
+                          y: isMastheadSwitch ? 13 : 11,
+                          rotate: isMastheadSwitch ? -0.75 : 0,
                           scale: isMastheadSwitch ? 0.985 : 1,
                         },
                     animate: {
@@ -505,8 +505,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       ? { opacity: 0 }
                       : {
                           opacity: 0,
-                          y: isMastheadSwitch ? 15 : 18,
-                          rotate: isMastheadSwitch ? 0.65 : 0.5,
+                          y: isMastheadSwitch ? 15 : 13,
+                          rotate: isMastheadSwitch ? 0.65 : 0,
                           scale: isMastheadSwitch ? 0.985 : 1,
                         },
                     animate: {
@@ -562,7 +562,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               variant={dotAnchor?.variant ?? punctuationVariant}
               crimsonTextClass={crimsonTextClass}
               isDark={isDark}
-              startupDelay={0.21}
+              startupDelay={0.18}
               anchorX={dotAnchor?.x ?? null}
               anchorY={dotAnchor?.y ?? null}
               headingWidth={dotAnchor?.headingWidth ?? null}

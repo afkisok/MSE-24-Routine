@@ -8,11 +8,11 @@ import {
 } from '../utils/timeCalculations';
 import { parseAlternatingSchedule } from '../utils/alternatingLabEngine';
 import { formatFacultyInitials } from '../utils/facultyUtils';
+import { formatCompactRoom } from '../utils/roomUtils';
 import {
   EASE_OUT_EXPO,
   SLOT_EXPAND_SPRING,
   SLOT_LAB_MORPH_SPRING,
-  SLOT_LAB_WIDTH_SPRING,
   SLOT_SWAP_SPRING,
   VIEW_TRANSITION,
 } from '../utils/springs';
@@ -84,8 +84,8 @@ const SLOT_CONTAINER_VARIANTS = {
       pointerEvents: 'none' as const,
       transition: allowFade
         ? {
-            opacity: { duration: 0.29, ease: EASE_OUT_EXPO },
-            scale: { duration: 0.29, ease: EASE_OUT_EXPO },
+            opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
+            scale: { duration: 0.22, ease: EASE_OUT_EXPO },
             zIndex: { duration: 0 },
           }
         : { duration: 0 },
@@ -272,76 +272,73 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     : SLOT_EXPAND_SPRING;
 
   const labPrefixMeasureRef = useRef<HTMLSpanElement | null>(null);
-  const labSuffixMeasureRef = useRef<HTMLSpanElement | null>(null);
-  const [labSegmentWidths, setLabSegmentWidths] = useState<{
-    prefix: number;
-    suffix: number;
-  } | null>(null);
+  const roomRowRef = useRef<HTMLDivElement | null>(null);
+  const roomContentRef = useRef<HTMLDivElement | null>(null);
+  const [labPrefixWidth, setLabPrefixWidth] = useState<number>(0);
+  const [roomShiftX, setRoomShiftX] = useState<number>(0);
 
-  const measureLabSegments = useCallback(() => {
+  const measureDynamicOffsets = useCallback(() => {
     const prefixEl = labPrefixMeasureRef.current;
-    const suffixEl = labSuffixMeasureRef.current;
-    if (!prefixEl || !suffixEl) return;
+    if (prefixEl) {
+      const nextPrefix = prefixEl.offsetWidth;
+      setLabPrefixWidth((prev) => (prev === nextPrefix ? prev : nextPrefix));
+    }
 
-    // offsetWidth reads unscaled local layout pixels even while ancestor scale transitions
-    const nextPrefix = prefixEl.offsetWidth;
-    const nextSuffix = suffixEl.offsetWidth;
-    setLabSegmentWidths((prev) =>
-      prev && prev.prefix === nextPrefix && prev.suffix === nextSuffix
-        ? prev
-        : { prefix: nextPrefix, suffix: nextSuffix }
-    );
+    const rowEl = roomRowRef.current;
+    const contentEl = roomContentRef.current;
+    if (rowEl && contentEl) {
+      const rowWidth = rowEl.clientWidth;
+      const contentWidth = contentEl.offsetWidth;
+      const nextShift =
+        rowWidth > 0 && contentWidth > 0
+          ? Math.max(0, rowWidth - contentWidth * (10 / 11))
+          : 0;
+      setRoomShiftX((prev) => (Math.abs(prev - nextShift) < 0.25 ? prev : nextShift));
+    }
   }, []);
 
   useLayoutEffect(() => {
-    if (!isLab || !meta.groupVariant) return;
-    measureLabSegments();
-  }, [isLab, meta.groupVariant, meta.hasReportDue, measureLabSegments]);
+    measureDynamicOffsets();
+  }, [isSplit, isLab, meta.groupVariant, meta.hasReportDue, event.room, event.teacher, measureDynamicOffsets]);
 
   useEffect(() => {
-    if (!isLab || !meta.groupVariant || typeof document === 'undefined' || !document.fonts?.ready) {
-      return;
-    }
+    if (typeof document === 'undefined' || !document.fonts?.ready) return;
     let cancelled = false;
     document.fonts.ready.then(() => {
-      if (!cancelled) measureLabSegments();
+      if (!cancelled) measureDynamicOffsets();
     });
     return () => {
       cancelled = true;
     };
-  }, [isLab, meta.groupVariant, meta.hasReportDue, measureLabSegments]);
-
-  const labWidthTransition = shouldReduceMotion
-    ? { duration: 0.16, ease: EASE_OUT_EXPO }
-    : SLOT_LAB_WIDTH_SPRING;
+  }, [measureDynamicOffsets]);
 
   const labMorphSpring = shouldReduceMotion
-    ? { duration: 0.16, ease: EASE_OUT_EXPO }
+    ? { duration: 0.14, ease: EASE_OUT_EXPO }
     : { ...SLOT_LAB_MORPH_SPRING, restDelta: 0.001, restSpeed: 0.01 };
 
   const labTextTransition = shouldReduceMotion
-    ? { duration: 0.14, ease: EASE_OUT_EXPO }
+    ? { duration: 0.12, ease: EASE_OUT_EXPO }
     : isSplit
     ? {
-        opacity: { duration: 0.14, ease: EASE_OUT_EXPO },
+        opacity: { duration: 0.11, ease: EASE_OUT_EXPO },
         x: SLOT_LAB_MORPH_SPRING,
         scale: { ...SLOT_LAB_MORPH_SPRING, restDelta: 0.001, restSpeed: 0.01 },
       }
     : {
-        opacity: { duration: 0.24, delay: 0.03, ease: EASE_OUT_EXPO },
-        x: { ...SLOT_LAB_MORPH_SPRING, delay: 0.02 },
-        scale: { ...SLOT_LAB_MORPH_SPRING, delay: 0.02, restDelta: 0.001, restSpeed: 0.01 },
+        opacity: { duration: 0.18, delay: 0.02, ease: EASE_OUT_EXPO },
+        x: { ...SLOT_LAB_MORPH_SPRING, delay: 0.015 },
+        scale: { ...SLOT_LAB_MORPH_SPRING, delay: 0.015, restDelta: 0.001, restSpeed: 0.01 },
       };
 
   const laneTransition = shouldReduceMotion
-    ? { duration: 0.2, ease: EASE_OUT_EXPO, zIndex: { duration: 0 } }
+    ? { duration: 0.16, ease: EASE_OUT_EXPO, zIndex: { duration: 0 } }
     : {
         top: SLOT_EXPAND_SPRING,
         height: SLOT_EXPAND_SPRING,
         left: SLOT_EXPAND_SPRING,
         width: SLOT_EXPAND_SPRING,
         scale: SLOT_EXPAND_SPRING,
-        opacity: { duration: 0.29, ease: EASE_OUT_EXPO },
+        opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
         zIndex: { duration: 0 },
       };
 
@@ -518,11 +515,11 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     ? `CT / Exam: ${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`
     : `${event.subject} [${formatTo12Hour(event.startTime)} – ${formatTo12Hour(event.endTime)}]`;
 
-  const badgeGeometry = isNarrowExam
-    ? { top: -7.5, right: -1.5, width: 14.5, height: 25 }
+  const badgeTransform = isNarrowExam
+    ? { x: 0.5, y: 0.5, scale: 14.5 / 17 }
     : isSplit
-    ? { top: -6, right: -1.5, width: 13, height: 22 }
-    : { top: -8, right: -2, width: 17, height: 29 };
+    ? { x: 0.5, y: 2, scale: 13 / 17 }
+    : { x: 0, y: 0, scale: 1 };
 
   return (
     <motion.div
@@ -561,7 +558,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         <div
           ref={isCancelled ? undefined : innerRef}
           style={tileEntranceStyle}
-          className={`relative w-full h-full ${radiusClass} border transition-[color,background-color,border-color,border-radius] duration-200 ease-out group overflow-visible ${
+          className={`relative w-full h-full ${radiusClass} border transition-[color,background-color,border-color] duration-200 ease-out group overflow-visible ${
             shouldAnimateEntrance ? 'startup-tile-in' : ''
           } ${!isCancelled && isHighlightActive ? 'will-change-transform' : ''} ${getThemeClasses()}`}
         >
@@ -581,22 +578,25 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                 aria-hidden="true"
                 initial={
                   animateDynamicMount
-                    ? { opacity: 0, y: 6, scale: 0.85, ...badgeGeometry }
+                    ? { opacity: 0, x: badgeTransform.x, y: badgeTransform.y + 6, scale: badgeTransform.scale * 0.85 }
                     : false
                 }
-                animate={{ opacity: 1, y: 0, scale: 1, ...badgeGeometry }}
-                exit={{ opacity: 0, y: -6, scale: 0.85 }}
+                animate={{ opacity: 1, ...badgeTransform }}
+                exit={{ opacity: 0, y: badgeTransform.y - 6, scale: badgeTransform.scale * 0.85 }}
                 transition={expandSpring}
-                style={badgeEntranceStyle}
-                className={`pointer-events-none absolute z-20 shrink-0 block ${
-                  shouldAnimateEntrance ? 'startup-badge-in' : ''
-                }`}
+                style={{ top: -8, right: -2, width: 17, height: 29, transformOrigin: 'top right' }}
+                className="pointer-events-none absolute z-20 shrink-0 block"
               >
-                <GeometricExamExclamationMark
-                  outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
-                  fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
-                  className="w-full h-full block"
-                />
+                <span
+                  style={badgeEntranceStyle}
+                  className={`block w-full h-full ${shouldAnimateEntrance ? 'startup-badge-in' : ''}`}
+                >
+                  <GeometricExamExclamationMark
+                    outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
+                    fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
+                    className="w-full h-full block"
+                  />
+                </span>
               </motion.span>
             )}
           </AnimatePresence>
@@ -726,33 +726,25 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                               ·
                             </span>
                             {meta.groupVariant ? (
-                              <span className="inline-flex items-center min-w-0 truncate leading-none tracking-tight">
+                              <span className="inline-flex items-center min-w-0 overflow-hidden leading-none tracking-tight">
                                 <motion.span
+                                  ref={labPrefixMeasureRef}
                                   initial={false}
                                   animate={{
-                                    width: isSplit ? 0 : (labSegmentWidths?.prefix ?? 'auto'),
+                                    opacity: isSplit ? 0 : 1,
+                                    x: isSplit ? -6 : 0,
+                                    scale: isSplit ? 0.86 : 1,
                                   }}
-                                  transition={labWidthTransition}
-                                  className="inline-flex items-center overflow-hidden shrink-0"
+                                  transition={labTextTransition}
+                                  style={{ transformOrigin: 'right center' }}
+                                  className="inline-block whitespace-pre font-normal leading-none shrink-0"
                                 >
-                                  <motion.span
-                                    ref={labPrefixMeasureRef}
-                                    initial={false}
-                                    animate={{
-                                      opacity: isSplit ? 0 : 1,
-                                      x: isSplit ? -6 : 0,
-                                      scale: isSplit ? 0.86 : 1,
-                                    }}
-                                    transition={labTextTransition}
-                                    style={{ transformOrigin: 'right center' }}
-                                    className="inline-block whitespace-pre font-normal leading-none shrink-0"
-                                  >
-                                    {'Lab ('}
-                                  </motion.span>
+                                  {'Lab ('}
                                 </motion.span>
                                 <motion.span
                                   initial={false}
                                   animate={{
+                                    x: isSplit ? -labPrefixWidth : 0,
                                     scale: isSplit ? 1.04 : 1,
                                   }}
                                   transition={labMorphSpring}
@@ -764,25 +756,15 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                                 <motion.span
                                   initial={false}
                                   animate={{
-                                    width: isSplit ? 0 : (labSegmentWidths?.suffix ?? 'auto'),
+                                    opacity: isSplit ? 0 : 1,
+                                    x: isSplit ? -labPrefixWidth - 5 : 0,
+                                    scale: isSplit ? 0.86 : 1,
                                   }}
-                                  transition={labWidthTransition}
-                                  className="inline-flex items-center overflow-hidden shrink-0"
+                                  transition={labTextTransition}
+                                  style={{ transformOrigin: 'left center' }}
+                                  className="inline-block whitespace-pre font-normal leading-none shrink-0"
                                 >
-                                  <motion.span
-                                    ref={labSuffixMeasureRef}
-                                    initial={false}
-                                    animate={{
-                                      opacity: isSplit ? 0 : 1,
-                                      x: isSplit ? -5 : 0,
-                                      scale: isSplit ? 0.86 : 1,
-                                    }}
-                                    transition={labTextTransition}
-                                    style={{ transformOrigin: 'left center' }}
-                                    className="inline-block whitespace-pre font-normal leading-none shrink-0"
-                                  >
-                                    {meta.hasReportDue ? ') · Report Due' : ')'}
-                                  </motion.span>
+                                  {meta.hasReportDue ? ') · Report Due' : ')'}
                                 </motion.span>
                               </span>
                             ) : (
@@ -817,8 +799,9 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                         </motion.div>
                       </div>
 
-                      {/* ROOM & FACULTY: Glides smoothly from split bottom-right to single bottom-left & expands */}
+                      {/* ROOM & FACULTY: Glides smoothly from split bottom-right to single bottom-left via pure GPU transform */}
                       <motion.div
+                        ref={roomRowRef}
                         initial={false}
                         animate={{
                           x: isSplit ? 2 : 0,
@@ -828,21 +811,20 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                         className="absolute bottom-0 left-0 right-0 flex items-center leading-none pointer-events-none"
                       >
                         <motion.div
+                          ref={roomContentRef}
                           initial={false}
                           animate={{
-                            left: isSplit ? '100%' : '0%',
-                            x: isSplit ? '-100%' : '0%',
+                            x: isSplit ? roomShiftX : 0,
                             scale: isSplit ? 10 / 11 : 1,
-                            maxWidth: isSplit ? '58%' : '100%',
                           }}
                           transition={expandSpring}
-                          style={{ transformOrigin: 'right bottom' }}
+                          style={{ transformOrigin: 'left bottom' }}
                           className={`relative inline-flex items-center gap-1 text-[11px] font-sans tabular-nums leading-none overflow-hidden whitespace-nowrap ${
-                            isDark ? 'text-stone-400' : 'text-stone-500'
-                          }`}
+                            isSplit ? 'max-w-[58%]' : 'max-w-full'
+                          } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
                         >
                           <span className="font-medium shrink-0 whitespace-nowrap">
-                            {event.room || 'TBA'}
+                            {formatCompactRoom(event.room)}
                           </span>
                           {facultyInitials && (
                             <>

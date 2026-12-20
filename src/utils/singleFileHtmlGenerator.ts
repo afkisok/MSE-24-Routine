@@ -928,6 +928,13 @@ export function generateSingleFileHtml(): string {
       return out;
     }
 
+    function formatExportRoom(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return 'TBA';
+      const beforeDash = trimmed.split(/[\u002D\u2010-\u2015\u2212]/)[0].trim();
+      return beforeDash || trimmed;
+    }
+
     function formatExportFaculty(raw, initialsOnly, eventType) {
       const trimmed = (raw || '').trim();
       if (!trimmed) return '';
@@ -1045,7 +1052,7 @@ export function generateSingleFileHtml(): string {
                 groupBadge +
               '</div>' +
               '<div class="text-[11px] font-mono flex items-center gap-2 mt-0.5 flex-wrap ' + (isDark ? 'text-slate-400' : 'text-slate-500') + '">' +
-                '<span class="font-medium ' + (isDark ? 'text-slate-200' : 'text-slate-700') + '">Room ' + (evt.room || 'TBA') + '</span>' +
+                '<span class="font-medium ' + (isDark ? 'text-slate-200' : 'text-slate-700') + '">Room ' + formatExportRoom(evt.room) + '</span>' +
                 '<span class="' + (isDark ? 'text-slate-600' : 'text-slate-300') + '">/</span>' +
                 '<span class="truncate ' + (isDark ? 'text-slate-300' : 'text-slate-600') + '">' + formatExportFaculty(evt.teacher, true, evt.type) + '</span>' +
               '</div>' +
@@ -1254,7 +1261,7 @@ export function generateSingleFileHtml(): string {
           if (!isCompact) {
             html += '<div class="text-[10px] truncate flex items-center gap-1.5 mt-0.5 font-mono ' + 
               (isExam ? (isDark ? 'text-amber-200/80' : 'text-amber-900/80') : (isDark ? 'text-slate-300' : 'text-slate-600')) + ' ' + (isCancelled ? 'line-through opacity-70' : '') + '">';
-            html += '<span class="truncate font-medium ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-200' : 'text-slate-700')) + '">Room ' + (evt.room || 'TBA') + '</span>';
+            html += '<span class="truncate font-medium ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-200' : 'text-slate-700')) + '">Room ' + formatExportRoom(evt.room) + '</span>';
             html += '<span class="' + (isExam ? 'text-amber-500/50' : (isDark ? 'text-slate-600' : 'text-slate-300')) + '">/</span>';
             html += '<span class="truncate ' + (isExam ? (isDark ? 'text-amber-200' : 'text-amber-800') : (isDark ? 'text-slate-300' : 'text-slate-700')) + '">' + formatExportFaculty(evt.teacher, true, evt.type) + '</span>';
             html += '</div>';

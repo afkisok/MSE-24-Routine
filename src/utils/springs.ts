@@ -48,36 +48,36 @@ export const TIMELINE_SCROLL_SPRING = {
 } as const;
 
 /**
- * Coherent slot expansion spring (~30% slower pacing, ζ ≈ 0.81):
- * Harmonized with UNIFIED_SPRING so split half-height cards and text stacks
- * glide and settle with subtle physical momentum.
+ * Coherent slot expansion spring (~30% faster pacing, ζ ≈ 0.81):
+ * Harmonized so split half-height cards and text stacks
+ * glide and settle crisply with subtle physical momentum.
  */
 export const SLOT_EXPAND_SPRING = {
   type: 'spring',
-  stiffness: 210,
-  damping: 22,
+  stiffness: 355,
+  damping: 29,
   mass: 0.88,
 } as const;
 
 /**
  * Subtle tactile spring (ζ ≈ 0.76) for widening/collapsing the `Lab (` and `)` segments
- * during split-to-single transitions.
+ * during split-to-single transitions (~30% faster).
  */
 export const SLOT_LAB_WIDTH_SPRING = {
   type: 'spring',
-  stiffness: 225,
-  damping: 21,
+  stiffness: 380,
+  damping: 27,
   mass: 0.84,
 } as const;
 
 /**
  * Delicate text-reveal spring (ζ ≈ 0.71) for `Lab (` and `)` inner glide/scale
- * so the group letter settles organically into its parentheses.
+ * so the group letter settles organically into its parentheses (~30% faster).
  */
 export const SLOT_LAB_MORPH_SPRING = {
   type: 'spring',
-  stiffness: 245,
-  damping: 20,
+  stiffness: 414,
+  damping: 26,
   mass: 0.82,
 } as const;
 
@@ -89,6 +89,17 @@ export const SLOT_SWAP_SPRING = {
   stiffness: 255,
   damping: 22,
   mass: 0.85,
+} as const;
+
+/**
+ * Calm, smoothly damped spring (ζ ≈ 0.91) for resizing At-a-Glance containers
+ * so expanding/shrinking cards and sliding siblings settle without vertical bounce.
+ */
+export const AT_A_GLANCE_RESIZE_SPRING = {
+  type: 'spring',
+  stiffness: 270,
+  damping: 29,
+  mass: 0.9,
 } as const;
 
 /**
@@ -116,43 +127,43 @@ export const UNIFIED_BACKDROP_TRANSITION: Transition = {
 };
 
 /**
- * Playful editorial lift spring (ζ ≈ 0.68) for masthead lines, headings, and card copy on startup.
+ * Refined editorial lift spring (ζ ≈ 0.87) for masthead lines, headings, and card copy on startup.
  */
 export const STARTUP_TEXT_SPRING = {
   type: 'spring',
-  stiffness: 270,
-  damping: 21,
-  mass: 0.88,
+  stiffness: 250,
+  damping: 26,
+  mass: 0.9,
 } as const;
 
 /**
- * Bouncy tactile spring pop (ζ ≈ 0.57) for circular actions, pills, hero card, and day badges on startup.
+ * Calm tactile lift spring (ζ ≈ 0.76) for circular actions, pills, hero card, and secondary card on startup.
  */
 export const STARTUP_POP_SPRING = {
   type: 'spring',
-  stiffness: 340,
-  damping: 19,
+  stiffness: 290,
+  damping: 24,
+  mass: 0.86,
+} as const;
+
+/**
+ * Crisp domino-settle spring (ζ ≈ 0.80) for schedule tiles cascading into the timeline grid on startup.
+ */
+export const STARTUP_TILE_SPRING = {
+  type: 'spring',
+  stiffness: 300,
+  damping: 25,
   mass: 0.82,
 } as const;
 
 /**
- * Crisp domino-pop spring (ζ ≈ 0.59) for schedule tiles cascading into the timeline grid on startup.
- */
-export const STARTUP_TILE_SPRING = {
-  type: 'spring',
-  stiffness: 360,
-  damping: 20,
-  mass: 0.78,
-} as const;
-
-/**
- * Cheeky secondary pop spring (ζ ≈ 0.46) for tiny accent details like exam corner badges on startup.
+ * Subtle playful pop spring (ζ ≈ 0.63) for tiny accent details like exam corner badges on startup.
  */
 export const STARTUP_BADGE_SPRING = {
   type: 'spring',
-  stiffness: 420,
-  damping: 16,
-  mass: 0.72,
+  stiffness: 360,
+  damping: 21,
+  mass: 0.76,
 } as const;
 
 /**

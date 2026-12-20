@@ -30,6 +30,7 @@ import {
 } from './utils/whatsappContact';
 import { saveStoredAdminPin } from './utils/adminPin';
 import { Header } from './components/Header';
+import { PullToRefresh } from './components/PullToRefresh';
 import { AtAGlanceWidget } from './components/AtAGlanceWidget';
 import { MasterTimelineGrid } from './components/MasterTimelineGrid';
 import { TermFinalsList } from './components/TermFinalsList';
@@ -2173,7 +2174,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <div
-      className={`relative min-h-dvh w-full max-w-full overflow-x-hidden ${
+      className={`relative min-h-dvh w-full max-w-full overflow-x-clip no-scrollbar ${
         isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
       }`}
     >
@@ -2196,10 +2197,11 @@ export default function App() {
             : 'text-stone-900 selection:bg-stone-200 selection:text-stone-900'
         }`}
       >
-        <div
-          className={`relative z-10 flex-1 flex flex-col pb-[env(safe-area-inset-bottom)] ${
-            isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
-          }`}
+        <PullToRefresh
+          onRefresh={handleManualSync}
+          syncStatus={syncStatus.status}
+          disabled={isAnyModalOpen}
+          theme={theme}
         >
         <Header
           onManualSync={handleManualSync}
@@ -2229,9 +2231,9 @@ export default function App() {
         <div data-tour-target="schedule-section">
           <div className="flex flex-col mb-3 px-1">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={startupTextTransition(0.26)}
+              transition={startupTextTransition(0.21)}
               className="flex items-center justify-between sm:justify-start w-full mb-0"
             >
               {hasUpcomingFinals ? (
@@ -2310,9 +2312,9 @@ export default function App() {
                 >
                   <div className="pb-0.5">
                 <motion.div
-                  initial={isColdScheduleStartup ? { opacity: 0, y: 8 } : false}
+                  initial={isColdScheduleStartup ? { opacity: 0, y: 6 } : false}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={startupTextTransition(0.3)}
+                  transition={startupTextTransition(0.24)}
                   className="mt-1.5 mb-3 flex flex-col gap-0.5 min-w-0"
                 >
                   {!outOfOrdinaryNotice ? (
@@ -2344,9 +2346,9 @@ export default function App() {
 
                 <div className="-ml-1 flex items-center gap-2 flex-nowrap self-start">
                 <motion.div
-                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.88, y: 9 } : false}
+                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.94, y: 6 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={startupPopTransition(0.32)}
+                  transition={startupPopTransition(0.25)}
                   className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden border border-transparent transition-colors box-border shrink-0 ${
                     isDark
                       ? 'bg-[#100F0E] shadow-[inset_0_4px_22px_rgba(0,0,0,0.13),inset_0_1px_8px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(255,255,255,0.018)]'
@@ -2423,9 +2425,9 @@ export default function App() {
                 </motion.div>
 
                 <motion.div
-                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.82, y: 9, rotate: -2 } : false}
-                  animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
-                  transition={startupPopTransition(0.36)}
+                  initial={isColdScheduleStartup ? { opacity: 0, scale: 0.92, y: 6 } : false}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={startupPopTransition(0.28)}
                   className="shrink-0"
                 >
                 <motion.button
@@ -2538,7 +2540,7 @@ export default function App() {
           </AnimatePresence>
         </div>
       </main>
-        </div>
+        </PullToRefresh>
       </motion.div>
 
       {SUPPORTS_SCROLL_TIMELINE ? (
@@ -2559,8 +2561,9 @@ export default function App() {
           aria-hidden="true"
           style={{
             opacity: backdropOpacity,
-            backdropFilter: shouldReduceMotion ? 'none' : 'blur(12px)',
-            WebkitBackdropFilter: shouldReduceMotion ? 'none' : 'blur(12px)',
+            backdropFilter: shouldReduceMotion ? 'none' : 'blur(8px)',
+            WebkitBackdropFilter: shouldReduceMotion ? 'none' : 'blur(8px)',
+            transform: 'translateZ(0)',
             pointerEvents: isBottomSheetOpen ? 'auto' : 'none',
           }}
           onClick={(e) => {

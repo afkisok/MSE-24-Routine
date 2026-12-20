@@ -3,7 +3,7 @@ const DEFAULT_CONFIG = {
   crWhatsapp: "",
   acrName: "",
   acrWhatsapp: "",
-  csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRqt1ukuTIbfOY1vwoh59yq1c1i6-b085awah1t0J36rStNDHzZUtvyp8MHVRjh9HQyF38XZ7__LGMQ/pub?output=csv"
+  csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQuhn3de25SVIboQsxqjZTcCrZOAYh8omEIF_DO3ZAiU-9htBdcjNm4CJxtA3EcYfUzsKQfSqJ_4L0A/pub?output=csv"
 };
 
 export async function onRequestGet({ env }) {

@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { RoutineEvent, AssignmentItem } from '../types/routine';
 import { formatTimeTo12Hour } from '../utils/timeCalculations';
 import { formatFacultyInitials } from '../utils/facultyUtils';
+import { formatCompactRoom } from '../utils/roomUtils';
 
 interface MobileSnapCarouselProps {
   days: Array<'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday'>;
@@ -205,7 +206,7 @@ export const MobileSnapCarousel: React.FC<MobileSnapCarouselProps> = ({
                             isCancelled ? 'line-through text-[#555555]' : 'text-[#888888] group-hover:text-black'
                           }`}
                         >
-                          <span className="truncate">{evt.room || 'TBA'}</span>
+                          <span className="truncate">{formatCompactRoom(evt.room)}</span>
                           <span className="font-bold shrink-0 ml-2">
                             {formatFacultyInitials(evt.teacher, evt.type)}
                           </span>

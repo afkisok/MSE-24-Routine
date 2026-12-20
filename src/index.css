@@ -11,6 +11,7 @@
     width: 100%;
     overflow-x: hidden;
     overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
     background-color: #F4F3EF;
@@ -24,6 +25,7 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
     overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
     transition: background-color 200ms ease, color 200ms ease;
@@ -163,8 +165,8 @@ html.dark .aviation-btn-secondary:hover {
   --day-rail-spring: cubic-bezier(0.34, 1.18, 0.64, 1);
   --day-rail-spring-title: cubic-bezier(0.34, 1.2, 0.64, 1);
   --startup-lift-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --startup-pop-ease: cubic-bezier(0.34, 1.22, 0.64, 1);
-  --startup-badge-ease: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --startup-pop-ease: cubic-bezier(0.22, 1.08, 0.36, 1);
+  --startup-badge-ease: cubic-bezier(0.32, 1.24, 0.56, 1);
   --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
 }
 
@@ -232,49 +234,46 @@ html.dark .aviation-btn-secondary:hover {
       1.001 90%,
       1
     );
-    /* Editorial lift spring (zeta ~0.68, ~5% overshoot) */
+    /* Refined editorial lift curve (zeta ~0.87, calm micro-settle) */
     --startup-lift-ease: linear(
       0,
-      0.095 5%,
-      0.305 11%,
-      0.578 18%,
-      0.822 25%,
-      0.985 33%,
-      1.052 42%,
-      1.051 50%,
-      1.028 60%,
-      1.008 72%,
-      0.999 84%,
+      0.088 5%,
+      0.278 12%,
+      0.525 20%,
+      0.742 30%,
+      0.888 42%,
+      0.964 55%,
+      0.996 68%,
+      1.006 80%,
+      1.003 90%,
       1
     );
-    /* Crisp domino-pop spring (zeta ~0.59, ~9% overshoot) */
+    /* Calm tactile pop curve (zeta ~0.76, ~2.8% settle) */
     --startup-pop-ease: linear(
       0,
-      0.118 5%,
-      0.372 11%,
-      0.685 18%,
-      0.938 25%,
-      1.078 33%,
-      1.094 40%,
-      1.052 50%,
-      1.005 60%,
-      0.991 70%,
-      0.997 82%,
+      0.104 5%,
+      0.328 12%,
+      0.608 20%,
+      0.842 29%,
+      0.985 40%,
+      1.028 50%,
+      1.022 61%,
+      1.008 74%,
+      1.001 87%,
       1
     );
-    /* Cheeky badge pop spring (zeta ~0.46, ~16% overshoot) */
+    /* Subtle playful accent badge pop (zeta ~0.63, ~7% settle) */
     --startup-badge-ease: linear(
       0,
-      0.148 5%,
-      0.462 11%,
-      0.835 18%,
-      1.095 25%,
-      1.164 32%,
-      1.102 41%,
-      1.002 51%,
-      0.968 61%,
-      0.988 73%,
-      1.003 85%,
+      0.128 5%,
+      0.398 11%,
+      0.728 19%,
+      0.978 28%,
+      1.072 37%,
+      1.058 48%,
+      1.012 60%,
+      0.992 73%,
+      0.999 86%,
       1
     );
   }
@@ -289,7 +288,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-shell-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -300,7 +299,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-day-in {
   from {
     opacity: 0;
-    transform: translate3d(-11px, 0, 0) scale(0.88);
+    transform: translate3d(-8px, 0, 0) scale(0.93);
   }
   to {
     opacity: 1;
@@ -311,7 +310,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-axis-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -5px, 0);
+    transform: translate3d(0, -4px, 0);
   }
   to {
     opacity: 1;
@@ -322,7 +321,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-tile-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.9);
+    transform: translate3d(0, 10px, 0) scale(0.94);
   }
   to {
     opacity: 1;
@@ -333,7 +332,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-badge-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.35) rotate(-18deg);
+    transform: translate3d(0, 4px, 0) scale(0.55) rotate(-10deg);
   }
   to {
     opacity: 1;
@@ -344,7 +343,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-text-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 9px, 0);
+    transform: translate3d(0, 7px, 0);
   }
   to {
     opacity: 1;
@@ -355,7 +354,7 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-row-in {
   from {
     opacity: 0;
-    transform: translate3d(-6px, 10px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -366,72 +365,69 @@ html.dark .aviation-btn-secondary:hover {
 @keyframes startup-pop-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.86) rotate(2deg);
+    transform: translate3d(0, 6px, 0) scale(0.91);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .startup-shell-in {
-  animation: startup-shell-in 480ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-shell-in 440ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-day-in {
-  animation: startup-day-in 480ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-day-in 400ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-axis-in {
-  animation: startup-axis-in 380ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-axis-in 360ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-tile-in {
-  animation: startup-tile-in 460ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-tile-in 410ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-badge-in {
-  animation: startup-badge-in 500ms var(--startup-badge-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-badge-in 430ms var(--startup-badge-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-text-in {
-  animation: startup-text-in 440ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-text-in 390ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-row-in {
-  animation: startup-row-in 440ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-row-in 390ms var(--startup-lift-ease) var(--startup-delay, 0ms) backwards;
 }
 
 .startup-pop-in {
-  animation: startup-pop-in 460ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
+  animation: startup-pop-in 400ms var(--startup-pop-ease) var(--startup-delay, 0ms) backwards;
 }
 
 /* Tactile GPU hover/press feedback & gradual opposite-group dimming for routine slot tiles */
 .slot-card-tactile {
   transition:
-    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 420ms cubic-bezier(0.4, 0, 0.2, 1),
-    filter 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .slot-card-tactile[data-dimmed='true'] {
   transform: scale(0.982);
-  filter: saturate(0.35);
 }
 
 @media (hover: hover) {
   .slot-card-tactile[data-highlight-active='false']:hover {
     transform: scale(1.016);
-    transition-duration: 240ms;
+    transition-duration: 220ms;
   }
   .slot-card-tactile[data-narrow='true'][data-highlight-active='false']:hover {
     transform: scale(1.022);
-    transition-duration: 240ms;
+    transition-duration: 220ms;
   }
   .slot-card-tactile[data-dimmed='true']:hover {
     opacity: 0.8;
-    filter: saturate(1);
-    transition-duration: 220ms;
+    transition-duration: 200ms;
   }
 }
 
@@ -584,8 +580,8 @@ dialog.native-modal-dialog[open] {
 
 dialog.native-modal-dialog::backdrop {
   background-color: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   opacity: 0;
   overscroll-behavior: none;
   overscroll-behavior-x: none;

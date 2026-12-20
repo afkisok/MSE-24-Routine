@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { TermFinalExam } from '../types/routine';
 import { formatTo12Hour } from '../utils/timeCalculations';
 import { CARD_INTERACTION_SPRING } from '../utils/springs';
+import { formatCompactRoom } from '../utils/roomUtils';
 import {
   isTermFinalPast,
   isTermFinalUpcoming,
@@ -33,7 +34,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
 }) => {
   const [useStartupTiming] = useState(isInitialStartup);
   const [hoveredDateISO, setHoveredDateISO] = useState<string | null>(null);
-  const baseDelay = useStartupTiming ? 0.35 : 0;
+  const baseDelay = useStartupTiming ? 0.28 : 0;
   const isDark = theme === 'dark';
   const sorted = sortTermFinalsChronologically(termFinals);
 
@@ -245,7 +246,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                               : 'border-stone-200 text-stone-600 group-hover/exam:border-stone-300/80 group-hover/exam:text-stone-700'
                           }`}
                         >
-                          {exam.room ? `Room ${exam.room}` : 'Room TBA'}
+                          {exam.room ? `Room ${formatCompactRoom(exam.room)}` : 'Room TBA'}
                         </div>
                       )}
                     </motion.div>
