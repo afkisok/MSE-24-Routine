@@ -7,8 +7,8 @@ import { SmoothRefreshIcon } from './SmoothRefreshIcon';
 import { TACTILE_SPRING, VIEW_TRANSITION } from '../utils/springs';
 import {
   buildTomorrowEarliestReminder,
+  buildWhatsAppSendUrl,
   copyTextToClipboard,
-  WHATSAPP_REMINDER_GROUP_URL,
 } from '../utils/reminderFormatter';
 
 interface AdminConfigModalProps {
@@ -94,6 +94,11 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         nowMs,
       }),
     [events, termFinals, isTermFinalMode, nowMs]
+  );
+
+  const whatsappSendUrl = useMemo(
+    () => buildWhatsAppSendUrl(tomorrowReminder.message),
+    [tomorrowReminder.message]
   );
 
   useEffect(() => {
@@ -741,9 +746,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         </div>
 
         <motion.a
-          href={WHATSAPP_REMINDER_GROUP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={whatsappSendUrl}
           onClick={handleSendReminderClick}
           onPointerDown={(e) => e.stopPropagation()}
           whileHover={{ y: -1, scale: 1.01 }}

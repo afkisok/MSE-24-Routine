@@ -7,6 +7,10 @@ import { sortTermFinalsChronologically } from './termFinalUtils';
 export const WHATSAPP_REMINDER_GROUP_URL =
   'https://chat.whatsapp.com/Lck2QQVZb70AOUNZA3LFX4';
 
+export function buildWhatsAppSendUrl(message: string): string {
+  return `whatsapp://send?text=${encodeURIComponent(message)}`;
+}
+
 const WEEKDAYS_LONG: Array<RoutineEvent['day']> = [
   'Sunday',
   'Monday',
