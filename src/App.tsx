@@ -2644,6 +2644,10 @@ export default function App() {
               totalEventsCount={events.length}
               lastSyncTime={lastSyncTime}
               theme={theme}
+              events={events}
+              termFinals={termFinals}
+              isTermFinalMode={isAutoTermFinalWindow || isTermFinalView}
+              nowMs={nowMs}
             />
           ) : null}
         </AnimatePresence>

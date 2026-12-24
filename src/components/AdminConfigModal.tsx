@@ -1,10 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw, RefreshCcw, Check, FileCode, Eye, EyeOff, KeyRound } from 'lucide-react';
-import { DEFAULT_ROUTINE_CSV_URL } from '../types/routine';
+import { RotateCcw, RefreshCcw, Check, FileCode, Eye, EyeOff, KeyRound, ArrowUpRight } from 'lucide-react';
+import { DEFAULT_ROUTINE_CSV_URL, RoutineEvent, TermFinalExam } from '../types/routine';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
 import { TACTILE_SPRING, VIEW_TRANSITION } from '../utils/springs';
+import {
+  buildTomorrowEarliestReminder,
+  copyTextToClipboard,
+  WHATSAPP_REMINDER_GROUP_URL,
+} from '../utils/reminderFormatter';
 
 interface AdminConfigModalProps {
   onClose: () => void;
@@ -32,6 +37,10 @@ interface AdminConfigModalProps {
   totalEventsCount: number;
   lastSyncTime: string | null;
   theme: 'light' | 'dark';
+  events?: RoutineEvent[];
+  termFinals?: TermFinalExam[];
+  isTermFinalMode?: boolean;
+  nowMs?: number;
 }
 
 export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
@@ -51,6 +60,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   totalEventsCount,
   lastSyncTime,
   theme,
+  events = [],
+  termFinals = [],
+  isTermFinalMode = false,
+  nowMs,
 }) => {
   const isDark = theme === 'dark';
   const [urlInput, setUrlInput] = useState(currentUrl);
@@ -67,8 +80,21 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const [pinSavedSuccess, setPinSavedSuccess] = useState(false);
   const [pinError, setPinError] = useState('');
   const [isReloading, setIsReloading] = useState(false);
+  const [reminderCopied, setReminderCopied] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
   const pinSavedTimerRef = useRef<number | null>(null);
+  const reminderTimerRef = useRef<number | null>(null);
+
+  const tomorrowReminder = useMemo(
+    () =>
+      buildTomorrowEarliestReminder({
+        events,
+        termFinals,
+        isTermFinalMode,
+        nowMs,
+      }),
+    [events, termFinals, isTermFinalMode, nowMs]
+  );
 
   useEffect(() => {
     setUrlInput(currentUrl);
@@ -94,8 +120,16 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
     return () => {
       if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
       if (pinSavedTimerRef.current !== null) window.clearTimeout(pinSavedTimerRef.current);
+      if (reminderTimerRef.current !== null) window.clearTimeout(reminderTimerRef.current);
     };
   }, []);
+
+  const handleSendReminderClick = () => {
+    void copyTextToClipboard(tomorrowReminder.message);
+    setReminderCopied(true);
+    if (reminderTimerRef.current !== null) window.clearTimeout(reminderTimerRef.current);
+    reminderTimerRef.current = window.setTimeout(() => setReminderCopied(false), 2500);
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -293,7 +327,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...VIEW_TRANSITION, delay: 0.04 }}
-        className={`text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
+        className={`shrink-0 text-lg sm:text-xl font-bold tracking-tight leading-snug mb-4 ${
           isDark ? 'text-stone-100' : 'text-stone-900'
         }`}
       >
@@ -303,7 +337,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       {/* Borderless Vertical Sections with 1px Hairline Dividers */}
       <div
         data-modal-scrollable="true"
-        className={`overflow-y-auto no-scrollbar overscroll-y-contain flex flex-col divide-y pb-[env(safe-area-inset-bottom)] sm:pb-0 ${
+        className={`overflow-y-auto no-scrollbar overscroll-y-contain flex-1 min-h-0 flex flex-col divide-y pb-4 ${
           isDark ? 'divide-white/[0.075]' : 'divide-black/[0.06]'
         }`}
         onPointerDown={(e) => {
@@ -678,6 +712,52 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             Published globally for all students.
           </p>
         </motion.div>
+      </div>
+
+      {/* Pinned Bottom Action Bar */}
+      <div
+        className={`shrink-0 pt-3.5 border-t pb-[env(safe-area-inset-bottom)] sm:pb-0 transition-colors ${
+          isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'
+        }`}
+      >
+        <div
+          className={`flex items-center justify-between gap-3 mb-2.5 text-[11px] font-medium tabular-nums ${
+            isDark ? 'text-stone-400' : 'text-stone-500'
+          }`}
+        >
+          {reminderCopied ? (
+            <span
+              className={`inline-flex items-center gap-1.5 shrink-0 ${
+                isDark ? 'text-emerald-400' : 'text-emerald-600'
+              }`}
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>Copied to clipboard</span>
+            </span>
+          ) : (
+            <span className="shrink-0">Tomorrow · {tomorrowReminder.dateLabel}</span>
+          )}
+          <span className="truncate text-right">{tomorrowReminder.summaryLabel}</span>
+        </div>
+
+        <motion.a
+          href={WHATSAPP_REMINDER_GROUP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleSendReminderClick}
+          onPointerDown={(e) => e.stopPropagation()}
+          whileHover={{ y: -1, scale: 1.01 }}
+          whileTap={{ scale: 0.98 }}
+          transition={TACTILE_SPRING}
+          className={`group w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none shadow-[0_1px_3px_rgba(28,25,23,0.08),0_2px_6px_-1px_rgba(28,25,23,0.06)] transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+            isDark
+              ? 'bg-[#F5F5F4] text-stone-900 hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1F1E1C]'
+              : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
+          }`}
+        >
+          <span className="font-bold leading-none whitespace-nowrap">Send Reminder</span>
+          <ArrowUpRight className="w-4 h-4 opacity-70 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </motion.a>
       </div>
     </BottomSheetModal>
   );
