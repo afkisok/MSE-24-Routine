@@ -83,7 +83,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
                 return (
                   <>
                     <span> for </span>
-                    <span className={`font-bold ${isDark ? 'text-[#E07862]' : 'text-[#B4432C]'}`}>{groupPhrase}</span>
+                    <span className={`font-bold ${isDark ? 'text-[var(--dk-accent)]' : 'text-[var(--lt-accent)]'}`}>{groupPhrase}</span>
                   </>
                 );
               })()}

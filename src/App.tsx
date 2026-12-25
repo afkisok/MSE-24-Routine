@@ -29,6 +29,11 @@ import {
   sanitizeWhatsAppHandle,
 } from './utils/whatsappContact';
 import { saveStoredAdminPin } from './utils/adminPin';
+import {
+  isTerracottaTime,
+  LIGHT_PALETTE_COLORS,
+  msUntilNextLightPaletteBoundary,
+} from './utils/lightPaletteSchedule';
 import { Header } from './components/Header';
 import { PullToRefresh } from './components/PullToRefresh';
 import { AtAGlanceWidget } from './components/AtAGlanceWidget';
@@ -322,8 +327,11 @@ export default function App() {
     } catch (e) {
       console.warn('localStorage read error:', e);
     }
-    return 'light';
+      return 'light';
   });
+
+  // AUTOMATIC TIME-OF-DAY LIGHT PALETTE ("warm bone" 07:00-19:00 <-> "terracotta" 19:00-07:00)
+  const [isTerracotta, setIsTerracotta] = useState<boolean>(() => isTerracottaTime());
 
   const isBottomSheetOpen = Boolean(
     selectedEvent ||
@@ -579,13 +587,69 @@ export default function App() {
   }, [theme, isDark]);
 
   useLayoutEffect(() => {
+    document.documentElement.classList.toggle('terracotta', isTerracotta);
+  }, [isTerracotta]);
+
+  useEffect(() => {
+    let boundaryTimer: number | null = null;
+    let fadeTimer: number | null = null;
+
+    const syncScheduledPalette = () => {
+      const nextTerracotta = isTerracottaTime();
+      setIsTerracotta((prev) => {
+        if (prev !== nextTerracotta && document.visibilityState === 'visible') {
+          const root = document.documentElement;
+          root.classList.remove('theme-switching');
+          root.classList.add('theme-fading');
+          if (fadeTimer !== null) window.clearTimeout(fadeTimer);
+          fadeTimer = window.setTimeout(() => {
+            fadeTimer = null;
+            root.classList.remove('theme-fading');
+          }, 340);
+        }
+        return nextTerracotta;
+      });
+    };
+
+    const scheduleNextBoundary = () => {
+      if (boundaryTimer !== null) {
+        window.clearTimeout(boundaryTimer);
+      }
+      boundaryTimer = window.setTimeout(() => {
+        syncScheduledPalette();
+        scheduleNextBoundary();
+      }, msUntilNextLightPaletteBoundary());
+    };
+
+    const handleVisibilityOrFocus = () => {
+      syncScheduledPalette();
+      scheduleNextBoundary();
+    };
+
+    syncScheduledPalette();
+    scheduleNextBoundary();
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('pageshow', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      if (boundaryTimer !== null) window.clearTimeout(boundaryTimer);
+      if (fadeTimer !== null) window.clearTimeout(fadeTimer);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('pageshow', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const lightPaletteColors = LIGHT_PALETTE_COLORS[isTerracotta ? 'terracotta' : 'warm-bone'];
     const targetColor = isDark
       ? isAnyModalOpen
         ? '#0C0C0B'
         : '#161514'
       : isAnyModalOpen
-      ? '#87807A'
-      : '#F6EFE8';
+      ? lightPaletteColors.sheetOpenMeta
+      : lightPaletteColors.canvas;
 
     const existingMetas = Array.from(
       document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
@@ -658,7 +722,7 @@ export default function App() {
         themeColorRafRef.current = null;
       }
     };
-  }, [theme, isDark, isAnyModalOpen]);
+  }, [theme, isDark, isTerracotta, isAnyModalOpen]);
 
   const handleToggleTheme = (e?: React.MouseEvent<HTMLButtonElement>) => {
     const root = document.documentElement;
@@ -2176,7 +2240,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
     <div
       className={`relative min-h-dvh w-full max-w-full overflow-x-clip no-scrollbar ${
-        isDark ? 'bg-[#161514]' : 'bg-[#F6EFE8]'
+        isDark ? 'bg-[#161514]' : 'bg-[var(--lt-canvas)]'
       }`}
     >
       {/* Keyboard-only skip link for direct navigation to the routine */}
@@ -2230,11 +2294,8 @@ export default function App() {
           theme={theme}
         >
         <Header
-          onManualSync={handleManualSync}
-          syncStatus={syncStatus}
           theme={theme}
           onToggleTheme={stableToggleTheme}
-          onTriggerAdminVerification={handleTriggerAdminVerification}
           onOpenCrContact={hasContactConfigured ? handleOpenCrContact : undefined}
           isClassModalOpen={Boolean(selectedEvent)}
           mastheadLines={mastheadLines}
@@ -2378,7 +2439,7 @@ export default function App() {
                   className={`h-10 inline-flex items-center p-1 rounded-full overflow-hidden transition-colors box-border shrink-0 ${
                     isDark
                       ? 'bg-[#100F0E] border-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.22),inset_0_8px_28px_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(255,255,255,0.025)]'
-                      : 'bg-[#EDE0D4] border-0 shadow-[inset_0_2px_10px_rgba(42,26,20,0.03),inset_0_6px_24px_rgba(42,26,20,0.025)]'
+                      : 'bg-[var(--lt-tray)] border-0 [box-shadow:var(--lt-shadow-tray)]'
                   }`}
                   role="tablist"
                   aria-label="Filter schedule by Section or Lab Group"
@@ -2473,8 +2534,8 @@ export default function App() {
                   }
                   className={`h-10 px-4 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
                     isDark
-                      ? 'bg-[#282624] hover:bg-[#302E2B] text-stone-100 border-0 shadow-[0_1px_4px_rgba(0,0,0,0.16),0_5px_14px_-4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] focus-visible:ring-stone-400'
-                      : 'bg-[#FFFDFB] hover:bg-[#FAF3EC] text-stone-900 border-0 shadow-[0_1px_2px_rgba(42,26,20,0.02),0_3px_10px_-2px_rgba(42,26,20,0.032),0_8px_20px_-6px_rgba(42,26,20,0.022)] focus-visible:ring-stone-500'
+                      ? 'bg-[#282624] hover:bg-[#302E2B] text-stone-100 border-0 shadow-[0_1px_4px_rgba(0,0,0,0.16),0_5px_14px_-4px_rgba(0,0,0,0.2)] focus-visible:ring-stone-400'
+                      : 'bg-[var(--lt-surface)] hover:bg-[var(--lt-surface-hover)] text-stone-900 border-0 [box-shadow:var(--lt-shadow-pill)] focus-visible:ring-stone-500'
                   }`}
                 >
                   {isNowMode ? (
@@ -2488,7 +2549,7 @@ export default function App() {
                       >
                         <Clock
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
+                            isDark ? 'text-[var(--dk-accent)]' : 'text-[var(--lt-accent)]'
                           }`}
                         />
                       </motion.span>
@@ -2505,7 +2566,7 @@ export default function App() {
                       >
                         <ArrowRight
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
+                            isDark ? 'text-[var(--dk-accent)]' : 'text-[var(--lt-accent)]'
                           }`}
                         />
                       </motion.span>

@@ -34,23 +34,33 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
   <style>
     :root {
-      --canvas: #F6EFE8;
-      --tray: #EDE0D4;
-      --surface: #FFFDFB;
-      --surface-hover: #FAF3EC;
+      --canvas: #F4F3EF;
+      --tray: #EAE8E2;
+      --surface: #FFFFFF;
+      --surface-hover: #FAF9F7;
       --text: #161514;
       --text-muted: #78716C;
       --text-subtle: #A8A29E;
       --divider: rgba(0, 0, 0, 0.06);
       --border-card: transparent;
       --border-tray: transparent;
-      --crimson: #B4432C;
+      --crimson: #9E2C2C;
       --crimson-ink: #FFFFFF;
+      --shadow-rgb: 28, 25, 23;
       --radius-md: 0.5rem;
       --radius-lg: 0.75rem;
       --radius-xl: 1.0625rem;
       --radius-3xl: 1.875rem;
       --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
+    }
+
+    html.terracotta {
+      --canvas: #F6EFE8;
+      --tray: #EDE0D4;
+      --surface: #FEF9F6;
+      --surface-hover: #FAF3EC;
+      --crimson: #B4432C;
+      --shadow-rgb: 42, 26, 20;
     }
 
     html.dark {
@@ -65,8 +75,12 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       --divider: rgba(255, 255, 255, 0.075);
       --border-card: transparent;
       --border-tray: transparent;
-      --crimson: #E07862;
+      --crimson: #DC6B6B;
       --crimson-ink: #100F0E;
+    }
+
+    html.dark.terracotta {
+      --crimson: #E07862;
     }
 
     @supports (corner-shape: superellipse(1.322)) {
@@ -138,7 +152,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .tray-surface {
       background-color: var(--tray);
       border: 0;
-      box-shadow: inset 0 2px 10px rgba(24, 23, 22, 0.03), inset 0 6px 24px rgba(24, 23, 22, 0.025);
+      box-shadow: inset 0 2px 10px rgba(var(--shadow-rgb), 0.03), inset 0 6px 24px rgba(var(--shadow-rgb), 0.025);
     }
 
     html.dark .tray-surface {
@@ -149,53 +163,60 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .hero-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.03), 0 10px 26px -6px rgba(28, 25, 23, 0.075), 0 24px 48px -14px rgba(28, 25, 23, 0.07);
+      box-shadow: 0 2px 6px rgba(var(--shadow-rgb), 0.03), 0 10px 26px -6px rgba(var(--shadow-rgb), 0.075), 0 24px 48px -14px rgba(var(--shadow-rgb), 0.07);
       transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .hero-surface-interactive:hover {
       background-color: var(--surface-hover);
-      box-shadow: 0 4px 10px rgba(28, 25, 23, 0.04), 0 14px 32px -6px rgba(28, 25, 23, 0.095), 0 28px 56px -14px rgba(28, 25, 23, 0.09);
+      box-shadow: 0 4px 10px rgba(var(--shadow-rgb), 0.04), 0 14px 32px -6px rgba(var(--shadow-rgb), 0.095), 0 28px 56px -14px rgba(var(--shadow-rgb), 0.09);
       transform: translateY(-1.5px);
     }
 
     html.dark .hero-surface {
+      background-color: #282624;
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 96 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.022 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E"),
+        radial-gradient(65% 56px at 50% 0px, rgba(255, 250, 245, 0.03) 0%, rgba(255, 250, 245, 0.012) 40%, rgba(255, 250, 245, 0) 100%),
+        linear-gradient(180deg, rgba(255, 250, 245, 0.03) 0%, rgba(255, 250, 245, 0.017) 14px, rgba(255, 250, 245, 0.006) 36px, rgba(255, 250, 245, 0.001) 56px, rgba(255, 250, 245, 0) 68px);
+      background-repeat: repeat, no-repeat, no-repeat;
+      background-size: 96px 96px, 100% 56px, 100% 68px;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), 0 14px 34px -8px rgba(0, 0, 0, 0.44), 0 28px 56px -16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.075);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), 0 14px 34px -8px rgba(0, 0, 0, 0.44), 0 28px 56px -16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 250, 245, 0.055);
     }
 
     html.dark .hero-surface-interactive:hover {
       background-color: #302E2B;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), 0 18px 40px -8px rgba(0, 0, 0, 0.5), 0 32px 64px -16px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.095);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), 0 18px 40px -8px rgba(0, 0, 0, 0.5), 0 32px 64px -16px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 250, 245, 0.07);
     }
 
     .secondary-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 1px 3px rgba(42, 26, 20, 0.02), 0 4px 14px -4px rgba(42, 26, 20, 0.036), 0 12px 26px -10px rgba(42, 26, 20, 0.026);
+      box-shadow: 0 1px 3px rgba(var(--shadow-rgb), 0.02), 0 4px 14px -4px rgba(var(--shadow-rgb), 0.036), 0 12px 26px -10px rgba(var(--shadow-rgb), 0.026);
     }
 
     html.dark .secondary-surface {
       background-color: #252321;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 6px 18px -6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 6px 18px -6px rgba(0, 0, 0, 0.24);
     }
 
     .pill-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 1px 2px rgba(42, 26, 20, 0.02), 0 3px 10px -2px rgba(42, 26, 20, 0.032), 0 8px 20px -6px rgba(42, 26, 20, 0.022);
+      box-shadow: 0 1px 2px rgba(var(--shadow-rgb), 0.02), 0 3px 10px -2px rgba(var(--shadow-rgb), 0.032), 0 8px 20px -6px rgba(var(--shadow-rgb), 0.022);
     }
 
     html.dark .pill-surface {
       background-color: #282624;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16), 0 5px 14px -4px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16), 0 5px 14px -4px rgba(0, 0, 0, 0.2);
     }
 
     .tile-surface {
@@ -212,7 +233,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     html.dark .tile-surface {
       border-width: 0;
       border-color: transparent;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: none;
     }
 
     html.dark .tile-surface:hover {
@@ -224,7 +245,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .day-today-surface {
       background-color: #1C1917;
       color: #FFFFFF;
-      box-shadow: 0 2px 6px rgba(42, 26, 20, 0.1), 0 6px 16px -4px rgba(42, 26, 20, 0.12);
+      box-shadow: 0 2px 6px rgba(var(--shadow-rgb), 0.1), 0 6px 16px -4px rgba(var(--shadow-rgb), 0.12);
     }
 
     html.dark .day-today-surface {
@@ -236,25 +257,31 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .modal-sheet-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 -6px 22px -4px rgba(42, 26, 20, 0.07), 0 -20px 52px -10px rgba(42, 26, 20, 0.14);
+      box-shadow: 0 -6px 22px -4px rgba(var(--shadow-rgb), 0.07), 0 -20px 52px -10px rgba(var(--shadow-rgb), 0.14);
     }
 
     @media (min-width: 640px) {
       .modal-sheet-surface {
-        box-shadow: 0 4px 14px rgba(42, 26, 20, 0.045), 0 16px 40px -8px rgba(42, 26, 20, 0.12), 0 32px 72px -16px rgba(42, 26, 20, 0.16);
+        box-shadow: 0 4px 14px rgba(var(--shadow-rgb), 0.045), 0 16px 40px -8px rgba(var(--shadow-rgb), 0.12), 0 32px 72px -16px rgba(var(--shadow-rgb), 0.16);
       }
     }
 
     html.dark .modal-sheet-surface {
       background-color: #282624;
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 96 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.022 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E"),
+        radial-gradient(65% 56px at 50% 0px, rgba(255, 250, 245, 0.03) 0%, rgba(255, 250, 245, 0.012) 40%, rgba(255, 250, 245, 0) 100%),
+        linear-gradient(180deg, rgba(255, 250, 245, 0.03) 0%, rgba(255, 250, 245, 0.017) 14px, rgba(255, 250, 245, 0.006) 36px, rgba(255, 250, 245, 0.001) 56px, rgba(255, 250, 245, 0) 68px);
+      background-repeat: repeat, no-repeat, no-repeat;
+      background-size: 96px 96px, 100% 56px, 100% 68px;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 -8px 26px -4px rgba(0, 0, 0, 0.42), 0 -24px 60px -10px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 -8px 26px -4px rgba(0, 0, 0, 0.42), 0 -24px 60px -10px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 250, 245, 0.055);
     }
 
     @media (min-width: 640px) {
       html.dark .modal-sheet-surface {
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), 0 20px 48px -10px rgba(0, 0, 0, 0.62), 0 36px 80px -16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), 0 20px 48px -10px rgba(0, 0, 0, 0.62), 0 36px 80px -16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 250, 245, 0.055);
       }
     }
 
@@ -280,15 +307,6 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       animation: modalSheetIn var(--modal-open-ms, 280ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    @keyframes spinSoft {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    .spin-soft {
-      animation: spinSoft 850ms linear infinite;
-    }
-
     .edge-fade-left {
       background: linear-gradient(to right, var(--tray) 0%, transparent 100%);
     }
@@ -302,69 +320,34 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
   <!-- Header -->
   <header class="relative z-20 select-none w-full">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-0 flex flex-col">
-      <div class="flex items-center justify-between gap-3">
-        <!-- MSE '24 Emblem -->
-        <div
-          aria-label="MSE '24 Routine"
-          class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 transition-colors"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="120 95 348 395" fill="currentColor" class="w-5 h-5" aria-hidden="true">
-            <path d="M416.47,447.53h-52.76s-.04,28.55-.04,28.55h-93.55s.06-11.47.06-11.47c.08-16.73,7.53-31.72,17.57-44.75l20.86-27.08c11.2-14.53,18.4-29.96,18.15-48.62-.11-8.21-1.64-15.21-9.33-15.43-2.94-.08-5.34,1.2-7.16,3.84-1.08,2.78-2.15,5.99-2.16,9.17l-.06,25.14h-37.85c-1.19-15.79-.52-32.7,4.95-47.86,4.16-10.88,12.59-18.79,23.98-21.83,11.37-3.03,23.44-3.17,34.85-.2,11.25,2.93,20.13,10.09,25.42,20.26,3.79,7.28,5.02,14.88,5.44,23.07,1.09,20.99-5.35,40.83-18.22,57.3l-20,25.58c-4.66,5.96-8.78,11.93-12.05,18.8h48.4s.15-23.02.15-23.02l34.03-123.48,56.14.02v121.86s9.68.06,9.68.06l.03,30.04-9.71.14-.02,28.56h-36.79s0-28.63,0-28.63ZM416.49,417.45l-.14-89.74-21.14,89.63,21.29.11Z" />
-            <g>
-              <g>
-                <path d="M310.89,286.01c-10.49-3.06-17.95-10-21.81-19.95-2.69-6.94-4.35-14.19-4.41-21.8l-.18-24.59h35.65s0,23.7,0,23.7c0,3.02.72,5.96,1.71,8.68,1.58,2.5,4.01,3.43,6.86,3.53,4.27.16,7.68-2.49,8.21-6.87,1.39-11.5-.44-23.87-8.77-32.23l-14.36-14.4-15.08-14.64c-10.67-11.2-15.52-25.92-14.08-41.26.67-7.12,1.8-13.77,4.8-20.29,4.37-9.48,12.21-16.26,22.48-18.97,11.39-3.01,23.58-2.51,34.75,1.2,8.33,2.77,14.58,8.51,18.53,16.15,2.83,5.94,4.65,11.98,5.55,18.53l1.12,15.7h-36.76s-.04-12.63-.04-12.63c-.01-4.49-3.22-7.89-7.87-7.57-4.8-.35-8.24,3.22-8.18,8.19.07,5.55,2.37,11.03,6.55,15.08l19.93,19.32,13.93,14.43c7.01,8.26,11.66,17.95,12.94,28.85s.7,21.69-1.59,32.43c-1.18,5.53-3.09,10.49-5.78,15.44-4.12,7.59-11.11,12.92-19.66,14.99-11.33,2.74-23.07,2.29-34.46-1.03Z" />
-                <polygon points="449.56 210.63 415.53 210.64 415.5 251.88 453.29 251.96 453.28 287.16 378.76 287.08 378.76 106.71 450.98 106.68 450.98 141.58 415.49 141.6 415.54 176.66 449.54 176.67 449.56 210.63" />
-              </g>
-              <g>
-                <polygon points="245.5 287.16 245.43 157.88 224.79 287.13 192.4 287.16 170.63 158.82 170.5 287.17 137.9 287.14 137.89 106.72 192.79 106.67 207.98 216.06 223.02 106.69 278.46 106.7 278.46 287.15 245.5 287.16" />
-                <polygon points="173.67 319.82 173.74 350.43 135.45 350.43 135.45 320.68 145.92 295.61 167.49 295.6 160.76 319.79 173.67 319.82" />
-              </g>
-            </g>
-          </svg>
-        </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-7 pb-0 flex flex-col">
+      <!-- Editorial Serif Masthead + Theme Toggle aligned with first line and assignments button -->
+      <div class="flex items-start justify-between gap-4 px-1">
+        <h1 id="masthead" class="font-serif-display mt-0 mb-0 flex-1 min-w-0 text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] text-stone-900 dark:text-stone-100">
+          Your routine,<br />clarified<span style="color: var(--crimson);">.</span>
+        </h1>
 
-        <!-- Grouped Refresh + Theme Pill -->
-        <div role="group" aria-label="Schedule sync and appearance controls" class="pill-surface h-11 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none">
-          <button
-            id="btn-refresh"
-            type="button"
-            onclick="fetchAndSync()"
-            title="Refresh routine schedule"
-            aria-label="Refresh routine schedule"
-            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-[#FAF3EC] dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#302E2B] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <svg id="refresh-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <path d="M21 3v6h-6" />
-            </svg>
-          </button>
-
-          <span aria-hidden="true" class="w-px h-5 bg-stone-900/[0.085] dark:bg-white/[0.11] shrink-0"></span>
-
-          <button
-            id="btn-theme"
-            type="button"
-            onclick="toggleTheme()"
-            title="Switch light or dark theme"
-            aria-label="Toggle color theme"
-            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-[#FAF3EC] dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#302E2B] transition-colors cursor-pointer"
-          >
-            <svg id="icon-moon" class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-            </svg>
-            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41" />
-            </svg>
-          </button>
+        <div class="shrink-0 flex items-end justify-end font-serif-display text-[2.25rem] sm:text-[2.35rem] leading-[1.06] h-[1.06em]">
+          <div class="-translate-y-1/2 flex items-center justify-center">
+            <button
+              id="btn-theme"
+              type="button"
+              onclick="toggleTheme()"
+              title="Switch light or dark theme"
+              aria-label="Toggle color theme"
+              class="relative w-6 h-6 bg-transparent border-0 p-0 inline-flex items-center justify-center cursor-pointer select-none touch-manipulation transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 rounded-full before:absolute before:-inset-[7px] before:rounded-full before:transition-colors before:duration-200 text-stone-900/[0.72] hover:text-stone-900/[0.95] before:hover:bg-black/[0.05] before:active:bg-black/[0.08] focus-visible:ring-stone-500/60 dark:text-[rgba(255,250,245,0.72)] dark:hover:text-[rgba(255,250,245,0.95)] dark:before:hover:bg-[rgba(255,250,245,0.08)] dark:before:active:bg-[rgba(255,250,245,0.12)] dark:focus-visible:ring-stone-400/60"
+            >
+              <svg id="icon-moon" class="w-6 h-6 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <svg id="icon-sun" class="w-6 h-6 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
-
-      <!-- Editorial Serif Masthead -->
-      <h1 id="masthead" class="font-serif-display mt-6 mb-0 text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] text-stone-900 dark:text-stone-100">
-        Your routine,<br />clarified<span class="text-[#B4432C] dark:text-[#E07862]">.</span>
-      </h1>
     </div>
   </header>
 
@@ -405,9 +388,9 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             id="btn-jump-now"
             type="button"
             onclick="scrollToNowOrNext()"
-            class="pill-surface h-10 px-4 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-[#FAF3EC] dark:hover:bg-[#302E2B] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
+            class="pill-surface h-10 px-4 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-[var(--surface-hover)] dark:hover:bg-[#302E2B] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
           >
-            <svg class="w-3.5 h-3.5 text-[#B4432C] dark:text-[#E07862]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-3.5 h-3.5" style="color: var(--crimson);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
@@ -761,8 +744,8 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     }
 
     function examExclamationSvg() {
-      const outline = currentTheme === 'dark' ? '#100F0E' : '#EDE0D4';
-      const fill = currentTheme === 'dark' ? '#E07862' : '#B4432C';
+      const outline = 'var(--tray)';
+      const fill = 'var(--crimson)';
       return '<svg viewBox="0 0 15 26" fill="none" aria-hidden="true" class="w-full h-full block overflow-visible">' +
         '<path d="M7.5 2.8 Q7.6 1.2 9.3 1.7 L11.7 2.4 Q13.4 2.9 12.9 4.6 Q11.5 9.6 8.9 14.9 Q8.2 16.3 6.7 15.9 L5.8 15.65 Q4.2 15.2 4.8 13.8 Q7.0 8.5 7.5 2.8 Z" fill="' + fill + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke" />' +
         '<rect x="2.2" y="18.5" width="5.2" height="5.2" rx="1.6" transform="rotate(14 4.8 21.1)" fill="' + fill + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke" />' +
@@ -886,7 +869,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
           const faculty = formatFacultyInitials(event.teacher, event.type);
 
           return (idx > 0 ? '<div aria-hidden="true" class="mx-5 sm:mx-6 h-px" style="background-color: var(--divider);"></div>' : '') +
-            '<button type="button" data-hero-idx="' + idx + '" class="w-full text-left px-5 py-4 sm:px-6 sm:py-5 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
+            '<button type="button" data-hero-idx="' + idx + '" class="w-full text-left px-5 py-4 sm:px-6 sm:py-5 cursor-pointer hover:bg-[var(--surface-hover)] dark:hover:bg-white/[0.03] transition-colors">' +
             '<div class="flex justify-between items-start gap-4">' +
               '<div class="min-w-0">' +
                 '<div class="flex items-baseline gap-2 min-w-0">' +
@@ -931,7 +914,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         const { code } = splitSubject(event.subject);
         const rel = relativeLabel === 'Active Now' ? 'Now' : relativeLabel;
         return (idx > 0 ? '<div aria-hidden="true" class="mx-5 sm:mx-6 h-px" style="background-color: var(--divider);"></div>' : '') +
-          '<button type="button" data-sec-idx="' + idx + '" class="w-full px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
+          '<button type="button" data-sec-idx="' + idx + '" class="w-full px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--surface-hover)] dark:hover:bg-white/[0.03] transition-colors">' +
           '<div class="flex items-center gap-3 min-w-0">' +
             '<span class="text-xs font-medium tabular-nums shrink-0 text-stone-500 dark:text-stone-400">' + esc(rel + ', ' + formatTo12Hour(event.startTime)) + '</span>' +
             '<span class="text-xs sm:text-sm font-semibold truncate text-stone-900 dark:text-stone-100">' + esc(code) + '</span>' +
@@ -1153,7 +1136,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       let eyebrowHtml = esc(isLab ? 'Lab' : isExam ? 'Exam' : 'Lecture');
       if (meta.groupVariant) {
         const groupText = meta.groupVariant === 'A/B' ? 'Group A & B' : 'Group ' + meta.groupVariant;
-        eyebrowHtml += ' for <span class="font-bold text-[#B4432C] dark:text-[#E07862]">' + esc(groupText) + '</span>';
+        eyebrowHtml += ' for <span class="font-bold" style="color: var(--crimson);">' + esc(groupText) + '</span>';
       }
       eyebrowHtml += ' on ' + esc(evt.day);
       if (evt.marks && String(evt.marks).trim()) {
@@ -1269,11 +1252,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     async function fetchAndSync() {
       if (isSyncing || !DEFAULT_CSV_URL) return;
       isSyncing = true;
-      const icon = document.getElementById('refresh-icon');
       const note = document.getElementById('sync-note');
-      const btn = document.getElementById('btn-refresh');
-      if (btn) btn.disabled = true;
-      if (icon) icon.classList.add('spin-soft');
       if (note) note.textContent = 'Syncing…';
 
       try {
@@ -1329,8 +1308,6 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         if (note) note.textContent = 'Offline copy';
       } finally {
         isSyncing = false;
-        if (btn) btn.disabled = false;
-        if (icon) icon.classList.remove('spin-soft');
       }
     }
 
@@ -1344,7 +1321,46 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       if (e.key === 'Escape') closeModal();
     });
 
+    function syncScheduledLightPalette() {
+      const hour = new Date().getHours();
+      document.documentElement.classList.toggle('terracotta', hour >= 19 || hour < 7);
+    }
+
+    let paletteBoundaryTimer = null;
+    function scheduleNextLightPaletteBoundary() {
+      if (paletteBoundaryTimer !== null) clearTimeout(paletteBoundaryTimer);
+      const now = new Date();
+      const next = new Date(now.getTime());
+      const hour = now.getHours();
+      if (hour < 7) {
+        next.setHours(7, 0, 0, 50);
+      } else if (hour < 19) {
+        next.setHours(19, 0, 0, 50);
+      } else {
+        next.setDate(next.getDate() + 1);
+        next.setHours(7, 0, 0, 50);
+      }
+      const delay = Math.max(250, next.getTime() - now.getTime());
+      paletteBoundaryTimer = setTimeout(() => {
+        syncScheduledLightPalette();
+        scheduleNextLightPaletteBoundary();
+      }, delay);
+    }
+
+    syncScheduledLightPalette();
+
     window.addEventListener('DOMContentLoaded', () => {
+      syncScheduledLightPalette();
+      scheduleNextLightPaletteBoundary();
+      window.addEventListener('focus', () => {
+        syncScheduledLightPalette();
+        scheduleNextLightPaletteBoundary();
+      });
+      document.addEventListener('visibilitychange', () => {
+        syncScheduledLightPalette();
+        scheduleNextLightPaletteBoundary();
+      });
+
       try {
         const savedTheme = localStorage.getItem(THEME_KEY);
         if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);

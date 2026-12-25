@@ -945,7 +945,7 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
 
   if (!active || typeof document === 'undefined') return null;
 
-  const accentHex = isDark ? '#E07862' : '#B4432C';
+  const accentHex = isDark ? 'var(--dk-accent)' : 'var(--lt-accent)';
   const isLastStep = stepIndex === TOUR_STOPS.length - 1;
   const activeStop = TOUR_STOPS[stepIndex];
 
@@ -1083,8 +1083,8 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
               }`}
               className={`relative overflow-hidden rounded-full px-4 py-2.5 inline-flex items-center gap-2 text-left cursor-pointer select-none border-0 outline-none transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
-                  ? 'bg-[#2A2825] text-stone-100 shadow-[0_2px_8px_rgba(0,0,0,0.3),0_10px_26px_-4px_rgba(0,0,0,0.48),0_24px_48px_-10px_rgba(0,0,0,0.52)] hover:bg-[#33302D] focus-visible:ring-[#E07862]/60'
-                  : 'bg-[#FFFDFB] text-stone-900 shadow-[0_2px_6px_rgba(42,26,20,0.04),0_10px_24px_-4px_rgba(42,26,20,0.09),0_22px_44px_-10px_rgba(42,26,20,0.12)] hover:bg-[#FAF3EC] focus-visible:ring-[#B4432C]/50'
+                  ? 'bg-[#2A2825] text-stone-100 shadow-[0_2px_8px_rgba(0,0,0,0.3),0_10px_26px_-4px_rgba(0,0,0,0.48),0_24px_48px_-10px_rgba(0,0,0,0.52)] hover:bg-[#33302D] focus-visible:ring-[var(--dk-accent-60)]'
+                  : 'bg-[var(--lt-surface)] text-stone-900 [box-shadow:var(--lt-shadow-tour)] hover:bg-[var(--lt-surface-hover)] focus-visible:ring-[var(--lt-accent-50)]'
               }`}
             >
               {/* Soft crimson morph shimmer as the dot inflates into the capsule */}

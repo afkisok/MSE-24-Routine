@@ -144,7 +144,7 @@ export const GeometricExamExclamationMark: React.FC<{
   className?: string;
   outlineColor: string;
   fillColor?: string;
-}> = ({ className, outlineColor, fillColor = '#B4432C' }) => (
+}> = ({ className, outlineColor, fillColor = 'var(--lt-accent)' }) => (
   <svg
     viewBox="0 0 15 26"
     fill="none"
@@ -500,8 +500,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
     // Active Classes & Exams (unified crisp stone surface, flat with no outer drop shadow between tiles)
     return isDark
-      ? 'bg-[#252321] border-0 text-stone-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#302E2B]'
-      : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-none hover:bg-[#FAF3EC]';
+      ? 'bg-[#252321] border-0 text-stone-100 shadow-none hover:bg-[#302E2B]'
+      : 'bg-[var(--lt-surface)] border-0 text-stone-900 shadow-none hover:bg-[var(--lt-surface-hover)]';
   };
 
   let labFallbackLabel = 'Lab';
@@ -602,8 +602,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                   className={`block w-full h-full ${shouldAnimateEntrance ? 'startup-badge-in' : ''}`}
                 >
                   <GeometricExamExclamationMark
-                    outlineColor={isDark ? '#100F0E' : '#EDE0D4'}
-                    fillColor={isDark ? '#E07862' : '#B4432C'}
+                    outlineColor={isDark ? '#100F0E' : 'var(--lt-tray)'}
+                    fillColor={isDark ? 'var(--dk-accent)' : 'var(--lt-accent)'}
                     className="w-full h-full block"
                   />
                 </span>

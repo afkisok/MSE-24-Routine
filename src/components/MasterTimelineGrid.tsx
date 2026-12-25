@@ -798,7 +798,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         } ${
           isDark
             ? 'bg-[#100F0E] border-0'
-            : 'bg-[#EDE0D4] border-0'
+            : 'bg-[var(--lt-tray)] border-0'
         }`}
       >
       {/* Subtle recessed tray inner shadow overlay (rendered above opaque rail/track edges) */}
@@ -807,7 +807,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         className={`pointer-events-none absolute inset-0 rounded-[var(--se-tray-radius)] z-[25] ${
           isDark
             ? 'shadow-[inset_0_2px_10px_rgba(0,0,0,0.22),inset_0_8px_28px_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(255,255,255,0.025)]'
-            : 'shadow-[inset_0_2px_10px_rgba(42,26,20,0.03),inset_0_6px_24px_rgba(42,26,20,0.025)]'
+            : '[box-shadow:var(--lt-shadow-tray)]'
         }`}
       />
 
@@ -824,7 +824,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         ref={dayRailRef}
         data-collapsed={isCollapsedRef.current ? 'true' : 'false'}
         className={`day-rail absolute top-0 bottom-0 left-[-12px] w-[calc(108px+1rem)] pl-[12px] flex flex-col z-20 ${
-          isDark ? 'bg-[#100F0E]' : 'bg-[#EDE0D4]'
+          isDark ? 'bg-[#100F0E]' : 'bg-[var(--lt-tray)]'
         }`}
       >
         {/* Full-height left-edge stacked scrim fog glued to the rail's right edge */}
@@ -839,7 +839,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           className={`h-11 flex items-center justify-center text-center text-xs font-bold tracking-tight leading-none transition-colors ${
             isDark
               ? 'bg-[#100F0E] text-stone-100'
-              : 'bg-[#EDE0D4] text-stone-900'
+              : 'bg-[var(--lt-tray)] text-stone-900'
           }`}
         >
           <span
@@ -883,11 +883,11 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               : 'bg-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.1),0_6px_16px_-4px_rgba(28,25,23,0.12)]'
             : isDark
             ? isScrolled
-              ? 'bg-[#252321] group-hover:bg-[#302E2B] shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.055)]'
-              : 'bg-[#252321] shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.055)]'
+              ? 'bg-[#252321] group-hover:bg-[#302E2B] shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24)]'
+              : 'bg-[#252321] shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24)]'
             : isScrolled
-            ? 'bg-[#FFFDFB] group-hover:bg-[#FAF3EC] shadow-[0_1px_3px_rgba(42,26,20,0.035),0_4px_12px_-3px_rgba(42,26,20,0.045)]'
-            : 'bg-[#FFFDFB] shadow-[0_1px_3px_rgba(42,26,20,0.035),0_4px_12px_-3px_rgba(42,26,20,0.045)]';
+            ? 'bg-[var(--lt-surface)] group-hover:bg-[var(--lt-surface-hover)] [box-shadow:var(--lt-shadow-tile)]'
+            : 'bg-[var(--lt-surface)] [box-shadow:var(--lt-shadow-tile)]';
 
           const textColorClass = isToday
             ? isDark
@@ -970,7 +970,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           data-tour-grid-scroller="true"
           onScroll={(e) => handleTrackScroll(e.currentTarget)}
           className={`flex-1 overflow-x-auto timeline-touch-track transition-colors [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
-            isDark ? 'bg-[#100F0E]' : 'bg-[#EDE0D4]'
+            isDark ? 'bg-[#100F0E]' : 'bg-[var(--lt-tray)]'
           }`}
         >
           <div
@@ -997,7 +997,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           {/* Top Academic Period Start-Time Axis Track (h-11) with symmetric px-6 buffer */}
           <div
             className={`relative z-10 h-11 px-6 flex items-center select-none transition-colors ${
-              isDark ? 'bg-[#100F0E]' : 'bg-[#EDE0D4]'
+              isDark ? 'bg-[#100F0E]' : 'bg-[var(--lt-tray)]'
             }`}
           >
             <div
@@ -1051,8 +1051,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     transition={startupPopTransition(baseDelay + 0.14, 0.22)}
                     className={`h-7 px-3 rounded-full text-[12px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap ${
                       isDark
-                        ? 'bg-[#E07862] text-[#100F0E] shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]'
-                        : 'bg-[#B4432C] text-white shadow-[0_2px_6px_rgba(42,26,20,0.12),0_6px_14px_-3px_rgba(42,26,20,0.12)]'
+                        ? 'bg-[var(--dk-accent)] text-[#100F0E] shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]'
+                        : 'bg-[var(--lt-accent)] text-white [box-shadow:var(--lt-shadow-now)]'
                     }`}
                   >
                     {formatMinutesTo12Hour(DAY_START_MINUTES + currentMinuteOffset)}
@@ -1090,7 +1090,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               isHighlightedOverlappingNow && highlightPhase === 'lifted';
             const nowLineShadowClass = isDark
               ? 'shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]'
-              : 'shadow-[0_2px_6px_rgba(42,26,20,0.12),0_6px_14px_-3px_rgba(42,26,20,0.12)]';
+              : '[box-shadow:var(--lt-shadow-now)]';
 
             return (
               <div
@@ -1132,7 +1132,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                             ease: EASE_OUT_EXPO,
                           }}
                           className={`block w-full h-full rounded-full ${
-                            isDark ? 'bg-[#E07862]' : 'bg-[#B4432C]'
+                            isDark ? 'bg-[var(--dk-accent)]' : 'bg-[var(--lt-accent)]'
                           } ${nowLineShadowClass}`}
                         />
                       </motion.div>
@@ -1175,7 +1175,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                             transformOrigin: 'top center',
                           }}
                           className={`absolute top-0 bottom-0 w-[2.5px] rounded-full z-[36] pointer-events-none ${
-                            isDark ? 'bg-[#E07862]' : 'bg-[#B4432C]'
+                            isDark ? 'bg-[var(--dk-accent)]' : 'bg-[var(--lt-accent)]'
                           } ${nowLineShadowClass}`}
                         />
                       )}

@@ -560,8 +560,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           data-modal-scrollable="true"
           className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] overscroll-contain overscroll-x-none touch-pan-y no-scrollbar ${
             isDark
-              ? 'bg-[#282624] border-0 text-stone-100 shadow-[0_-8px_26px_-4px_rgba(0,0,0,0.42),0_-24px_60px_-10px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)] sm:shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
-              : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_-6px_22px_-4px_rgba(42,26,20,0.07),0_-20px_52px_-10px_rgba(42,26,20,0.14)] sm:shadow-[0_4px_14px_rgba(42,26,20,0.045),0_16px_40px_-8px_rgba(42,26,20,0.12),0_32px_72px_-16px_rgba(42,26,20,0.16)]'
+              ? 'bg-[#282624] dark-top-matte-surface border-0 text-stone-100 shadow-[0_-8px_26px_-4px_rgba(0,0,0,0.42),0_-24px_60px_-10px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,250,245,0.055)] sm:shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,250,245,0.055)]'
+              : 'bg-[var(--lt-surface)] border-0 text-stone-900 [box-shadow:var(--lt-shadow-modal)] sm:[box-shadow:var(--lt-shadow-modal-sm)]'
           } ${sheetClassName}`}
         >
           <div className="shrink-0">
@@ -577,7 +577,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           className={`sm:hidden pointer-events-none absolute top-full left-0 right-0 -mt-px h-40 z-20 ${
             isDark
               ? 'bg-[#282624] border-x-0'
-              : 'bg-[#FFFDFB] border-x-0'
+              : 'bg-[var(--lt-surface)] border-x-0'
           }`}
         />
       </motion.div>

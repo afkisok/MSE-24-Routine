@@ -307,8 +307,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
             transition={TACTILE_SPRING}
             className={`relative overflow-visible h-10 px-4 py-0 rounded-full text-xs font-medium leading-none inline-flex items-center justify-center transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'bg-[#282624] border-0 text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.16),0_5px_14px_-4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] hover:bg-[#302E2B] focus-visible:ring-stone-400'
-                : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_1px_2px_rgba(42,26,20,0.02),0_3px_10px_-2px_rgba(42,26,20,0.032),0_8px_20px_-6px_rgba(42,26,20,0.022)] hover:bg-[#FAF3EC] focus-visible:ring-stone-500'
+                ? 'bg-[#282624] border-0 text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.16),0_5px_14px_-4px_rgba(0,0,0,0.2)] hover:bg-[#302E2B] focus-visible:ring-stone-400'
+                : 'bg-[var(--lt-surface)] border-0 text-stone-900 [box-shadow:var(--lt-shadow-pill)] hover:bg-[var(--lt-surface-hover)] focus-visible:ring-stone-500'
             }`}
           >
             {assignmentsCount > 0 && (
@@ -323,8 +323,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 className="startup-badge-in pointer-events-none absolute -top-[7px] -right-[1px] w-[12.5px] h-[21.5px] z-20 shrink-0 block"
               >
                 <GeometricExamExclamationMark
-                  outlineColor={isDark ? '#161514' : '#F6EFE8'}
-                  fillColor={isDark ? '#E07862' : '#B4432C'}
+                  outlineColor={isDark ? '#161514' : 'var(--lt-canvas)'}
+                  fillColor={isDark ? 'var(--dk-accent)' : 'var(--lt-accent)'}
                   className="w-full h-full block"
                 />
               </span>
@@ -546,11 +546,11 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
   const isHeroClickable = !isHeroEmpty && !isHeroSplit;
 
   const heroCardSurfaceClass = isDark
-    ? 'bg-[#252321] border-0 text-stone-100 shadow-[0_4px_12px_rgba(0,0,0,0.28),0_14px_34px_-8px_rgba(0,0,0,0.44),0_28px_56px_-16px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.075)] hover:bg-[#302E2B] hover:shadow-[0_6px_16px_rgba(0,0,0,0.34),0_18px_40px_-8px_rgba(0,0,0,0.5),0_32px_64px_-16px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,255,255,0.095)]'
-    : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_2px_6px_rgba(42,26,20,0.03),0_10px_26px_-6px_rgba(42,26,20,0.075),0_24px_48px_-14px_rgba(42,26,20,0.07)] hover:bg-[#FAF3EC]/90 hover:shadow-[0_4px_10px_rgba(42,26,20,0.04),0_14px_32px_-6px_rgba(42,26,20,0.095),0_28px_56px_-14px_rgba(42,26,20,0.09)]';
+    ? 'bg-[#282624] dark-top-matte-surface border-0 text-stone-100 shadow-[0_4px_12px_rgba(0,0,0,0.28),0_14px_34px_-8px_rgba(0,0,0,0.44),0_28px_56px_-16px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,250,245,0.055)] hover:bg-[#302E2B] hover:shadow-[0_6px_16px_rgba(0,0,0,0.34),0_18px_40px_-8px_rgba(0,0,0,0.5),0_32px_64px_-16px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,250,245,0.07)]'
+    : 'bg-[var(--lt-surface)] border-0 text-stone-900 [box-shadow:var(--lt-shadow-hero)] hover:bg-[var(--lt-surface-hover-90)] hover:[box-shadow:var(--lt-shadow-hero-hover)]';
   const heroCardStaticSurfaceClass = isDark
-    ? 'bg-[#252321] border-0 text-stone-100 shadow-[0_4px_12px_rgba(0,0,0,0.28),0_14px_34px_-8px_rgba(0,0,0,0.44),0_28px_56px_-16px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.075)]'
-    : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_2px_6px_rgba(42,26,20,0.03),0_10px_26px_-6px_rgba(42,26,20,0.075),0_24px_48px_-14px_rgba(42,26,20,0.07)]';
+    ? 'bg-[#282624] dark-top-matte-surface border-0 text-stone-100 shadow-[0_4px_12px_rgba(0,0,0,0.28),0_14px_34px_-8px_rgba(0,0,0,0.44),0_28px_56px_-16px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,250,245,0.055)]'
+    : 'bg-[var(--lt-surface)] border-0 text-stone-900 [box-shadow:var(--lt-shadow-hero)]';
 
   const renderTermFinalHeroContent = (exam: TermFinalExam) => {
     const relativeLabel = getTermFinalRelativeLabel(exam, effectiveNowMs);
@@ -788,7 +788,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                 className={`px-5 py-4 sm:px-6 sm:py-5 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                   isDark
                     ? 'hover:bg-white/[0.03] focus-visible:ring-stone-400'
-                    : 'hover:bg-[#FAF3EC]/90 focus-visible:ring-stone-500'
+                    : 'hover:bg-[var(--lt-surface-hover-90)] focus-visible:ring-stone-500'
                 } ${shouldPlayHeroStartup ? 'startup-text-in' : ''}`}
                 style={
                   shouldPlayHeroStartup
@@ -1075,8 +1075,8 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                   transition={isColdStartup ? startupPopTransition(0.2, 0.24) : CARD_INTERACTION_SPRING}
                   className={`relative z-10 overflow-hidden rounded-[var(--se-tray-radius)] transition-[background-color,border-color,box-shadow] duration-200 ${
                     isDark
-                      ? 'bg-[#252321] border-0 text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.18),0_6px_18px_-6px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.045)]'
-                      : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_1px_3px_rgba(42,26,20,0.02),0_4px_14px_-4px_rgba(42,26,20,0.036),0_12px_26px_-10px_rgba(42,26,20,0.026)]'
+                      ? 'bg-[#252321] border-0 text-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.18),0_6px_18px_-6px_rgba(0,0,0,0.24)]'
+                      : 'bg-[var(--lt-surface)] border-0 text-stone-900 [box-shadow:var(--lt-shadow-secondary)]'
                   }`}
                 >
                   <AnimatedHeightFrame
@@ -1107,7 +1107,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                                     : undefined
                                 }
                                 className={`relative w-full overflow-hidden transition-colors duration-200 ease-out ${
-                                  isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-[#FAF3EC]/90'
+                                  isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-[var(--lt-surface-hover-90)]'
                                 } ${isColdStartup ? 'startup-row-in' : ''}`}
                               >
                                 {idx > 0 && (
@@ -1200,7 +1200,7 @@ export const AtAGlanceWidget: React.FC<AtAGlanceWidgetProps> = React.memo(({
                                     : undefined
                                 }
                                 className={`relative w-full overflow-hidden transition-colors duration-200 ease-out ${
-                                  isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-[#FAF3EC]/90'
+                                  isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-[var(--lt-surface-hover-90)]'
                                 } ${isColdStartup ? 'startup-row-in' : ''}`}
                               >
                                 {index > 0 && (

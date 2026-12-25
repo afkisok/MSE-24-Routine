@@ -82,8 +82,8 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
       aria-labelledby="exporter-dialog-title"
       className={`native-modal-dialog w-[calc(100%-2rem)] max-w-2xl m-auto p-0 rounded-3xl max-h-[90vh] select-none overflow-hidden ${
         isDark
-          ? 'bg-[#282624] border-0 text-stone-100 shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
-          : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_4px_14px_rgba(42,26,20,0.045),0_16px_40px_-8px_rgba(42,26,20,0.12),0_32px_72px_-16px_rgba(42,26,20,0.16)]'
+          ? 'bg-[#282624] dark-top-matte-surface border-0 text-stone-100 shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,250,245,0.055)]'
+          : 'bg-[var(--lt-surface)] border-0 text-stone-900 [box-shadow:var(--lt-shadow-modal-sm)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
@@ -158,7 +158,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
             className={`h-10 px-4 text-xs rounded-xl border cursor-pointer font-sans font-medium inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               isDark
                 ? 'bg-[#302E2B] border-transparent hover:bg-[#383532] text-stone-200 hover:text-stone-100 focus-visible:ring-stone-500'
-                : 'bg-[#F6EFE8] border-transparent hover:bg-[#EDE0D4] text-stone-700 hover:text-stone-900 focus-visible:ring-stone-900'
+                : 'bg-[var(--lt-canvas)] border-transparent hover:bg-[var(--lt-tray)] text-stone-700 hover:text-stone-900 focus-visible:ring-stone-900'
             }`}
           >
             <Download className="w-3.5 h-3.5" />
@@ -171,7 +171,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-4 font-mono text-[12px] border transition-colors ${
             isDark
               ? 'border-transparent bg-[#161514] text-stone-300'
-              : 'border-transparent bg-[#F6EFE8] text-stone-700'
+              : 'border-transparent bg-[var(--lt-canvas)] text-stone-700'
           }`}
         >
           <pre

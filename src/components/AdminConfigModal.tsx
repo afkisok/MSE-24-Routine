@@ -245,7 +245,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const secondaryBtnClass = `h-10 px-4 rounded-full text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer select-none border whitespace-nowrap transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
     isDark
       ? 'bg-[#302E2B] border-transparent text-stone-200 hover:bg-[#383532] hover:text-stone-100 focus-visible:ring-stone-500'
-      : 'bg-[#F6EFE8] border-transparent text-stone-700 hover:bg-[#EDE0D4] hover:text-stone-900 focus-visible:ring-stone-900'
+      : 'bg-[var(--lt-canvas)] border-transparent text-stone-700 hover:bg-[var(--lt-tray)] hover:text-stone-900 focus-visible:ring-stone-900'
   }`;
 
   return (
@@ -276,8 +276,8 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               className={`text-[12px] font-medium font-sans ${
                 syncStatus.status === 'error'
                   ? isDark
-                    ? 'text-[#E07862]'
-                    : 'text-[#B4432C]'
+                    ? 'text-[var(--dk-accent)]'
+                    : 'text-[var(--lt-accent)]'
                   : isDark
                   ? 'text-stone-200'
                   : 'text-stone-700'
@@ -342,7 +342,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               className={`flex-1 min-w-0 h-10 px-4 text-xs font-sans rounded-full border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none focus:ring-2 ${
                 isDark
                   ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                  : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                  : 'bg-[var(--lt-canvas)] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
               }`}
             />
 
@@ -359,7 +359,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               className={`w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center cursor-pointer select-none border transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
                   ? 'bg-[#302E2B] border-transparent text-stone-200 hover:bg-[#383532] hover:text-stone-100 focus-visible:ring-stone-500'
-                  : 'bg-[#F6EFE8] border-transparent text-stone-700 hover:bg-[#EDE0D4] hover:text-stone-900 focus-visible:ring-stone-900'
+                  : 'bg-[var(--lt-canvas)] border-transparent text-stone-700 hover:bg-[var(--lt-tray)] hover:text-stone-900 focus-visible:ring-stone-900'
               }`}
             >
               <RotateCcw className="w-4 h-4" />
@@ -387,7 +387,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[var(--lt-canvas)] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -412,7 +412,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[var(--lt-canvas)] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -437,7 +437,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[var(--lt-canvas)] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -462,7 +462,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[var(--lt-canvas)] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -471,7 +471,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           {configError && (
             <p
               className={`mt-3 text-[12px] font-medium ${
-                isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
+                isDark ? 'text-[var(--dk-accent)]' : 'text-[var(--lt-accent)]'
               }`}
             >
               {configError}
@@ -557,7 +557,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 className={`w-full h-10 pl-4 pr-11 text-xs font-sans tabular-nums tracking-[0.22em] placeholder:tracking-normal rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[var(--lt-canvas)] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
               <button
@@ -604,7 +604,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           {pinError && (
             <p
               className={`mt-2 text-[12px] font-medium ${
-                isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
+                isDark ? 'text-[var(--dk-accent)]' : 'text-[var(--lt-accent)]'
               }`}
             >
               {pinError}
@@ -649,7 +649,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           className={`group w-full h-[52px] px-6 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
             isDark
               ? 'bg-[#F5F5F4] text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_8px_18px_-4px_rgba(0,0,0,0.36)] hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#282624]'
-              : 'bg-stone-900 text-white shadow-[0_2px_6px_rgba(42,26,20,0.08),0_8px_18px_-4px_rgba(42,26,20,0.1)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-[#FFFDFB]'
+              : 'bg-stone-900 text-white [box-shadow:var(--lt-shadow-cta)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-[var(--lt-surface)]'
           }`}
         >
           <span className="font-bold leading-none whitespace-nowrap">Send Reminder</span>

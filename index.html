@@ -10,7 +10,7 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F6EFE8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#F4F3EF" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -27,12 +27,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
     <script>
       try {
+        var nowHour = new Date().getHours();
+        var isTerracottaPref = nowHour >= 19 || nowHour < 7;
+        document.documentElement.classList.toggle('terracotta', isTerracottaPref);
         var isDarkPref = localStorage.getItem('aviation_theme') === 'dark';
         if (isDarkPref) {
           document.documentElement.classList.add('dark');
         }
         document.documentElement.style.colorScheme = isDarkPref ? 'dark' : 'light';
-        var initialThemeColor = isDarkPref ? '#161514' : '#F6EFE8';
+        var initialThemeColor = isDarkPref ? '#161514' : isTerracottaPref ? '#F6EFE8' : '#F4F3EF';
         var metaTheme = document.createElement('meta');
         metaTheme.name = 'theme-color';
         metaTheme.content = initialThemeColor;

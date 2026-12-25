@@ -1482,7 +1482,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
     settleDotToRest();
   };
 
-  const accentHex = isDark ? '#E07862' : '#B4432C';
+  const accentHex = isDark ? 'var(--dk-accent)' : 'var(--lt-accent)';
 
   return (
     <>
@@ -1522,7 +1522,7 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                 : 'Playful interactive red dot'
             }
             className={`relative inline-block align-baseline p-0 m-0 border-0 bg-transparent font-[inherit] text-[length:inherit] font-semibold leading-[1.06] tracking-[inherit] cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 ${
-              isDark ? 'focus-visible:ring-[#E07862]/50' : 'focus-visible:ring-[#B4432C]/50'
+              isDark ? 'focus-visible:ring-[var(--dk-accent-50)]' : 'focus-visible:ring-[var(--lt-accent-50)]'
             } rounded-md`}
           >
             {/* Enlarged invisible touch target centered directly on the visible dot for comfortable mobile holds */}
@@ -1622,8 +1622,8 @@ export const MastheadInteractiveDot: React.FC<MastheadInteractiveDotProps> = ({
                     style={{
                       borderColor: accentHex,
                       backgroundColor: isDark
-                        ? 'rgba(220, 107, 107, 0.14)'
-                        : 'rgba(158, 44, 44, 0.1)',
+                        ? 'var(--dk-accent-14)'
+                        : 'var(--lt-accent-10)',
                     }}
                     className="absolute -left-2 -top-2 w-4 h-4 rounded-full border-[1.5px] will-change-transform"
                   />

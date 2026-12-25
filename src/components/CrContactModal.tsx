@@ -107,7 +107,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
             className={`group w-full h-[52px] px-6 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
               isDark
                 ? 'bg-[#F5F5F4] text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_8px_18px_-4px_rgba(0,0,0,0.36)] hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#282624]'
-                : 'bg-stone-900 text-white shadow-[0_2px_6px_rgba(42,26,20,0.08),0_8px_18px_-4px_rgba(42,26,20,0.1)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-[#FFFDFB]'
+                : 'bg-stone-900 text-white [box-shadow:var(--lt-shadow-cta)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-[var(--lt-surface)]'
             }`}
           >
             <span className="leading-none truncate">
