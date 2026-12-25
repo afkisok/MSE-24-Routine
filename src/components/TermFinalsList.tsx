@@ -72,8 +72,8 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
         useStartupTiming ? 'startup-shell-in' : ''
       } ${
         isDark
-          ? 'bg-[#100F0E] border-0 shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
-          : 'bg-[#EAE8E2] border-0 shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
+          ? 'bg-[#100F0E] border-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.22),inset_0_8px_28px_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(255,255,255,0.025)]'
+          : 'bg-[#EAE8E2] border-0 shadow-[inset_0_2px_10px_rgba(24,23,22,0.03),inset_0_6px_24px_rgba(24,23,22,0.025)]'
       }`}
     >
       <div className="flex flex-col gap-2">
@@ -116,17 +116,17 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                   className={`w-full h-full rounded-xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center transition-[background-color,border-color,box-shadow] duration-200 ease-out ${
                     isNextDate
                       ? isDark
-                        ? 'bg-stone-100 border-0 text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.42)] group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.5)]'
-                        : 'bg-stone-900 border-0 text-white shadow-[0_2px_6px_rgba(28,25,23,0.2)] group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_4px_12px_-3px_rgba(28,25,23,0.24)]'
+                        ? 'bg-stone-100 border-0 text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_6px_16px_-4px_rgba(0,0,0,0.28)] group-hover/row:bg-stone-200 hover:bg-stone-200 hover:shadow-[0_3px_8px_rgba(0,0,0,0.36),0_10px_22px_-4px_rgba(0,0,0,0.38)]'
+                        : 'bg-stone-900 border-0 text-white shadow-[0_2px_6px_rgba(28,25,23,0.1),0_6px_16px_-4px_rgba(28,25,23,0.12)] group-hover/row:bg-stone-800 hover:bg-stone-800 hover:shadow-[0_3px_8px_rgba(28,25,23,0.12),0_10px_22px_-4px_rgba(28,25,23,0.16)]'
                       : isDark
-                      ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] group-hover/row:bg-[#262523] hover:bg-[#272624] hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.48)]'
-                      : 'bg-white border-0 text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05)] group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.09)]'
+                      ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.055)] group-hover/row:bg-[#262523] hover:bg-[#272624] hover:shadow-[0_2px_8px_rgba(0,0,0,0.34),0_8px_22px_-4px_rgba(0,0,0,0.38)]'
+                      : 'bg-white border-0 text-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-3px_rgba(28,25,23,0.045)] group-hover/row:bg-[#FAF9F7] hover:bg-[#FAF9F7] hover:shadow-[0_2px_6px_rgba(28,25,23,0.045),0_8px_20px_-4px_rgba(28,25,23,0.08)]'
                   }`}
                 >
                   <span className="text-sm font-bold tracking-tight leading-none whitespace-nowrap">
                     {group.displayDate}
                   </span>
-                  <span className="mt-1.5 text-[11px] font-medium tracking-normal opacity-80 leading-none">
+                  <span className="mt-1.5 text-[12px] font-medium tracking-normal opacity-80 leading-none">
                     {group.weekdayShort}
                   </span>
                 </motion.div>
@@ -189,8 +189,8 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
                             ? 'bg-transparent border border-dashed border-stone-700 text-stone-500 hover:bg-white/[0.035] hover:border-stone-500 hover:text-stone-400'
                             : 'bg-transparent border border-dashed border-stone-300 text-stone-400 hover:bg-black/[0.03] hover:border-stone-400 hover:text-stone-500'
                           : isDark
-                          ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624] hover:shadow-[0_5px_16px_-4px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'bg-white border-0 text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.05)] hover:bg-[#FAF9F7] hover:shadow-[0_3px_10px_-3px_rgba(28,25,23,0.1),0_1px_2px_rgba(28,25,23,0.04)]'
+                          ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.055)] hover:bg-[#272624] hover:shadow-[0_2px_8px_rgba(0,0,0,0.34),0_8px_22px_-4px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.075)]'
+                          : 'bg-white border-0 text-stone-900 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-3px_rgba(28,25,23,0.045)] hover:bg-[#FAF9F7] hover:shadow-[0_2px_6px_rgba(28,25,23,0.045),0_8px_20px_-4px_rgba(28,25,23,0.08)]'
                       }`}
                     >
                       {/* 1. Top Metadata Line: Time Window */}
@@ -211,7 +211,7 @@ export const TermFinalsList: React.FC<TermFinalsListProps> = React.memo(({
 
                         {isCancelled && (
                           <span
-                            className={`text-[10px] font-semibold uppercase tracking-wider shrink-0 ${
+                            className={`text-[11px] font-semibold uppercase tracking-wider shrink-0 ${
                               isDark ? 'text-stone-500' : 'text-stone-400'
                             }`}
                           >

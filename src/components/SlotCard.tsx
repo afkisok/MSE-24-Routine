@@ -366,8 +366,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   const isLiftingRef = useRef(false);
   isLiftingRef.current = isLifting;
   const highlightBoxShadow = isDark
-    ? '0 4px 10px rgba(0, 0, 0, 0.44), 0 14px 28px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.09)'
-    : '0 3px 8px rgba(28, 25, 23, 0.08), 0 13px 26px -4px rgba(28, 25, 23, 0.18), 0 0 0 1px rgba(28, 25, 23, 0.06)';
+    ? '0 4px 12px rgba(0, 0, 0, 0.34), 0 16px 36px -6px rgba(0, 0, 0, 0.48), 0 28px 54px -12px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.085)'
+    : '0 4px 12px rgba(28, 25, 23, 0.055), 0 14px 32px -6px rgba(28, 25, 23, 0.14), 0 24px 48px -12px rgba(28, 25, 23, 0.1), 0 0 0 1px rgba(28, 25, 23, 0.05)';
 
   const highlightControlsRef = useRef<Array<{ stop: () => void }>>([]);
   const highlightCycleIdRef = useRef(0);
@@ -656,7 +656,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                               x: isSplit ? 2 : 0,
                             }}
                             transition={expandSpring}
-                            className={`block text-[10px] font-sans font-medium leading-none shrink-0 ${
+                            className={`block text-[11px] font-sans font-medium leading-none shrink-0 ${
                               isDark ? 'text-stone-400' : 'text-stone-500'
                             }`}
                           >
@@ -669,14 +669,14 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                 ) : isNarrowExam ? (
                   <div className="w-full h-full px-2 py-2 flex flex-col justify-between items-center text-center">
                     <div
-                      className={`text-[9px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
+                      className={`text-[10px] font-sans font-semibold uppercase tracking-wider leading-none shrink-0 ${
                         isDark ? 'text-stone-400' : 'text-stone-500'
                       }`}
                     >
                       {wideExamPillLabel}
                     </div>
                     <div
-                      className={`flex flex-col items-center justify-center font-sans font-bold text-[11px] sm:text-xs tracking-tight leading-[1.08] ${
+                      className={`flex flex-col items-center justify-center font-sans font-bold text-[11.5px] sm:text-xs tracking-tight leading-[1.08] ${
                         isDark ? 'text-stone-100' : 'text-stone-900'
                       }`}
                     >
@@ -686,7 +686,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                       )}
                     </div>
                     <div
-                      className={`text-[9px] font-sans font-medium tabular-nums whitespace-nowrap shrink-0 leading-none ${
+                      className={`text-[10px] font-sans font-medium tabular-nums whitespace-nowrap shrink-0 leading-none ${
                         isDark ? 'text-stone-400' : 'text-stone-500'
                       }`}
                     >
@@ -706,7 +706,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                         }}
                         transition={expandSpring}
                         style={{ transformOrigin: 'left top' }}
-                        className={`absolute top-0 left-0 right-0 flex items-center gap-1 min-w-0 text-[11px] font-sans font-medium leading-none tabular-nums ${
+                        className={`absolute top-0 left-0 right-0 flex items-center gap-1 min-w-0 text-[11.5px] font-sans font-medium leading-none tabular-nums ${
                           isExam ? 'pr-4' : ''
                         } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
                       >
@@ -829,7 +829,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                           }}
                           transition={expandSpring}
                           style={{ transformOrigin: 'left bottom' }}
-                          className={`relative inline-flex items-center gap-1 text-[11px] font-sans tabular-nums leading-none overflow-hidden whitespace-nowrap ${
+                          className={`relative inline-flex items-center gap-1 text-[11.5px] font-sans tabular-nums leading-none overflow-hidden whitespace-nowrap ${
                             isSplit ? 'max-w-[58%]' : 'max-w-full'
                           } ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
                         >

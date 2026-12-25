@@ -41,7 +41,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
             }`}
           >
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
+              className={`text-[12px] font-semibold uppercase tracking-wider ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -49,7 +49,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
             </span>
 
             <span
-              className={`text-[11px] font-medium font-sans tabular-nums ${
+              className={`text-[12px] font-medium font-sans tabular-nums ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >

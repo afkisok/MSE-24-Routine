@@ -276,7 +276,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               transition={TACTILE_SPRING}
               aria-label="MSE '24 Department Routine Badge"
               style={{ touchAction: 'manipulation' }}
-              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border cursor-pointer select-none touch-manipulation transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500 ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 border cursor-pointer select-none touch-manipulation transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 border-stone-100 hover:bg-stone-200'
                   : 'bg-stone-900 text-white border-stone-900 hover:bg-stone-800'
@@ -311,10 +311,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             transition={startupPopTransition(0.05)}
             role="group"
             aria-label="Schedule sync and appearance controls"
-            className={`h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none transition-[background-color,box-shadow,border-color] duration-200 ${
+            className={`h-11 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none transition-[background-color,box-shadow,border-color] duration-200 ${
               isDark
-                ? 'bg-[#1F1E1C] border-0 shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)]'
-                : 'bg-white border-0 shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)]'
+                ? 'bg-[#1F1E1C] border-0 shadow-[0_2px_6px_rgba(0,0,0,0.24),0_6px_16px_-4px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)]'
+                : 'bg-white border-0 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-2px_rgba(28,25,23,0.05),0_10px_22px_-6px_rgba(28,25,23,0.035)]'
             }`}
           >
             {/* Discreet Manual Refresh Half */}
@@ -338,7 +338,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   : 'Refresh routine schedule'
               }
               aria-busy={syncStatus.status === 'syncing'}
-              className={`relative overflow-hidden h-full w-[42px] pl-0.5 pr-0 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+              className={`relative overflow-hidden h-full w-[46px] pl-0.5 pr-0 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                 isDark
                   ? 'text-stone-300 hover:text-stone-100 hover:bg-[#262523] focus-visible:ring-stone-400'
                   : 'text-stone-700 hover:text-stone-900 hover:bg-stone-50 focus-visible:ring-stone-500'
@@ -385,7 +385,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             {/* Thin Vertical Divider */}
             <span
               aria-hidden="true"
-              className={`w-px h-[18px] shrink-0 transition-colors duration-200 ${
+              className={`w-px h-5 shrink-0 transition-colors duration-200 ${
                 isDark ? 'bg-white/[0.11]' : 'bg-stone-900/[0.085]'
               }`}
             />
@@ -396,7 +396,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               type="button"
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className={`relative overflow-hidden h-full w-[42px] pl-0 pr-0.5 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+              className={`relative overflow-hidden h-full w-[46px] pl-0 pr-0.5 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                 isDark
                   ? 'text-stone-300 hover:bg-[#262523] hover:text-stone-100 focus-visible:ring-stone-400'
                   : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 focus-visible:ring-stone-500'

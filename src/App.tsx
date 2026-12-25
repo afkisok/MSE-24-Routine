@@ -2374,10 +2374,10 @@ export default function App() {
                   initial={isColdScheduleStartup ? { opacity: 0, scale: 0.94, y: 6 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={startupPopTransition(0.25)}
-                  className={`h-9 inline-flex items-center p-1 rounded-full overflow-hidden transition-colors box-border shrink-0 ${
+                  className={`h-10 inline-flex items-center p-1 rounded-full overflow-hidden transition-colors box-border shrink-0 ${
                     isDark
-                      ? 'bg-[#100F0E] border-0 shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
-                      : 'bg-[#EAE8E2] border-0 shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
+                      ? 'bg-[#100F0E] border-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.22),inset_0_8px_28px_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(255,255,255,0.025)]'
+                      : 'bg-[#EAE8E2] border-0 shadow-[inset_0_2px_10px_rgba(24,23,22,0.03),inset_0_6px_24px_rgba(24,23,22,0.025)]'
                   }`}
                   role="tablist"
                   aria-label="Filter schedule by Section or Lab Group"
@@ -2432,7 +2432,7 @@ export default function App() {
                           }}
                           whileTap={{ scale: 0.96 }}
                           transition={TACTILE_SPRING}
-                          className={`relative z-10 h-full px-3.5 text-xs font-medium rounded-full transition-colors duration-200 cursor-pointer select-none flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                          className={`relative z-10 h-full px-4 text-xs font-medium rounded-full transition-colors duration-200 cursor-pointer select-none flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                             isSelected
                               ? isDark
                                 ? 'text-stone-900 focus-visible:ring-stone-700'
@@ -2470,10 +2470,10 @@ export default function App() {
                       ? 'Jump view to current operating hour'
                       : 'Jump view to next scheduled class'
                   }
-                  className={`h-9 px-3.5 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
+                  className={`h-10 px-4 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
                     isDark
-                      ? 'bg-[#1F1E1C] hover:bg-[#262523] text-stone-100 border-0 shadow-[0_2px_6px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)] focus-visible:ring-stone-400'
-                      : 'bg-white hover:bg-stone-50 text-stone-900 border-0 shadow-[0_1px_3px_rgba(28,25,23,0.055),0_3px_8px_-2px_rgba(28,25,23,0.04)] focus-visible:ring-stone-500'
+                      ? 'bg-[#1F1E1C] hover:bg-[#262523] text-stone-100 border-0 shadow-[0_2px_6px_rgba(0,0,0,0.24),0_6px_16px_-4px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)] focus-visible:ring-stone-400'
+                      : 'bg-white hover:bg-stone-50 text-stone-900 border-0 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-2px_rgba(28,25,23,0.05),0_10px_22px_-6px_rgba(28,25,23,0.035)] focus-visible:ring-stone-500'
                   }`}
                 >
                   {isNowMode ? (

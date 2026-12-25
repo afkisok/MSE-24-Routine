@@ -806,15 +806,15 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 rounded-[var(--se-tray-radius)] z-[25] ${
           isDark
-            ? 'shadow-[inset_0_4px_20px_rgba(0,0,0,0.22),inset_0_1px_6px_rgba(0,0,0,0.14),inset_0_-1px_0_rgba(255,255,255,0.03)]'
-            : 'shadow-[inset_0_3px_18px_rgba(24,23,22,0.035),inset_0_1px_6px_rgba(24,23,22,0.02)]'
+            ? 'shadow-[inset_0_2px_10px_rgba(0,0,0,0.22),inset_0_8px_28px_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(255,255,255,0.025)]'
+            : 'shadow-[inset_0_2px_10px_rgba(24,23,22,0.03),inset_0_6px_24px_rgba(24,23,22,0.025)]'
         }`}
       />
 
-      {/* Unbroken full-width header divider rendered at z-[25] above edge-fade fogs, beneath lifted highlight tiles */}
+      {/* Inset header divider rendered at z-[25] above edge-fade fogs, beneath lifted highlight tiles */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute top-11 left-0 right-0 h-px z-[25] transition-colors ${
+        className={`pointer-events-none absolute top-11 left-5 right-5 h-px z-[25] transition-colors ${
           isDark ? 'bg-white/[0.075]' : 'bg-black/[0.065]'
         }`}
       />
@@ -876,18 +876,18 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
           const surfaceBgClass = isToday
             ? isDark
               ? isScrolled
-                ? 'bg-stone-100 group-hover:bg-stone-200 shadow-[0_2px_6px_rgba(0,0,0,0.42)]'
-                : 'bg-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.42)]'
+                ? 'bg-stone-100 group-hover:bg-stone-200 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_6px_16px_-4px_rgba(0,0,0,0.28)]'
+                : 'bg-stone-100 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_6px_16px_-4px_rgba(0,0,0,0.28)]'
               : isScrolled
-              ? 'bg-stone-900 group-hover:bg-stone-800 shadow-[0_2px_6px_rgba(28,25,23,0.2)]'
-              : 'bg-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.2)]'
+              ? 'bg-stone-900 group-hover:bg-stone-800 shadow-[0_2px_6px_rgba(28,25,23,0.1),0_6px_16px_-4px_rgba(28,25,23,0.12)]'
+              : 'bg-stone-900 shadow-[0_2px_6px_rgba(28,25,23,0.1),0_6px_16px_-4px_rgba(28,25,23,0.12)]'
             : isDark
             ? isScrolled
-              ? 'bg-[#1D1C1A] group-hover:bg-[#272624] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
-              : 'bg-[#1D1C1A] shadow-[0_1px_3px_rgba(0,0,0,0.36),0_2px_6px_-2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
+              ? 'bg-[#1D1C1A] group-hover:bg-[#272624] shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.055)]'
+              : 'bg-[#1D1C1A] shadow-[0_1px_4px_rgba(0,0,0,0.26),0_4px_12px_-3px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.055)]'
             : isScrolled
-            ? 'bg-white group-hover:bg-stone-50 shadow-[0_1px_2px_rgba(28,25,23,0.05)]'
-            : 'bg-white shadow-[0_1px_2px_rgba(28,25,23,0.05)]';
+            ? 'bg-white group-hover:bg-stone-50 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-3px_rgba(28,25,23,0.045)]'
+            : 'bg-white shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-3px_rgba(28,25,23,0.045)]';
 
           const textColorClass = isToday
             ? isDark
@@ -930,7 +930,7 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                         className="pointer-events-none z-0 absolute inset-x-0 top-[calc(50%+6px)] flex items-center justify-center"
                         aria-hidden={isScrolled || undefined}
                       >
-                        <div className="day-pill-count flex items-center justify-center text-[10px] tracking-normal leading-none whitespace-nowrap">
+                        <div className="day-pill-count flex items-center justify-center text-[11px] tracking-normal leading-none whitespace-nowrap">
                           <DayEventCountLabel count={dayEventsCount} />
                         </div>
                       </div>
@@ -1008,14 +1008,14 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
               {periodMarkers.map((marker, markerIdx) => {
                 const markerCenterX = (marker.leftPercent / 100) * axisWidthPx;
                 const isCollidingWithNow =
-                  nowCenterX !== null && Math.abs(markerCenterX - nowCenterX) <= 48;
+                  nowCenterX !== null && Math.abs(markerCenterX - nowCenterX) <= 50;
 
                 return (
                   <div
                     key={marker.timeStr}
                     style={{ left: `${marker.leftPercent}%` }}
                     aria-hidden={isCollidingWithNow || undefined}
-                    className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 flex items-center text-[10px] font-sans font-medium whitespace-nowrap tabular-nums leading-none pointer-events-none transition-opacity duration-200 ${
+                    className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 flex items-center text-[11px] font-sans font-medium whitespace-nowrap tabular-nums leading-none pointer-events-none transition-opacity duration-200 ${
                       isCollidingWithNow ? 'opacity-0' : 'opacity-100'
                     } ${isDark ? 'text-stone-400/90' : 'text-stone-500'}`}
                   >
@@ -1049,10 +1049,10 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
                     initial={{ opacity: 0, scale: 0.68, y: -8 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={startupPopTransition(baseDelay + 0.14, 0.22)}
-                    className={`h-6 px-2.5 rounded-full text-[11px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap ${
+                    className={`h-7 px-3 rounded-full text-[12px] font-sans font-semibold leading-none tabular-nums inline-flex items-center justify-center whitespace-nowrap ${
                       isDark
-                        ? 'bg-[#DC6B6B] text-[#100F0E] shadow-[0_1px_4px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
-                        : 'bg-[#9E2C2C] text-white shadow-[0_1px_4px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]'
+                        ? 'bg-[#DC6B6B] text-[#100F0E] shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]'
+                        : 'bg-[#9E2C2C] text-white shadow-[0_2px_6px_rgba(28,25,23,0.12),0_6px_14px_-3px_rgba(28,25,23,0.12)]'
                     }`}
                   >
                     {formatMinutesTo12Hour(DAY_START_MINUTES + currentMinuteOffset)}
@@ -1089,8 +1089,8 @@ export const MasterTimelineGrid: React.FC<MasterTimelineGridProps> = React.memo(
             const isHighlightedLiftedOverNow =
               isHighlightedOverlappingNow && highlightPhase === 'lifted';
             const nowLineShadowClass = isDark
-              ? 'shadow-[0_2px_8px_rgba(0,0,0,0.48),0_1px_2px_rgba(0,0,0,0.34)]'
-              : 'shadow-[0_2px_6px_rgba(28,25,23,0.16),0_1px_2px_rgba(28,25,23,0.1)]';
+              ? 'shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]'
+              : 'shadow-[0_2px_6px_rgba(28,25,23,0.12),0_6px_14px_-3px_rgba(28,25,23,0.12)]';
 
             return (
               <div

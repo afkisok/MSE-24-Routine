@@ -82,8 +82,8 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
       aria-labelledby="exporter-dialog-title"
       className={`native-modal-dialog w-[calc(100%-2rem)] max-w-2xl m-auto p-0 rounded-3xl max-h-[90vh] select-none overflow-hidden ${
         isDark
-          ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
-          : 'bg-white border-0 text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
+          ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
+          : 'bg-white border-0 text-stone-900 shadow-[0_4px_14px_rgba(28,25,23,0.045),0_16px_40px_-8px_rgba(28,25,23,0.12),0_32px_72px_-16px_rgba(28,25,23,0.16)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col max-h-[90vh]">
@@ -94,14 +94,14 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
           }`}
         >
           <span
-            className={`text-[11px] font-semibold uppercase tracking-wider ${
+            className={`text-[12px] font-semibold uppercase tracking-wider ${
               isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
             Export
           </span>
           <span
-            className={`text-[11px] font-medium font-sans ${
+            className={`text-[12px] font-medium font-sans ${
               isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
@@ -168,7 +168,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
 
         {/* Code Preview */}
         <div
-          className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-4 font-mono text-[11px] border transition-colors ${
+          className={`flex-1 min-h-[200px] overflow-hidden rounded-xl p-4 font-mono text-[12px] border transition-colors ${
             isDark
               ? 'border-transparent bg-[#161514] text-stone-300'
               : 'border-transparent bg-[#F4F3EF] text-stone-700'
@@ -184,7 +184,7 @@ export const StandaloneHtmlExporter: React.FC<StandaloneHtmlExporterProps> = ({
         </div>
 
         <div
-          className={`mt-4 pt-4 flex items-center justify-between text-[11px] font-sans border-t transition-colors ${
+          className={`mt-4 pt-4 flex items-center justify-between text-[12px] font-sans border-t transition-colors ${
             isDark ? 'border-white/[0.075] text-stone-500' : 'border-black/[0.06] text-stone-400'
           }`}
         >

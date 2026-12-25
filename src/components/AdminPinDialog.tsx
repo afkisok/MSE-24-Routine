@@ -154,8 +154,8 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         shake ? 'animate-shake' : ''
       } ${
         isDark
-          ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_26px_60px_-12px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)]'
-          : 'bg-white border-0 text-stone-900 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.22),0_2px_8px_rgba(28,25,23,0.06)]'
+          ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
+          : 'bg-white border-0 text-stone-900 shadow-[0_4px_14px_rgba(28,25,23,0.045),0_16px_40px_-8px_rgba(28,25,23,0.12),0_32px_72px_-16px_rgba(28,25,23,0.16)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col">
@@ -172,7 +172,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                   : CARD_INTERACTION_SPRING,
                 scale: CARD_INTERACTION_SPRING,
               }}
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center ${
                 isDark ? 'bg-[#262523] text-stone-200' : 'bg-stone-100 text-stone-800'
               }`}
             >
@@ -182,7 +182,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
               <h2 id="pin-dialog-title" className="text-sm font-semibold tracking-normal leading-tight">
                 Admin Verification
               </h2>
-              <p className={`text-[11px] ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
+              <p className={`text-[12px] ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
                 {isVerifying ? 'Verifying PIN...' : 'Enter 4-digit PIN for access'}
               </p>
             </div>

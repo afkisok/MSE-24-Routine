@@ -282,7 +282,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             }`}
           >
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wider shrink-0 ${
+              className={`text-[12px] font-semibold uppercase tracking-wider shrink-0 ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -290,7 +290,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             </span>
 
             <div
-              className={`text-[11px] font-medium font-sans tabular-nums flex items-center gap-2 truncate ${
+              className={`text-[12px] font-medium font-sans tabular-nums flex items-center gap-2 truncate ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -361,7 +361,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         >
           <label
             htmlFor="admin-csv-url-input"
-            className={`block text-[11px] font-semibold uppercase tracking-wider ${
+            className={`block text-[12px] font-semibold uppercase tracking-wider ${
               isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
@@ -386,7 +386,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <div className="flex flex-col justify-between">
               <label
                 htmlFor="admin-cr-name-input"
-                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
+                className={`block text-[12px] font-semibold uppercase tracking-wider leading-tight ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
@@ -411,7 +411,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <div className="flex flex-col justify-between">
               <label
                 htmlFor="admin-cr-whatsapp-input"
-                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
+                className={`block text-[12px] font-semibold uppercase tracking-wider leading-tight ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
@@ -436,7 +436,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <div className="flex flex-col justify-between">
               <label
                 htmlFor="admin-acr-name-input"
-                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
+                className={`block text-[12px] font-semibold uppercase tracking-wider leading-tight ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
@@ -461,7 +461,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             <div className="flex flex-col justify-between">
               <label
                 htmlFor="admin-acr-whatsapp-input"
-                className={`block text-[11px] font-semibold uppercase tracking-wider leading-tight ${
+                className={`block text-[12px] font-semibold uppercase tracking-wider leading-tight ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
                 }`}
               >
@@ -486,7 +486,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
           {configError && (
             <p
-              className={`mt-3 text-[11px] font-medium ${
+              className={`mt-3 text-[12px] font-medium ${
                 isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
               }`}
             >
@@ -567,7 +567,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         >
           <label
             htmlFor="admin-change-pin-input"
-            className={`block text-[11px] font-semibold uppercase tracking-wider ${
+            className={`block text-[12px] font-semibold uppercase tracking-wider ${
               isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
@@ -636,7 +636,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
           {pinError && (
             <p
-              className={`mt-2 text-[11px] font-medium ${
+              className={`mt-2 text-[12px] font-medium ${
                 isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
               }`}
             >
@@ -653,7 +653,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           className="py-4 last:pb-0"
         >
           <span
-            className={`block text-[11px] font-semibold uppercase tracking-wider ${
+            className={`block text-[12px] font-semibold uppercase tracking-wider ${
               isDark ? 'text-stone-400' : 'text-stone-500'
             }`}
           >
@@ -710,7 +710,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           </div>
 
           <p
-            className={`mt-4 text-[11px] leading-snug ${
+            className={`mt-4 text-[12px] leading-snug ${
               isDark ? 'text-stone-500' : 'text-stone-400'
             }`}
           >
@@ -726,7 +726,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         }`}
       >
         <div
-          className={`flex items-center justify-between gap-3 mb-2.5 text-[11px] font-medium tabular-nums ${
+          className={`flex items-center justify-between gap-3 mb-2.5 text-[12px] font-medium tabular-nums ${
             isDark ? 'text-stone-400' : 'text-stone-500'
           }`}
         >
@@ -752,10 +752,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           whileHover={{ y: -1, scale: 1.01 }}
           whileTap={{ scale: 0.98 }}
           transition={TACTILE_SPRING}
-          className={`group w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none shadow-[0_1px_3px_rgba(28,25,23,0.08),0_2px_6px_-1px_rgba(28,25,23,0.06)] transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+          className={`group w-full h-[52px] px-6 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
             isDark
-              ? 'bg-[#F5F5F4] text-stone-900 hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1F1E1C]'
-              : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
+              ? 'bg-[#F5F5F4] text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_8px_18px_-4px_rgba(0,0,0,0.36)] hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1F1E1C]'
+              : 'bg-stone-900 text-white shadow-[0_2px_6px_rgba(28,25,23,0.08),0_8px_18px_-4px_rgba(28,25,23,0.1)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
           }`}
         >
           <span className="font-bold leading-none whitespace-nowrap">Send Reminder</span>

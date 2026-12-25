@@ -1081,10 +1081,10 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
               aria-label={`Tip ${stepIndex + 1} of ${TOUR_STOPS.length}: ${activeStop.text}. ${
                 isLastStep ? 'Tap to finish.' : 'Tap for next.'
               }`}
-              className={`relative overflow-hidden rounded-full px-3.5 py-2 inline-flex items-center gap-2 text-left cursor-pointer select-none border-0 outline-none transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+              className={`relative overflow-hidden rounded-full px-4 py-2.5 inline-flex items-center gap-2 text-left cursor-pointer select-none border-0 outline-none transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
-                  ? 'bg-[#222120] text-stone-100 shadow-[0_16px_34px_-8px_rgba(0,0,0,0.72),0_4px_12px_-2px_rgba(0,0,0,0.48),0_1px_3px_rgba(0,0,0,0.34)] hover:bg-[#292726] focus-visible:ring-[#DC6B6B]/60'
-                  : 'bg-white text-stone-900 shadow-[0_14px_30px_-8px_rgba(24,23,22,0.16),0_4px_12px_-2px_rgba(24,23,22,0.08),0_1px_3px_rgba(24,23,22,0.05)] hover:bg-stone-50 focus-visible:ring-[#9E2C2C]/50'
+                  ? 'bg-[#222120] text-stone-100 shadow-[0_2px_8px_rgba(0,0,0,0.3),0_10px_26px_-4px_rgba(0,0,0,0.48),0_24px_48px_-10px_rgba(0,0,0,0.52)] hover:bg-[#292726] focus-visible:ring-[#DC6B6B]/60'
+                  : 'bg-white text-stone-900 shadow-[0_2px_6px_rgba(24,23,22,0.04),0_10px_24px_-4px_rgba(24,23,22,0.09),0_22px_44px_-10px_rgba(24,23,22,0.12)] hover:bg-stone-50 focus-visible:ring-[#9E2C2C]/50'
               }`}
             >
               {/* Soft crimson morph shimmer as the dot inflates into the capsule */}
@@ -1100,7 +1100,7 @@ export const TravelingDotTour: React.FC<TravelingDotTourProps> = ({
               )}
 
               <span
-                className={`relative z-10 text-[12.5px] font-medium leading-[1.3] whitespace-nowrap ${
+                className={`relative z-10 text-[13.5px] font-medium leading-[1.3] whitespace-nowrap ${
                   isDark ? 'text-stone-100' : 'text-stone-800'
                 }`}
               >

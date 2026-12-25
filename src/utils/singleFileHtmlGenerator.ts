@@ -46,10 +46,10 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       --border-tray: transparent;
       --crimson: #9E2C2C;
       --crimson-ink: #FFFFFF;
-      --radius-md: 0.375rem;
-      --radius-lg: 0.5rem;
-      --radius-xl: 0.75rem;
-      --radius-3xl: 1.5rem;
+      --radius-md: 0.5rem;
+      --radius-lg: 0.75rem;
+      --radius-xl: 1.0625rem;
+      --radius-3xl: 1.875rem;
       --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
     }
 
@@ -71,10 +71,10 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
     @supports (corner-shape: superellipse(1.322)) {
       :root {
-        --radius-md: 0.4375rem;
-        --radius-lg: 0.5625rem;
-        --radius-xl: 0.875rem;
-        --radius-3xl: 1.6875rem;
+        --radius-md: 0.5625rem;
+        --radius-lg: 0.875rem;
+        --radius-xl: 1.25rem;
+        --radius-3xl: 2.125rem;
         --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
       }
 
@@ -88,7 +88,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     }
 
     html {
-      font-size: 17px;
+      font-size: 18px;
       background-color: var(--canvas);
       overflow-x: clip;
       scrollbar-width: none;
@@ -138,64 +138,64 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .tray-surface {
       background-color: var(--tray);
       border: 0;
-      box-shadow: inset 0 3px 18px rgba(24, 23, 22, 0.035), inset 0 1px 6px rgba(24, 23, 22, 0.02);
+      box-shadow: inset 0 2px 10px rgba(24, 23, 22, 0.03), inset 0 6px 24px rgba(24, 23, 22, 0.025);
     }
 
     html.dark .tray-surface {
       border-width: 0;
-      box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.22), inset 0 1px 6px rgba(0, 0, 0, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.22), inset 0 8px 28px rgba(0, 0, 0, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.025);
     }
 
     .hero-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.045), 0 12px 28px -6px rgba(28, 25, 23, 0.1);
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.03), 0 10px 26px -6px rgba(28, 25, 23, 0.075), 0 24px 48px -14px rgba(28, 25, 23, 0.07);
       transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .hero-surface-interactive:hover {
       background-color: var(--surface-hover);
-      box-shadow: 0 4px 10px rgba(28, 25, 23, 0.065), 0 16px 34px -8px rgba(28, 25, 23, 0.13);
+      box-shadow: 0 4px 10px rgba(28, 25, 23, 0.04), 0 14px 32px -6px rgba(28, 25, 23, 0.095), 0 28px 56px -14px rgba(28, 25, 23, 0.09);
       transform: translateY(-1.5px);
     }
 
     html.dark .hero-surface {
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 16px 36px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.075);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), 0 14px 34px -8px rgba(0, 0, 0, 0.44), 0 28px 56px -16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.075);
     }
 
     html.dark .hero-surface-interactive:hover {
       background-color: #262523;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 20px 42px -8px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.095);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), 0 18px 40px -8px rgba(0, 0, 0, 0.5), 0 32px 64px -16px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.095);
     }
 
     .secondary-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 1px 4px rgba(28, 25, 23, 0.035), 0 4px 10px -3px rgba(28, 25, 23, 0.055);
+      box-shadow: 0 1px 4px rgba(28, 25, 23, 0.03), 0 6px 16px -4px rgba(28, 25, 23, 0.055), 0 14px 28px -10px rgba(28, 25, 23, 0.04);
     }
 
     html.dark .secondary-surface {
       background-color: #1D1C1A;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), 0 6px 16px -4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), 0 8px 22px -6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .pill-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 1px 3px rgba(28, 25, 23, 0.055), 0 3px 8px -2px rgba(28, 25, 23, 0.04);
+      box-shadow: 0 1px 3px rgba(28, 25, 23, 0.035), 0 4px 12px -2px rgba(28, 25, 23, 0.05), 0 10px 22px -6px rgba(28, 25, 23, 0.035);
     }
 
     html.dark .pill-surface {
       background-color: #1F1E1C;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), 0 6px 16px -4px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.055);
     }
 
     .tile-surface {
@@ -224,24 +224,24 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .day-today-surface {
       background-color: #1C1917;
       color: #FFFFFF;
-      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.2);
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.1), 0 6px 16px -4px rgba(28, 25, 23, 0.12);
     }
 
     html.dark .day-today-surface {
       background-color: #F5F5F4;
       color: #1C1917;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 6px 16px -4px rgba(0, 0, 0, 0.28);
     }
 
     .modal-sheet-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 -10px 36px -8px rgba(28, 25, 23, 0.16);
+      box-shadow: 0 -6px 22px -4px rgba(28, 25, 23, 0.07), 0 -20px 52px -10px rgba(28, 25, 23, 0.14);
     }
 
     @media (min-width: 640px) {
       .modal-sheet-surface {
-        box-shadow: 0 20px 50px -12px rgba(28, 25, 23, 0.22), 0 2px 8px rgba(28, 25, 23, 0.06);
+        box-shadow: 0 4px 14px rgba(28, 25, 23, 0.045), 0 16px 40px -8px rgba(28, 25, 23, 0.12), 0 32px 72px -16px rgba(28, 25, 23, 0.16);
       }
     }
 
@@ -249,12 +249,12 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       background-color: #1F1E1C;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 -14px 44px -8px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 -8px 26px -4px rgba(0, 0, 0, 0.42), 0 -24px 60px -10px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     @media (min-width: 640px) {
       html.dark .modal-sheet-surface {
-        box-shadow: 0 26px 60px -12px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), 0 20px 48px -10px rgba(0, 0, 0, 0.62), 0 36px 80px -16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
     }
 
@@ -307,7 +307,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         <!-- MSE '24 Emblem -->
         <div
           aria-label="MSE '24 Routine"
-          class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 transition-colors"
+          class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 transition-colors"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="120 95 348 395" fill="currentColor" class="w-5 h-5" aria-hidden="true">
             <path d="M416.47,447.53h-52.76s-.04,28.55-.04,28.55h-93.55s.06-11.47.06-11.47c.08-16.73,7.53-31.72,17.57-44.75l20.86-27.08c11.2-14.53,18.4-29.96,18.15-48.62-.11-8.21-1.64-15.21-9.33-15.43-2.94-.08-5.34,1.2-7.16,3.84-1.08,2.78-2.15,5.99-2.16,9.17l-.06,25.14h-37.85c-1.19-15.79-.52-32.7,4.95-47.86,4.16-10.88,12.59-18.79,23.98-21.83,11.37-3.03,23.44-3.17,34.85-.2,11.25,2.93,20.13,10.09,25.42,20.26,3.79,7.28,5.02,14.88,5.44,23.07,1.09,20.99-5.35,40.83-18.22,57.3l-20,25.58c-4.66,5.96-8.78,11.93-12.05,18.8h48.4s.15-23.02.15-23.02l34.03-123.48,56.14.02v121.86s9.68.06,9.68.06l.03,30.04-9.71.14-.02,28.56h-36.79s0-28.63,0-28.63ZM416.49,417.45l-.14-89.74-21.14,89.63,21.29.11Z" />
@@ -325,14 +325,14 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         </div>
 
         <!-- Grouped Refresh + Theme Pill -->
-        <div role="group" aria-label="Schedule sync and appearance controls" class="pill-surface h-10 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none">
+        <div role="group" aria-label="Schedule sync and appearance controls" class="pill-surface h-11 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none">
           <button
             id="btn-refresh"
             type="button"
             onclick="fetchAndSync()"
             title="Refresh routine schedule"
             aria-label="Refresh routine schedule"
-            class="h-full w-[42px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer disabled:opacity-50"
+            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer disabled:opacity-50"
           >
             <svg id="refresh-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -340,7 +340,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             </svg>
           </button>
 
-          <span aria-hidden="true" class="w-px h-[18px] bg-stone-900/[0.085] dark:bg-white/[0.11] shrink-0"></span>
+          <span aria-hidden="true" class="w-px h-5 bg-stone-900/[0.085] dark:bg-white/[0.11] shrink-0"></span>
 
           <button
             id="btn-theme"
@@ -348,7 +348,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             onclick="toggleTheme()"
             title="Switch light or dark theme"
             aria-label="Toggle color theme"
-            class="h-full w-[42px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer"
+            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer"
           >
             <svg id="icon-moon" class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
@@ -375,7 +375,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         <h2 class="font-serif-display text-[1.1875rem] font-semibold tracking-[-0.015em] leading-snug text-stone-900 dark:text-stone-100">
           Upcoming Classes
         </h2>
-        <span id="sync-note" class="text-[11px] font-medium text-stone-400 dark:text-stone-500 tabular-nums"></span>
+        <span id="sync-note" class="text-[12px] font-medium text-stone-400 dark:text-stone-500 tabular-nums"></span>
       </div>
 
       <div id="hero-card-container"></div>
@@ -394,10 +394,10 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
         <div class="-ml-1 flex items-center gap-2 flex-nowrap self-start">
           <!-- Group Filter Segmented Control -->
-          <div role="tablist" aria-label="Filter schedule by lab group" class="tray-surface h-9 inline-flex items-center p-1 rounded-full shrink-0">
-            <button type="button" role="tab" data-group="All" onclick="setGroupFilter('All')" class="group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
-            <button type="button" role="tab" data-group="Group A" onclick="setGroupFilter('Group A')" class="group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
-            <button type="button" role="tab" data-group="Group B" onclick="setGroupFilter('Group B')" class="group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
+          <div role="tablist" aria-label="Filter schedule by lab group" class="tray-surface h-10 inline-flex items-center p-1 rounded-full shrink-0">
+            <button type="button" role="tab" data-group="All" onclick="setGroupFilter('All')" class="group-tab h-full px-4 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
+            <button type="button" role="tab" data-group="Group A" onclick="setGroupFilter('Group A')" class="group-tab h-full px-4 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
+            <button type="button" role="tab" data-group="Group B" onclick="setGroupFilter('Group B')" class="group-tab h-full px-4 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap"></button>
           </div>
 
           <!-- Jump to Now / Next -->
@@ -405,7 +405,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             id="btn-jump-now"
             type="button"
             onclick="scrollToNowOrNext()"
-            class="pill-surface h-9 px-3.5 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#262523] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
+            class="pill-surface h-10 px-4 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#262523] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
           >
             <svg class="w-3.5 h-3.5 text-[#9E2C2C] dark:text-[#DC6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
@@ -418,8 +418,8 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
       <!-- Recessed Routine Matrix Tray -->
       <div class="tray-surface relative rounded-[var(--se-tray-radius)] overflow-hidden flex items-stretch select-none">
-        <!-- Full-width header hairline -->
-        <div aria-hidden="true" class="pointer-events-none absolute top-11 left-0 right-0 h-px z-[25]" style="background-color: var(--divider);"></div>
+        <!-- Inset header hairline -->
+        <div aria-hidden="true" class="pointer-events-none absolute top-11 left-5 right-5 h-px z-[25]" style="background-color: var(--divider);"></div>
 
         <!-- Static Day Rail -->
         <div class="relative w-[108px] shrink-0 flex flex-col z-20" style="background-color: var(--tray);">
@@ -465,7 +465,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
       <!-- Eyebrow Strip -->
       <div class="pb-4 mb-4 border-b divider-line">
-        <div id="modal-eyebrow" class="text-[11px] font-semibold uppercase tracking-wider leading-snug text-stone-500 dark:text-stone-400"></div>
+        <div id="modal-eyebrow" class="text-[12px] font-semibold uppercase tracking-wider leading-snug text-stone-500 dark:text-stone-400"></div>
       </div>
 
       <!-- Subject Title -->
@@ -474,23 +474,23 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       <!-- Borderless Metadata Rows -->
       <div class="flex flex-col divide-y divider-line">
         <div id="modal-syllabus-row" class="hidden py-4 first:pt-0">
-          <div id="modal-syllabus-label" class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Syllabus</div>
+          <div id="modal-syllabus-label" class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Syllabus</div>
           <div id="modal-syllabus-body" class="text-sm font-medium mt-2 leading-relaxed space-y-2"></div>
         </div>
 
         <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-2 gap-4">
           <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Time</div>
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Time</div>
             <div id="modal-time" class="text-sm font-semibold mt-2 tabular-nums"></div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Room</div>
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Room</div>
             <div id="modal-room" class="text-sm font-semibold mt-2 tabular-nums"></div>
           </div>
         </div>
 
         <div id="modal-faculty-row" class="py-4 last:pb-0">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Faculty</div>
+          <div class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Faculty</div>
           <div id="modal-faculty" class="text-sm font-semibold mt-2 space-y-1.5"></div>
         </div>
       </div>
@@ -775,7 +775,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         const active = g === selectedGroup;
         btn.textContent = g;
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
-        btn.className = 'group-tab h-full px-3.5 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap ' +
+        btn.className = 'group-tab h-full px-4 text-xs font-medium rounded-full transition-colors cursor-pointer select-none whitespace-nowrap ' +
           (active
             ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
             : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100');
@@ -865,13 +865,13 @@ export function generateSingleFileHtml(csvUrl?: string): string {
                 (faculty ? '<div class="mt-1 text-xs font-medium leading-snug text-stone-500 dark:text-stone-400">' + esc(faculty) + '</div>' : '') +
               '</div>' +
               '<div class="shrink-0 text-right mt-0.5">' +
-                '<div class="text-[10px] font-medium uppercase tracking-wider leading-none text-stone-400">Room</div>' +
+                '<div class="text-[11px] font-medium uppercase tracking-wider leading-none text-stone-400">Room</div>' +
                 '<div class="mt-1 text-xl font-bold tracking-tight leading-tight tabular-nums text-stone-900 dark:text-stone-100 whitespace-nowrap">' + esc(formatCompactRoom(event.room)) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="mt-3 pt-3 border-t divider-line flex items-center justify-between gap-2">' +
-              '<span class="text-[15px] font-semibold tabular-nums tracking-[-0.01em] text-stone-900 dark:text-stone-100">' + esc(timeLine) + '</span>' +
-              (!isExam && meta.groupVariant ? '<span class="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">' + esc(meta.groupVariant) + '</span>' : '') +
+              '<span class="text-[16px] font-semibold tabular-nums tracking-[-0.01em] text-stone-900 dark:text-stone-100">' + esc(timeLine) + '</span>' +
+              (!isExam && meta.groupVariant ? '<span class="text-[12px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">' + esc(meta.groupVariant) + '</span>' : '') +
             '</div>' +
           '</button>';
 
@@ -885,18 +885,19 @@ export function generateSingleFileHtml(csvUrl?: string): string {
           const isExam = meta.category === 'EXAM';
           const faculty = formatFacultyInitials(event.teacher, event.type);
 
-          return '<button type="button" data-hero-idx="' + idx + '" class="w-full text-left px-5 py-4 sm:px-6 sm:py-5 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
+          return (idx > 0 ? '<div aria-hidden="true" class="mx-5 sm:mx-6 h-px" style="background-color: var(--divider);"></div>' : '') +
+            '<button type="button" data-hero-idx="' + idx + '" class="w-full text-left px-5 py-4 sm:px-6 sm:py-5 cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
             '<div class="flex justify-between items-start gap-4">' +
               '<div class="min-w-0">' +
                 '<div class="flex items-baseline gap-2 min-w-0">' +
                   '<span class="text-lg sm:text-xl font-bold tracking-tight leading-none truncate text-stone-900 dark:text-stone-100">' + esc(code) + '</span>' +
-                  (isExam ? '<span class="text-xs font-semibold shrink-0 text-stone-500 dark:text-stone-400">· ' + esc(meta.examLabel) + '</span>' : meta.groupVariant ? '<span class="text-[11px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">' + esc(meta.groupVariant) + '</span>' : '') +
+                  (isExam ? '<span class="text-xs font-semibold shrink-0 text-stone-500 dark:text-stone-400">· ' + esc(meta.examLabel) + '</span>' : meta.groupVariant ? '<span class="text-[12px] font-semibold uppercase tracking-wide shrink-0 text-stone-400">' + esc(meta.groupVariant) + '</span>' : '') +
                 '</div>' +
                 (title ? '<div class="mt-1.5 text-xs sm:text-sm font-normal leading-snug truncate text-stone-500 dark:text-stone-400">' + esc(title) + '</div>' : '') +
                 (faculty ? '<div class="mt-1 text-xs font-medium leading-snug truncate text-stone-500 dark:text-stone-400">' + esc(faculty) + '</div>' : '') +
               '</div>' +
               '<div class="shrink-0 text-right mt-0.5">' +
-                '<div class="text-[10px] font-medium uppercase tracking-wider leading-none text-stone-400">Room</div>' +
+                '<div class="text-[11px] font-medium uppercase tracking-wider leading-none text-stone-400">Room</div>' +
                 '<div class="mt-1 text-lg sm:text-xl font-bold tracking-tight leading-tight tabular-nums text-stone-900 dark:text-stone-100 whitespace-nowrap">' + esc(formatCompactRoom(event.room)) + '</div>' +
               '</div>' +
             '</div>' +
@@ -907,9 +908,10 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
         heroContainer.innerHTML =
           '<div class="hero-surface overflow-hidden rounded-[var(--se-tray-radius)] flex flex-col">' +
-            '<div class="divide-y divider-line">' + rowsHtml + '</div>' +
-            '<div class="px-5 py-3.5 sm:px-6 sm:py-4 border-t divider-line">' +
-              '<span class="text-[14px] sm:text-[15px] font-semibold tabular-nums text-stone-900 dark:text-stone-100">' + esc(timeLine) + '</span>' +
+            '<div class="flex flex-col">' + rowsHtml + '</div>' +
+            '<div aria-hidden="true" class="mx-5 sm:mx-6 h-px" style="background-color: var(--divider);"></div>' +
+            '<div class="px-5 py-3.5 sm:px-6 sm:py-4">' +
+              '<span class="text-[15px] sm:text-[16px] font-semibold tabular-nums text-stone-900 dark:text-stone-100">' + esc(timeLine) + '</span>' +
             '</div>' +
           '</div>';
 
@@ -928,7 +930,8 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         const { event, relativeLabel } = entry;
         const { code } = splitSubject(event.subject);
         const rel = relativeLabel === 'Active Now' ? 'Now' : relativeLabel;
-        return '<button type="button" data-sec-idx="' + idx + '" class="w-full px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
+        return (idx > 0 ? '<div aria-hidden="true" class="mx-5 sm:mx-6 h-px" style="background-color: var(--divider);"></div>' : '') +
+          '<button type="button" data-sec-idx="' + idx + '" class="w-full px-5 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-stone-50/80 dark:hover:bg-white/[0.03] transition-colors">' +
           '<div class="flex items-center gap-3 min-w-0">' +
             '<span class="text-xs font-medium tabular-nums shrink-0 text-stone-500 dark:text-stone-400">' + esc(rel + ', ' + formatTo12Hour(event.startTime)) + '</span>' +
             '<span class="text-xs sm:text-sm font-semibold truncate text-stone-900 dark:text-stone-100">' + esc(code) + '</span>' +
@@ -937,7 +940,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         '</button>';
       }).join('');
 
-      secContainer.innerHTML = '<div class="secondary-surface overflow-hidden rounded-[var(--se-tray-radius)] divide-y divider-line">' + secRows + '</div>';
+      secContainer.innerHTML = '<div class="secondary-surface overflow-hidden rounded-[var(--se-tray-radius)] flex flex-col">' + secRows + '</div>';
       secContainer.querySelectorAll('[data-sec-idx]').forEach(btn => {
         const i = parseInt(btn.getAttribute('data-sec-idx'), 10);
         btn.onclick = () => openModal(secondary[i].event);
@@ -1001,7 +1004,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         return '<div class="h-24 p-2 flex items-center justify-center">' +
           '<div class="w-full h-full rounded-xl flex flex-col items-center justify-center text-center ' + (isToday ? 'day-today-surface' : 'tile-surface text-stone-900 dark:text-stone-100') + '">' +
             '<span class="font-bold text-base tracking-tight leading-none">' + esc(day.slice(0, 3)) + '</span>' +
-            '<span class="mt-1.5 text-[10px] opacity-75 leading-none tabular-nums">' + count + (count === 1 ? ' class' : ' classes') + '</span>' +
+            '<span class="mt-1.5 text-[11px] opacity-75 leading-none tabular-nums">' + count + (count === 1 ? ' class' : ' classes') + '</span>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -1019,11 +1022,11 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       let axisHtml = markers.map(t => {
         const left = ((timeToMinutes(t) - DAY_START_MINUTES) / totalMins) * 100;
         const collides = nowPercent !== null && Math.abs(left - nowPercent) < 5.5;
-        return '<div style="left:' + left + '%;" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-[10px] font-medium tabular-nums whitespace-nowrap text-stone-500 dark:text-stone-400/90 ' + (collides ? 'opacity-0' : '') + '">' + esc(formatTo12Hour(t)) + '</div>';
+        return '<div style="left:' + left + '%;" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-[11px] font-medium tabular-nums whitespace-nowrap text-stone-500 dark:text-stone-400/90 ' + (collides ? 'opacity-0' : '') + '">' + esc(formatTo12Hour(t)) + '</div>';
       }).join('');
 
       if (nowPercent !== null) {
-        axisHtml += '<div style="left:' + nowPercent + '%; background-color: var(--crimson); color: var(--crimson-ink);" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 -mt-[1.5px] z-20 h-6 px-2.5 rounded-full text-[11px] font-semibold tabular-nums inline-flex items-center justify-center whitespace-nowrap shadow-sm">' +
+        axisHtml += '<div style="left:' + nowPercent + '%; background-color: var(--crimson); color: var(--crimson-ink);" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 -mt-[1.5px] z-20 h-7 px-3 rounded-full text-[12px] font-semibold tabular-nums inline-flex items-center justify-center whitespace-nowrap shadow-[0_2px_6px_rgba(28,25,23,0.12),0_6px_14px_-3px_rgba(28,25,23,0.12)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]">' +
           esc(formatTo12Hour(Math.floor(nowMins / 60) + ':' + String(nowMins % 60).padStart(2, '0'))) +
           '</div>';
       }
@@ -1046,7 +1049,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
           line.style.left = nowPercent + '%';
           line.style.marginLeft = '-1.25px';
           line.style.backgroundColor = 'var(--crimson)';
-          line.className = 'absolute top-0 bottom-0 w-[2.5px] rounded-full z-[15] pointer-events-none';
+          line.className = 'absolute top-0 bottom-0 w-[2.5px] rounded-full z-[15] pointer-events-none shadow-[0_2px_6px_rgba(28,25,23,0.12),0_6px_14px_-3px_rgba(28,25,23,0.12)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.34),0_6px_16px_-3px_rgba(0,0,0,0.36)]';
           inner.appendChild(line);
         }
 
@@ -1109,9 +1112,9 @@ export function generateSingleFileHtml(csvUrl?: string): string {
                 : esc(formatTo12Hour(evt.startTime));
 
               tile.innerHTML = badge +
-                '<div class="text-[10.5px] font-medium tabular-nums text-stone-500 dark:text-stone-400 leading-none truncate ' + (isExam ? 'pr-3' : '') + '">' + topMeta + '</div>' +
+                '<div class="text-[11.5px] font-medium tabular-nums text-stone-500 dark:text-stone-400 leading-none truncate ' + (isExam ? 'pr-3' : '') + '">' + topMeta + '</div>' +
                 '<div class="text-sm font-bold tracking-tight leading-none truncate my-auto">' + esc(code) + '</div>' +
-                (isSplit ? '' : '<div class="text-[10.5px] tabular-nums text-stone-500 dark:text-stone-400 leading-none truncate">' +
+                (isSplit ? '' : '<div class="text-[11.5px] tabular-nums text-stone-500 dark:text-stone-400 leading-none truncate">' +
                   '<span class="font-medium">' + esc(formatCompactRoom(evt.room)) + '</span>' +
                   (faculty ? ' · ' + esc(faculty) : '') +
                 '</div>');

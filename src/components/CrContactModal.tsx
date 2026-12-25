@@ -67,7 +67,7 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
             }`}
           >
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider leading-snug ${
+              className={`text-[12px] font-semibold uppercase tracking-wider leading-snug ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -104,10 +104,10 @@ export const CrContactModal: React.FC<CrContactModalProps> = ({
             whileHover={{ y: -1, scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
             transition={TACTILE_SPRING}
-            className={`group w-full h-12 px-5 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none shadow-[0_1px_3px_rgba(28,25,23,0.08),0_2px_6px_-1px_rgba(28,25,23,0.06)] transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+            className={`group w-full h-[52px] px-6 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
               isDark
-                ? 'bg-[#F5F5F4] text-stone-900 hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1E1D1C]'
-                : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
+                ? 'bg-[#F5F5F4] text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_8px_18px_-4px_rgba(0,0,0,0.36)] hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1E1D1C]'
+                : 'bg-stone-900 text-white shadow-[0_2px_6px_rgba(28,25,23,0.08),0_8px_18px_-4px_rgba(28,25,23,0.1)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
             }`}
           >
             <span className="leading-none truncate">

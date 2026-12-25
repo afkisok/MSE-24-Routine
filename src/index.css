@@ -7,7 +7,7 @@
   }
 
   html {
-    font-size: 17px;
+    font-size: 18px;
     width: 100%;
     overflow-x: clip;
     overscroll-behavior-x: none;
@@ -112,6 +112,11 @@ body::-webkit-scrollbar,
   --startup-lift-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --startup-pop-ease: cubic-bezier(0.22, 1.08, 0.36, 1);
   --startup-badge-ease: cubic-bezier(0.32, 1.24, 0.56, 1);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.0625rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.875rem;
   --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
 }
 
@@ -124,11 +129,11 @@ body::-webkit-scrollbar,
    ============================================================================ */
 @supports (corner-shape: superellipse(1.322)) {
   :root {
-    --radius-md: 0.4375rem;
-    --radius-lg: 0.5625rem;
-    --radius-xl: 0.875rem;
-    --radius-2xl: 1.125rem;
-    --radius-3xl: 1.6875rem;
+    --radius-md: 0.5625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.75rem;
+    --radius-3xl: 2.125rem;
     --se-tray-radius: calc(var(--radius-xl) + 0.5rem);
   }
 

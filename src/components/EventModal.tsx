@@ -62,7 +62,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             }`}
           >
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider leading-snug ${
+              className={`text-[12px] font-semibold uppercase tracking-wider leading-snug ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -129,7 +129,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             className="py-4 first:pt-0 last:pb-0"
           >
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
+              className={`text-[12px] font-semibold uppercase tracking-wider ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -156,7 +156,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
         >
           <div className="min-w-0">
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
+              className={`text-[12px] font-semibold uppercase tracking-wider ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -173,7 +173,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
 
           <div className="min-w-0">
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
+              className={`text-[12px] font-semibold uppercase tracking-wider ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
@@ -198,7 +198,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             className="py-4 last:pb-0"
           >
             <div
-              className={`text-[11px] font-semibold uppercase tracking-wider ${
+              className={`text-[12px] font-semibold uppercase tracking-wider ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}
             >
