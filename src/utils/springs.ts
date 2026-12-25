@@ -48,57 +48,57 @@ export const TIMELINE_SCROLL_SPRING = {
 } as const;
 
 /**
- * Coherent slot expansion spring (~30% faster pacing, ζ ≈ 0.81):
+ * Coherent slot expansion spring (~20% faster group switch, ζ ≈ 0.81):
  * Harmonized so split half-height cards and text stacks
  * glide and settle crisply with subtle physical momentum.
  */
 export const SLOT_EXPAND_SPRING = {
   type: 'spring',
-  stiffness: 355,
-  damping: 29,
+  stiffness: 511,
+  damping: 34.8,
   mass: 0.88,
 } as const;
 
 /**
  * Subtle tactile spring (ζ ≈ 0.76) for widening/collapsing the `Lab (` and `)` segments
- * during split-to-single transitions (~30% faster).
+ * during split-to-single transitions (~20% faster).
  */
 export const SLOT_LAB_WIDTH_SPRING = {
   type: 'spring',
-  stiffness: 380,
-  damping: 27,
+  stiffness: 547,
+  damping: 32.4,
   mass: 0.84,
 } as const;
 
 /**
  * Delicate text-reveal spring (ζ ≈ 0.71) for `Lab (` and `)` inner glide/scale
- * so the group letter settles organically into its parentheses (~30% faster).
+ * so the group letter settles organically into its parentheses (~20% faster).
  */
 export const SLOT_LAB_MORPH_SPRING = {
   type: 'spring',
-  stiffness: 414,
-  damping: 26,
+  stiffness: 596,
+  damping: 31.2,
   mass: 0.82,
 } as const;
 
 /**
- * Crisp tactile vertical reel spring (ζ ≈ 0.75) for simultaneous group-to-group slot swaps.
+ * Crisp tactile vertical reel spring (ζ ≈ 0.75) for simultaneous group-to-group slot swaps (~20% faster).
  */
 export const SLOT_SWAP_SPRING = {
   type: 'spring',
-  stiffness: 255,
-  damping: 22,
+  stiffness: 367,
+  damping: 26.4,
   mass: 0.85,
 } as const;
 
 /**
  * Subtle tactile spring (ζ ≈ 0.73, ~3.4% settle) for resizing At-a-Glance containers
- * and corresponding vertical slide transitions so height shifts feel alive yet calm.
+ * and corresponding vertical slide transitions (~20% faster).
  */
 export const AT_A_GLANCE_RESIZE_SPRING = {
   type: 'spring',
-  stiffness: 280,
-  damping: 23,
+  stiffness: 403,
+  damping: 27.6,
   mass: 0.88,
 } as const;
 

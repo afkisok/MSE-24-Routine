@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     ? 'question'
     : 'period';
   const punctuationChar = punctuationVariant === 'question' ? '?' : '.';
-  const crimsonTextClass = isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]';
+  const crimsonTextClass = isDark ? 'text-[#E07862]' : 'text-[#B4432C]';
 
   const prevMastheadKeyRef = useRef(mastheadKey);
   const hasSwitchedMastheadRef = useRef(false);
@@ -313,8 +313,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             aria-label="Schedule sync and appearance controls"
             className={`h-11 inline-flex items-center rounded-full overflow-hidden shrink-0 select-none transition-[background-color,box-shadow,border-color] duration-200 ${
               isDark
-                ? 'bg-[#1F1E1C] border-0 shadow-[0_2px_6px_rgba(0,0,0,0.24),0_6px_16px_-4px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)]'
-                : 'bg-white border-0 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-2px_rgba(28,25,23,0.05),0_10px_22px_-6px_rgba(28,25,23,0.035)]'
+                ? 'bg-[#282624] border-0 shadow-[0_1px_4px_rgba(0,0,0,0.16),0_5px_14px_-4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)]'
+                : 'bg-[#FFFDFB] border-0 shadow-[0_1px_2px_rgba(42,26,20,0.02),0_3px_10px_-2px_rgba(42,26,20,0.032),0_8px_20px_-6px_rgba(42,26,20,0.022)]'
             }`}
           >
             {/* Discreet Manual Refresh Half */}
@@ -340,8 +340,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               aria-busy={syncStatus.status === 'syncing'}
               className={`relative overflow-hidden h-full w-[46px] pl-0.5 pr-0 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                 isDark
-                  ? 'text-stone-300 hover:text-stone-100 hover:bg-[#262523] focus-visible:ring-stone-400'
-                  : 'text-stone-700 hover:text-stone-900 hover:bg-stone-50 focus-visible:ring-stone-500'
+                  ? 'text-stone-300 hover:text-stone-100 hover:bg-[#302E2B] focus-visible:ring-stone-400'
+                  : 'text-stone-700 hover:text-stone-900 hover:bg-[#FAF3EC] focus-visible:ring-stone-500'
               }`}
             >
               <AnimatePresence>
@@ -398,8 +398,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               className={`relative overflow-hidden h-full w-[46px] pl-0 pr-0.5 py-0 inline-flex items-center justify-center leading-none cursor-pointer transition-colors duration-200 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                 isDark
-                  ? 'text-stone-300 hover:bg-[#262523] hover:text-stone-100 focus-visible:ring-stone-400'
-                  : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900 focus-visible:ring-stone-500'
+                  ? 'text-stone-300 hover:bg-[#302E2B] hover:text-stone-100 focus-visible:ring-stone-400'
+                  : 'text-stone-700 hover:bg-[#FAF3EC] hover:text-stone-900 focus-visible:ring-stone-500'
               }`}
             >
               <motion.span

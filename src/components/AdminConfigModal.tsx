@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw, RefreshCcw, Check, FileCode, Eye, EyeOff, KeyRound, ArrowUpRight } from 'lucide-react';
+import { RotateCcw, RefreshCcw, Check, Eye, EyeOff, KeyRound, ArrowUpRight } from 'lucide-react';
 import { DEFAULT_ROUTINE_CSV_URL, RoutineEvent, TermFinalExam } from '../types/routine';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SmoothRefreshIcon } from './SmoothRefreshIcon';
@@ -27,15 +27,10 @@ interface AdminConfigModalProps {
   }) => Promise<boolean>;
   onChangeGlobalPin: (newPin: string) => Promise<{ ok: boolean; error?: string }>;
   onResetToOfficialDefault: () => Promise<boolean>;
-  onForceRefresh: () => void;
-  onResetBaseline: () => void;
-  onOpenExport?: () => void;
   syncStatus: {
     status: 'idle' | 'syncing' | 'success' | 'error';
     message: string;
   };
-  totalEventsCount: number;
-  lastSyncTime: string | null;
   theme: 'light' | 'dark';
   events?: RoutineEvent[];
   termFinals?: TermFinalExam[];
@@ -53,12 +48,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   onSaveGlobalConfig,
   onChangeGlobalPin,
   onResetToOfficialDefault,
-  onForceRefresh,
-  onResetBaseline,
-  onOpenExport,
   syncStatus,
-  totalEventsCount,
-  lastSyncTime,
   theme,
   events = [],
   termFinals = [],
@@ -252,17 +242,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
       ? 'Sync failed'
       : 'Ready';
 
-  const formattedSyncTime = lastSyncTime
-    ? new Date(lastSyncTime).toLocaleTimeString([], {
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : null;
-
-  const secondaryBtnClass = `h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer select-none border transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
+  const secondaryBtnClass = `h-10 px-4 rounded-full text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer select-none border whitespace-nowrap transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
     isDark
-      ? 'bg-[#262523] border-transparent text-stone-200 hover:bg-[#2F2D2A] hover:text-stone-100 focus-visible:ring-stone-500'
-      : 'bg-[#F4F3EF] border-transparent text-stone-700 hover:bg-[#EAE8E2] hover:text-stone-900 focus-visible:ring-stone-900'
+      ? 'bg-[#302E2B] border-transparent text-stone-200 hover:bg-[#383532] hover:text-stone-100 focus-visible:ring-stone-500'
+      : 'bg-[#F6EFE8] border-transparent text-stone-700 hover:bg-[#EDE0D4] hover:text-stone-900 focus-visible:ring-stone-900'
   }`;
 
   return (
@@ -275,7 +258,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
         <>
           {grabHandle}
 
-          {/* Flat Uppercase Eyebrow Strip with Tabular Sync Summary */}
+          {/* Flat Uppercase Eyebrow Strip */}
           <div
             className={`pb-4 mb-4 border-b flex items-center justify-between gap-4 transition-colors ${
               isDark ? 'border-white/[0.075]' : 'border-black/[0.06]'
@@ -289,39 +272,19 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               Admin
             </span>
 
-            <div
-              className={`text-[12px] font-medium font-sans tabular-nums flex items-center gap-2 truncate ${
-                isDark ? 'text-stone-400' : 'text-stone-500'
+            <span
+              className={`text-[12px] font-medium font-sans ${
+                syncStatus.status === 'error'
+                  ? isDark
+                    ? 'text-[#E07862]'
+                    : 'text-[#B4432C]'
+                  : isDark
+                  ? 'text-stone-200'
+                  : 'text-stone-700'
               }`}
             >
-              <span
-                className={
-                  syncStatus.status === 'error'
-                    ? isDark
-                      ? 'text-[#DC6B6B]'
-                      : 'text-[#9E2C2C]'
-                    : isDark
-                    ? 'text-stone-200'
-                    : 'text-stone-700'
-                }
-              >
-                {statusText}
-              </span>
-              <span aria-hidden="true" className="opacity-50">
-                ·
-              </span>
-              <span>
-                {totalEventsCount} {totalEventsCount === 1 ? 'session' : 'sessions'}
-              </span>
-              {formattedSyncTime && (
-                <>
-                  <span aria-hidden="true" className="opacity-50">
-                    ·
-                  </span>
-                  <span>{formattedSyncTime}</span>
-                </>
-              )}
-            </div>
+              {statusText}
+            </span>
           </div>
         </>
       )}
@@ -357,7 +320,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...VIEW_TRANSITION, delay: 0.08 }}
-          className="py-4 first:pt-0"
+          className="py-3 first:pt-0"
         >
           <label
             htmlFor="admin-csv-url-input"
@@ -368,19 +331,40 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
             Google Sheets CSV
           </label>
 
-          <input
-            id="admin-csv-url-input"
-            type="url"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            onPointerDown={(e) => e.stopPropagation()}
-            placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
-            className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none focus:ring-2 ${
-              isDark
-                ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                : 'bg-[#F4F3EF] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
-            }`}
-          />
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              id="admin-csv-url-input"
+              type="url"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              onPointerDown={(e) => e.stopPropagation()}
+              placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
+              className={`flex-1 min-w-0 h-10 px-4 text-xs font-sans rounded-full border overflow-x-auto whitespace-nowrap transition-colors focus:outline-none focus:ring-2 ${
+                isDark
+                  ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
+                  : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+              }`}
+            />
+
+            <motion.button
+              type="button"
+              onClick={handleResetToDefault}
+              disabled={isSavingConfig}
+              onPointerDown={(e) => e.stopPropagation()}
+              title="Restore Default CSV URL"
+              aria-label="Restore Default CSV URL"
+              whileHover={{ y: -1, scale: 1.04 }}
+              whileTap={{ scale: 0.94 }}
+              transition={TACTILE_SPRING}
+              className={`w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center cursor-pointer select-none border transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
+                isDark
+                  ? 'bg-[#302E2B] border-transparent text-stone-200 hover:bg-[#383532] hover:text-stone-100 focus-visible:ring-stone-500'
+                  : 'bg-[#F6EFE8] border-transparent text-stone-700 hover:bg-[#EDE0D4] hover:text-stone-900 focus-visible:ring-stone-900'
+              }`}
+            >
+              <RotateCcw className="w-4 h-4" />
+            </motion.button>
+          </div>
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col justify-between">
@@ -400,10 +384,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="e.g. Message CR"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F4F3EF] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -425,10 +409,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="8801XXXXXXXXX or @username"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F4F3EF] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -450,10 +434,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="e.g. Message ACR"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F4F3EF] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -475,10 +459,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="8801XXXXXXXXX or @username"
                 autoComplete="off"
-                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-2 w-full h-10 px-4 text-xs font-sans rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F4F3EF] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
             </div>
@@ -487,21 +471,21 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           {configError && (
             <p
               className={`mt-3 text-[12px] font-medium ${
-                isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
               }`}
             >
               {configError}
             </p>
           )}
 
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <motion.button
               type="submit"
               disabled={syncStatus.status === 'syncing' || isSavingConfig}
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
+              className={`w-full h-10 px-4 rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer select-none transition-colors duration-200 disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 hover:bg-stone-200 focus-visible:ring-stone-400'
                   : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900'
@@ -526,33 +510,16 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
 
             <motion.button
               type="button"
-              onClick={onForceRefresh}
-              disabled={syncStatus.status === 'syncing' || isSavingConfig}
+              onClick={handleForceReload}
+              disabled={isReloading}
+              title="Clear cached assets and force a fresh browser page reload"
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={secondaryBtnClass}
+              className={`w-full ${secondaryBtnClass}`}
             >
-              <SmoothRefreshIcon
-                isSyncing={syncStatus.status === 'syncing'}
-                syncStatus={syncStatus.status}
-                className="w-3.5 h-3.5 block"
-                showSuccessCheck
-                successClassName={isDark ? 'text-emerald-400' : 'text-emerald-600'}
-              />
-              <span>Force Sync</span>
-            </motion.button>
-
-            <motion.button
-              type="button"
-              onClick={handleResetToDefault}
-              disabled={isSavingConfig}
-              whileHover={{ y: -1, scale: 1.01 }}
-              whileTap={{ scale: 0.97 }}
-              transition={TACTILE_SPRING}
-              className={secondaryBtnClass}
-            >
-              Restore Default
+              <RefreshCcw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
+              <span>{isReloading ? 'Reloading...' : 'Force Reload'}</span>
             </motion.button>
           </div>
         </motion.form>
@@ -563,7 +530,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...VIEW_TRANSITION, delay: 0.11 }}
-          className="py-4"
+          className="py-3 last:pb-0"
         >
           <label
             htmlFor="admin-change-pin-input"
@@ -587,10 +554,10 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onChange={(e) => handlePinChange(e.target.value)}
                 onPointerDown={(e) => e.stopPropagation()}
                 placeholder="New 4-digit PIN"
-                className={`w-full h-10 pl-4 pr-10 text-xs font-sans tabular-nums tracking-[0.22em] placeholder:tracking-normal rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+                className={`w-full h-10 pl-4 pr-11 text-xs font-sans tabular-nums tracking-[0.22em] placeholder:tracking-normal rounded-full border transition-colors focus:outline-none focus:ring-2 ${
                   isDark
                     ? 'bg-[#161514] text-stone-100 border-transparent placeholder-stone-500 focus:border-stone-500 focus:ring-stone-100/15'
-                    : 'bg-[#F4F3EF] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
+                    : 'bg-[#F6EFE8] text-stone-900 border-transparent placeholder-stone-400 focus:border-stone-900 focus:ring-stone-900/15'
                 }`}
               />
               <button
@@ -598,7 +565,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
                 onClick={() => setShowPin((prev) => !prev)}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label={showPin ? 'Hide new PIN' : 'Show new PIN'}
-                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-[calc(var(--radius-xl)-0.375rem)] inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   isDark
                     ? 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] focus-visible:ring-stone-500'
                     : 'text-stone-500 hover:text-stone-900 hover:bg-black/[0.05] focus-visible:ring-stone-900'
@@ -614,7 +581,7 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
               whileHover={{ y: -1, scale: 1.01 }}
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              className={`h-10 px-4 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer select-none transition-colors duration-200 disabled:opacity-45 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 ${
+              className={`h-10 px-4 rounded-full font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer select-none transition-colors duration-200 disabled:opacity-45 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 ${
                 isDark
                   ? 'bg-stone-100 text-stone-900 hover:bg-stone-200 focus-visible:ring-stone-400'
                   : 'bg-stone-900 text-white hover:bg-stone-800 focus-visible:ring-stone-900'
@@ -637,86 +604,13 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           {pinError && (
             <p
               className={`mt-2 text-[12px] font-medium ${
-                isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
               }`}
             >
               {pinError}
             </p>
           )}
         </motion.form>
-
-        {/* Maintenance & Export */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...VIEW_TRANSITION, delay: 0.14 }}
-          className="py-4 last:pb-0"
-        >
-          <span
-            className={`block text-[12px] font-semibold uppercase tracking-wider ${
-              isDark ? 'text-stone-400' : 'text-stone-500'
-            }`}
-          >
-            Utilities
-          </span>
-
-          <div
-            className={`mt-2 grid gap-2 ${
-              onOpenExport ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'
-            }`}
-          >
-            <motion.button
-              type="button"
-              onClick={handleForceReload}
-              disabled={isReloading}
-              title="Clear cached assets and force a fresh browser page reload"
-              whileHover={{ y: -1, scale: 1.01 }}
-              whileTap={{ scale: 0.97 }}
-              transition={TACTILE_SPRING}
-              className={secondaryBtnClass}
-            >
-              <RefreshCcw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
-              <span>{isReloading ? 'Reloading...' : 'Force Reload'}</span>
-            </motion.button>
-
-            <motion.button
-              type="button"
-              onClick={onResetBaseline}
-              whileHover={{ y: -1, scale: 1.01 }}
-              whileTap={{ scale: 0.97 }}
-              transition={TACTILE_SPRING}
-              className={secondaryBtnClass}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Baseline</span>
-            </motion.button>
-
-            {onOpenExport && (
-              <motion.button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  window.setTimeout(() => onOpenExport(), 190);
-                }}
-                whileHover={{ y: -1, scale: 1.01 }}
-                whileTap={{ scale: 0.97 }}
-                transition={TACTILE_SPRING}
-                className={secondaryBtnClass}
-              >
-                <FileCode className="w-3.5 h-3.5" />
-                <span>Export HTML</span>
-              </motion.button>
-            )}
-          </div>
-
-          <p
-            className={`mt-4 text-[12px] leading-snug ${
-              isDark ? 'text-stone-500' : 'text-stone-400'
-            }`}
-          >
-            Published globally for all students.
-          </p>
-        </motion.div>
       </div>
 
       {/* Pinned Bottom Action Bar */}
@@ -754,8 +648,8 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
           transition={TACTILE_SPRING}
           className={`group w-full h-[52px] px-6 rounded-full inline-flex items-center justify-between gap-3 text-sm border-0 outline-none transition-[background-color,box-shadow] duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
             isDark
-              ? 'bg-[#F5F5F4] text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_8px_18px_-4px_rgba(0,0,0,0.36)] hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#1F1E1C]'
-              : 'bg-stone-900 text-white shadow-[0_2px_6px_rgba(28,25,23,0.08),0_8px_18px_-4px_rgba(28,25,23,0.1)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-white'
+              ? 'bg-[#F5F5F4] text-stone-900 shadow-[0_2px_6px_rgba(0,0,0,0.28),0_8px_18px_-4px_rgba(0,0,0,0.36)] hover:bg-[#E7E5E4] focus-visible:ring-stone-400 focus-visible:ring-offset-[#282624]'
+              : 'bg-stone-900 text-white shadow-[0_2px_6px_rgba(42,26,20,0.08),0_8px_18px_-4px_rgba(42,26,20,0.1)] hover:bg-stone-800 focus-visible:ring-stone-900 focus-visible:ring-offset-[#FFFDFB]'
           }`}
         >
           <span className="font-bold leading-none whitespace-nowrap">Send Reminder</span>

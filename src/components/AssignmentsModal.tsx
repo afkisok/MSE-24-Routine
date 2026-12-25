@@ -117,7 +117,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
                     ...VIEW_TRANSITION,
                     delay: Math.min(idx * 0.035, 0.175),
                   }}
-                  className="assignment-row-contain py-4 first:pt-0 last:pb-0"
+                  className="assignment-row-contain py-3 first:pt-0 last:pb-0"
                 >
                   <h3
                     className={`text-sm sm:text-base font-bold tracking-tight leading-snug text-balance ${

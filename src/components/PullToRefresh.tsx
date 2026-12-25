@@ -340,10 +340,10 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           }}
           className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-200 ${
             isDark
-              ? `bg-[#1F1E1C] border-0 shadow-[0_4px_12px_rgba(0,0,0,0.3),0_12px_28px_-6px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,255,255,0.075)] ${
+              ? `bg-[#282624] border-0 shadow-[0_4px_12px_rgba(0,0,0,0.3),0_12px_28px_-6px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,255,255,0.075)] ${
                   isArmed ? 'text-stone-100' : 'text-stone-400'
                 }`
-              : `bg-white border-0 shadow-[0_2px_6px_rgba(28,25,23,0.035),0_8px_22px_-4px_rgba(28,25,23,0.085),0_16px_34px_-10px_rgba(28,25,23,0.06)] ${
+              : `bg-[#FFFDFB] border-0 shadow-[0_2px_6px_rgba(42,26,20,0.035),0_8px_22px_-4px_rgba(42,26,20,0.085),0_16px_34px_-10px_rgba(42,26,20,0.06)] ${
                   isArmed ? 'text-stone-900' : 'text-stone-500'
                 }`
           }`}
@@ -378,7 +378,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
         style={{ y: pullY }}
         className={`relative z-10 flex-1 flex flex-col pb-[env(safe-area-inset-bottom)] ${
           showLiveIndicator && !shouldReduceMotion ? 'will-change-transform' : ''
-        } ${isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'}`}
+        } ${isDark ? 'bg-[#161514]' : 'bg-[#F6EFE8]'}`}
       >
         {children}
       </motion.div>

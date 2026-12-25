@@ -63,8 +63,8 @@ const SUPPORTS_SCROLL_TIMELINE =
 import { Clock, ArrowRight } from 'lucide-react';
 
 const GROUP_PILL_SPRING = {
-  stiffness: 178,
-  damping: 17.6,
+  stiffness: 256,
+  damping: 21.1,
   mass: 0.8,
 };
 
@@ -584,8 +584,8 @@ export default function App() {
         ? '#0C0C0B'
         : '#161514'
       : isAnyModalOpen
-      ? '#868683'
-      : '#F4F3EF';
+      ? '#87807A'
+      : '#F6EFE8';
 
     const existingMetas = Array.from(
       document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
@@ -1565,8 +1565,9 @@ export default function App() {
     }
 
     lastCsvHashRef.current = null;
+    lastSyncAtRef.current = 0;
     setActiveCsvUrl(resolvedUrl);
-    void fetchAndSync(resolvedUrl);
+    await fetchAndSync(resolvedUrl, false);
     return true;
   };
 
@@ -2175,7 +2176,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
     <div
       className={`relative min-h-dvh w-full max-w-full overflow-x-clip no-scrollbar ${
-        isDark ? 'bg-[#161514]' : 'bg-[#F4F3EF]'
+        isDark ? 'bg-[#161514]' : 'bg-[#F6EFE8]'
       }`}
     >
       {/* Keyboard-only skip link for direct navigation to the routine */}
@@ -2377,7 +2378,7 @@ export default function App() {
                   className={`h-10 inline-flex items-center p-1 rounded-full overflow-hidden transition-colors box-border shrink-0 ${
                     isDark
                       ? 'bg-[#100F0E] border-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.22),inset_0_8px_28px_rgba(0,0,0,0.18),inset_0_-1px_0_rgba(255,255,255,0.025)]'
-                      : 'bg-[#EAE8E2] border-0 shadow-[inset_0_2px_10px_rgba(24,23,22,0.03),inset_0_6px_24px_rgba(24,23,22,0.025)]'
+                      : 'bg-[#EDE0D4] border-0 shadow-[inset_0_2px_10px_rgba(42,26,20,0.03),inset_0_6px_24px_rgba(42,26,20,0.025)]'
                   }`}
                   role="tablist"
                   aria-label="Filter schedule by Section or Lab Group"
@@ -2432,7 +2433,7 @@ export default function App() {
                           }}
                           whileTap={{ scale: 0.96 }}
                           transition={TACTILE_SPRING}
-                          className={`relative z-10 h-full px-4 text-xs font-medium rounded-full transition-colors duration-200 cursor-pointer select-none flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                          className={`relative z-10 h-full px-4 text-xs font-medium rounded-full transition-colors duration-150 cursor-pointer select-none flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
                             isSelected
                               ? isDark
                                 ? 'text-stone-900 focus-visible:ring-stone-700'
@@ -2472,8 +2473,8 @@ export default function App() {
                   }
                   className={`h-10 px-4 py-0 text-xs font-semibold leading-none rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 select-none shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 ${
                     isDark
-                      ? 'bg-[#1F1E1C] hover:bg-[#262523] text-stone-100 border-0 shadow-[0_2px_6px_rgba(0,0,0,0.24),0_6px_16px_-4px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)] focus-visible:ring-stone-400'
-                      : 'bg-white hover:bg-stone-50 text-stone-900 border-0 shadow-[0_1px_3px_rgba(28,25,23,0.035),0_4px_12px_-2px_rgba(28,25,23,0.05),0_10px_22px_-6px_rgba(28,25,23,0.035)] focus-visible:ring-stone-500'
+                      ? 'bg-[#282624] hover:bg-[#302E2B] text-stone-100 border-0 shadow-[0_1px_4px_rgba(0,0,0,0.16),0_5px_14px_-4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] focus-visible:ring-stone-400'
+                      : 'bg-[#FFFDFB] hover:bg-[#FAF3EC] text-stone-900 border-0 shadow-[0_1px_2px_rgba(42,26,20,0.02),0_3px_10px_-2px_rgba(42,26,20,0.032),0_8px_20px_-6px_rgba(42,26,20,0.022)] focus-visible:ring-stone-500'
                   }`}
                 >
                   {isNowMode ? (
@@ -2487,7 +2488,7 @@ export default function App() {
                       >
                         <Clock
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                            isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
                           }`}
                         />
                       </motion.span>
@@ -2504,7 +2505,7 @@ export default function App() {
                       >
                         <ArrowRight
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                            isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
                           }`}
                         />
                       </motion.span>
@@ -2637,12 +2638,7 @@ export default function App() {
               onSaveGlobalConfig={handleSaveGlobalConfig}
               onChangeGlobalPin={handleChangeGlobalPin}
               onResetToOfficialDefault={handleResetToOfficialDefault}
-              onForceRefresh={() => fetchAndSync()}
-              onResetBaseline={handleResetBaseline}
-              onOpenExport={() => setIsExportModalOpen(true)}
               syncStatus={syncStatus}
-              totalEventsCount={events.length}
-              lastSyncTime={lastSyncTime}
               theme={theme}
               events={events}
               termFinals={termFinals}

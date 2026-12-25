@@ -34,17 +34,17 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
   <style>
     :root {
-      --canvas: #F4F3EF;
-      --tray: #EAE8E2;
-      --surface: #FFFFFF;
-      --surface-hover: #FAF9F7;
+      --canvas: #F6EFE8;
+      --tray: #EDE0D4;
+      --surface: #FFFDFB;
+      --surface-hover: #FAF3EC;
       --text: #161514;
       --text-muted: #78716C;
       --text-subtle: #A8A29E;
       --divider: rgba(0, 0, 0, 0.06);
       --border-card: transparent;
       --border-tray: transparent;
-      --crimson: #9E2C2C;
+      --crimson: #B4432C;
       --crimson-ink: #FFFFFF;
       --radius-md: 0.5rem;
       --radius-lg: 0.75rem;
@@ -57,15 +57,15 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       color-scheme: dark;
       --canvas: #161514;
       --tray: #100F0E;
-      --surface: #1D1C1A;
-      --surface-hover: #272624;
+      --surface: #252321;
+      --surface-hover: #302E2B;
       --text: #F5F5F4;
       --text-muted: #A8A29E;
       --text-subtle: #78716C;
       --divider: rgba(255, 255, 255, 0.075);
       --border-card: transparent;
       --border-tray: transparent;
-      --crimson: #DC6B6B;
+      --crimson: #E07862;
       --crimson-ink: #100F0E;
     }
 
@@ -166,7 +166,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     }
 
     html.dark .hero-surface-interactive:hover {
-      background-color: #262523;
+      background-color: #302E2B;
       border-width: 0;
       border-color: transparent;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), 0 18px 40px -8px rgba(0, 0, 0, 0.5), 0 32px 64px -16px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.095);
@@ -175,27 +175,27 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .secondary-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 1px 4px rgba(28, 25, 23, 0.03), 0 6px 16px -4px rgba(28, 25, 23, 0.055), 0 14px 28px -10px rgba(28, 25, 23, 0.04);
+      box-shadow: 0 1px 3px rgba(42, 26, 20, 0.02), 0 4px 14px -4px rgba(42, 26, 20, 0.036), 0 12px 26px -10px rgba(42, 26, 20, 0.026);
     }
 
     html.dark .secondary-surface {
-      background-color: #1D1C1A;
+      background-color: #252321;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), 0 8px 22px -6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 6px 18px -6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.045);
     }
 
     .pill-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 1px 3px rgba(28, 25, 23, 0.035), 0 4px 12px -2px rgba(28, 25, 23, 0.05), 0 10px 22px -6px rgba(28, 25, 23, 0.035);
+      box-shadow: 0 1px 2px rgba(42, 26, 20, 0.02), 0 3px 10px -2px rgba(42, 26, 20, 0.032), 0 8px 20px -6px rgba(42, 26, 20, 0.022);
     }
 
     html.dark .pill-surface {
-      background-color: #1F1E1C;
+      background-color: #282624;
       border-width: 0;
       border-color: transparent;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), 0 6px 16px -4px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16), 0 5px 14px -4px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .tile-surface {
@@ -224,7 +224,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .day-today-surface {
       background-color: #1C1917;
       color: #FFFFFF;
-      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.1), 0 6px 16px -4px rgba(28, 25, 23, 0.12);
+      box-shadow: 0 2px 6px rgba(42, 26, 20, 0.1), 0 6px 16px -4px rgba(42, 26, 20, 0.12);
     }
 
     html.dark .day-today-surface {
@@ -236,17 +236,17 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     .modal-sheet-surface {
       background-color: var(--surface);
       border: 0;
-      box-shadow: 0 -6px 22px -4px rgba(28, 25, 23, 0.07), 0 -20px 52px -10px rgba(28, 25, 23, 0.14);
+      box-shadow: 0 -6px 22px -4px rgba(42, 26, 20, 0.07), 0 -20px 52px -10px rgba(42, 26, 20, 0.14);
     }
 
     @media (min-width: 640px) {
       .modal-sheet-surface {
-        box-shadow: 0 4px 14px rgba(28, 25, 23, 0.045), 0 16px 40px -8px rgba(28, 25, 23, 0.12), 0 32px 72px -16px rgba(28, 25, 23, 0.16);
+        box-shadow: 0 4px 14px rgba(42, 26, 20, 0.045), 0 16px 40px -8px rgba(42, 26, 20, 0.12), 0 32px 72px -16px rgba(42, 26, 20, 0.16);
       }
     }
 
     html.dark .modal-sheet-surface {
-      background-color: #1F1E1C;
+      background-color: #282624;
       border-width: 0;
       border-color: transparent;
       box-shadow: 0 -8px 26px -4px rgba(0, 0, 0, 0.42), 0 -24px 60px -10px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -268,16 +268,16 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     }
 
     @keyframes modalSheetIn {
-      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      from { opacity: 0; transform: translateY(var(--modal-enter-y, 18px)) scale(var(--modal-enter-scale, 0.96)); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .modal-backdrop-open {
-      animation: modalBackdropIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: modalBackdropIn var(--modal-open-ms, 220ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .modal-sheet-open {
-      animation: modalSheetIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: modalSheetIn var(--modal-open-ms, 280ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes spinSoft {
@@ -332,7 +332,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             onclick="fetchAndSync()"
             title="Refresh routine schedule"
             aria-label="Refresh routine schedule"
-            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer disabled:opacity-50"
+            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-[#FAF3EC] dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#302E2B] transition-colors cursor-pointer disabled:opacity-50"
           >
             <svg id="refresh-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -348,7 +348,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             onclick="toggleTheme()"
             title="Switch light or dark theme"
             aria-label="Toggle color theme"
-            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-stone-50 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#262523] transition-colors cursor-pointer"
+            class="h-full w-[46px] inline-flex items-center justify-center text-stone-700 hover:text-stone-900 hover:bg-[#FAF3EC] dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-[#302E2B] transition-colors cursor-pointer"
           >
             <svg id="icon-moon" class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
@@ -363,7 +363,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
       <!-- Editorial Serif Masthead -->
       <h1 id="masthead" class="font-serif-display mt-6 mb-0 text-[2.25rem] sm:text-[2.35rem] font-semibold tracking-[-0.02em] leading-[1.06] text-stone-900 dark:text-stone-100">
-        Your routine,<br />clarified<span class="text-[#9E2C2C] dark:text-[#DC6B6B]">.</span>
+        Your routine,<br />clarified<span class="text-[#B4432C] dark:text-[#E07862]">.</span>
       </h1>
     </div>
   </header>
@@ -405,9 +405,9 @@ export function generateSingleFileHtml(csvUrl?: string): string {
             id="btn-jump-now"
             type="button"
             onclick="scrollToNowOrNext()"
-            class="pill-surface h-10 px-4 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#262523] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
+            class="pill-surface h-10 px-4 text-xs font-semibold rounded-full inline-flex items-center justify-center gap-1.5 text-stone-900 dark:text-stone-100 hover:bg-[#FAF3EC] dark:hover:bg-[#302E2B] transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap"
           >
-            <svg class="w-3.5 h-3.5 text-[#9E2C2C] dark:text-[#DC6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-3.5 h-3.5 text-[#B4432C] dark:text-[#E07862]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
@@ -434,7 +434,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         <div class="relative flex-1 min-w-0 overflow-hidden">
           <div aria-hidden="true" class="edge-fade-right pointer-events-none absolute top-0 bottom-0 right-0 w-6 z-20"></div>
           <div id="timeline-scroller" class="overflow-x-auto no-scrollbar timeline-touch-track" style="background-color: var(--tray);">
-            <div id="timeline-canvas" class="relative flex flex-col" style="min-width: 880px;">
+            <div id="timeline-canvas" class="relative flex flex-col" style="min-width: 1140px;">
               <!-- Vertical Period Gridlines -->
               <div id="period-gridlines" aria-hidden="true" class="absolute top-12 bottom-3 left-6 right-6 pointer-events-none z-0"></div>
 
@@ -473,12 +473,12 @@ export function generateSingleFileHtml(csvUrl?: string): string {
 
       <!-- Borderless Metadata Rows -->
       <div class="flex flex-col divide-y divider-line">
-        <div id="modal-syllabus-row" class="hidden py-4 first:pt-0">
+        <div id="modal-syllabus-row" class="hidden py-3 first:pt-0">
           <div id="modal-syllabus-label" class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Syllabus</div>
           <div id="modal-syllabus-body" class="text-sm font-medium mt-2 leading-relaxed space-y-2"></div>
         </div>
 
-        <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-2 gap-4">
+        <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-2 gap-4">
           <div class="min-w-0">
             <div class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Time</div>
             <div id="modal-time" class="text-sm font-semibold mt-2 tabular-nums"></div>
@@ -489,7 +489,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
           </div>
         </div>
 
-        <div id="modal-faculty-row" class="py-4 last:pb-0">
+        <div id="modal-faculty-row" class="py-3 last:pb-0">
           <div class="text-[12px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Faculty</div>
           <div id="modal-faculty" class="text-sm font-semibold mt-2 space-y-1.5"></div>
         </div>
@@ -761,8 +761,8 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     }
 
     function examExclamationSvg() {
-      const outline = currentTheme === 'dark' ? '#100F0E' : '#EAE8E2';
-      const fill = currentTheme === 'dark' ? '#DC6B6B' : '#9E2C2C';
+      const outline = currentTheme === 'dark' ? '#100F0E' : '#EDE0D4';
+      const fill = currentTheme === 'dark' ? '#E07862' : '#B4432C';
       return '<svg viewBox="0 0 15 26" fill="none" aria-hidden="true" class="w-full h-full block overflow-visible">' +
         '<path d="M7.5 2.8 Q7.6 1.2 9.3 1.7 L11.7 2.4 Q13.4 2.9 12.9 4.6 Q11.5 9.6 8.9 14.9 Q8.2 16.3 6.7 15.9 L5.8 15.65 Q4.2 15.2 4.8 13.8 Q7.0 8.5 7.5 2.8 Z" fill="' + fill + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke" />' +
         '<rect x="2.2" y="18.5" width="5.2" height="5.2" rx="1.6" transform="rotate(14 4.8 21.1)" fill="' + fill + '" stroke="' + outline + '" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke" />' +
@@ -994,14 +994,14 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       if (jumpLabel) jumpLabel.textContent = nowOffset !== null ? 'Now' : 'Next';
 
       const canvas = document.getElementById('timeline-canvas');
-      if (canvas) canvas.style.minWidth = Math.max(880, Math.round((totalMins / 540) * 920)) + 'px';
+      if (canvas) canvas.style.minWidth = Math.max(1140, Math.round((totalMins / 540) * 1300)) + 'px';
 
       // Day Column
       const dayCol = document.getElementById('day-column');
       dayCol.innerHTML = days.map(day => {
         const isToday = day.toLowerCase() === todayName.toLowerCase();
         const count = events.filter(e => e.day === day && e.status !== 'Cancelled' && matchesGroup(e)).length;
-        return '<div class="h-24 p-2 flex items-center justify-center">' +
+        return '<div class="h-[5.75rem] px-2 py-1.5 flex items-center justify-center">' +
           '<div class="w-full h-full rounded-xl flex flex-col items-center justify-center text-center ' + (isToday ? 'day-today-surface' : 'tile-surface text-stone-900 dark:text-stone-100') + '">' +
             '<span class="font-bold text-base tracking-tight leading-none">' + esc(day.slice(0, 3)) + '</span>' +
             '<span class="mt-1.5 text-[11px] opacity-75 leading-none tabular-nums">' + count + (count === 1 ? ' class' : ' classes') + '</span>' +
@@ -1039,7 +1039,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       days.forEach(day => {
         const isToday = day.toLowerCase() === todayName.toLowerCase();
         const row = document.createElement('div');
-        row.className = 'relative h-24 px-6 py-1';
+        row.className = 'relative h-[5.75rem] px-6 py-[3px]';
 
         const inner = document.createElement('div');
         inner.className = 'relative w-full h-full';
@@ -1054,7 +1054,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         }
 
         const slotWrap = document.createElement('div');
-        slotWrap.className = 'w-full h-full py-1';
+        slotWrap.className = 'w-full h-full py-[3px]';
         const slotTrack = document.createElement('div');
         slotTrack.className = 'relative w-full h-full';
 
@@ -1153,7 +1153,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       let eyebrowHtml = esc(isLab ? 'Lab' : isExam ? 'Exam' : 'Lecture');
       if (meta.groupVariant) {
         const groupText = meta.groupVariant === 'A/B' ? 'Group A & B' : 'Group ' + meta.groupVariant;
-        eyebrowHtml += ' for <span class="font-bold text-[#9E2C2C] dark:text-[#DC6B6B]">' + esc(groupText) + '</span>';
+        eyebrowHtml += ' for <span class="font-bold text-[#B4432C] dark:text-[#E07862]">' + esc(groupText) + '</span>';
       }
       eyebrowHtml += ' on ' + esc(evt.day);
       if (evt.marks && String(evt.marks).trim()) {
@@ -1204,6 +1204,15 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       modal.classList.add('flex');
       backdrop.classList.remove('modal-backdrop-open');
       sheet.classList.remove('modal-sheet-open');
+      const cardHeight = sheet.offsetHeight || 360;
+      const ratio = Math.max(0.45, Math.min(1.45, cardHeight / 460));
+      const enterScale = Math.max(0.88, Math.min(0.975, 1 - 14 / Math.max(cardHeight, 140)));
+      const enterY = Math.round(Math.min(cardHeight * 0.12, 42));
+      const openMs = Math.round(280 * Math.sqrt(ratio));
+      sheet.style.setProperty('--modal-enter-scale', enterScale.toFixed(4));
+      sheet.style.setProperty('--modal-enter-y', enterY + 'px');
+      sheet.style.setProperty('--modal-open-ms', openMs + 'ms');
+      backdrop.style.setProperty('--modal-open-ms', Math.round(openMs * 0.85) + 'ms');
       void sheet.offsetWidth;
       backdrop.classList.add('modal-backdrop-open');
       sheet.classList.add('modal-sheet-open');

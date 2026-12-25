@@ -71,31 +71,52 @@ const GRAB_HANDLE_CONTRACT_SPRING: Transition = {
   mass: 0.72,
 };
 
-/**
- * Pixel-scoped exit spring so AnimatePresence unmounts deterministically
- * right after the sheet clears the viewport (never used for unitless scale).
- */
-const BOTTOM_SHEET_EXIT_SPRING: Transition = {
-  type: 'spring',
-  stiffness: 360,
-  damping: 36,
-  mass: 0.9,
-  restDelta: 0.5,
-  restSpeed: 5,
-};
+const REFERENCE_MODAL_HEIGHT = 460;
 
-/**
- * Unitless scale exit spring synchronized with BOTTOM_SHEET_EXIT_SPRING.
- * Uses unitless rest thresholds so small scale deltas (1 -> 0.972) never snap on frame 0.
- */
-const BOTTOM_SHEET_SCALE_EXIT_SPRING: Transition = {
-  type: 'spring',
-  stiffness: 360,
-  damping: 36,
-  mass: 0.9,
-  restDelta: 0.001,
-  restSpeed: 0.01,
-};
+function computeSizeScaledModalMotion(cardHeight: number, viewportHeight: number) {
+  const effectiveHeight = cardHeight > 0 ? cardHeight : Math.round(viewportHeight * 0.48);
+  const sizeRatio = Math.max(0.45, Math.min(1.45, effectiveHeight / REFERENCE_MODAL_HEIGHT));
+  const scaledMass = Number((0.9 * sizeRatio).toFixed(3));
+  const scaledDamping = Number((28 * Math.sqrt(sizeRatio)).toFixed(2));
+  // Initial scale delta maps ~14px of optical growth directly onto the modal's rendered height
+  const initialScale = Number(
+    Math.max(0.88, Math.min(0.975, 1 - 14 / Math.max(effectiveHeight, 140))).toFixed(4)
+  );
+
+  return {
+    initialScale,
+    openSpring: {
+      type: 'spring' as const,
+      stiffness: 380,
+      damping: scaledDamping,
+      mass: scaledMass,
+    },
+    scaleOpenSpring: {
+      type: 'spring' as const,
+      stiffness: 380,
+      damping: scaledDamping,
+      mass: scaledMass,
+      restDelta: 0.001,
+      restSpeed: 0.01,
+    },
+    exitSpring: {
+      type: 'spring' as const,
+      stiffness: 360,
+      damping: Number((36 * Math.sqrt(sizeRatio)).toFixed(2)),
+      mass: scaledMass,
+      restDelta: 0.5,
+      restSpeed: 5,
+    },
+    scaleExitSpring: {
+      type: 'spring' as const,
+      stiffness: 360,
+      damping: Number((36 * Math.sqrt(sizeRatio)).toFixed(2)),
+      mass: scaledMass,
+      restDelta: 0.001,
+      restSpeed: 0.01,
+    },
+  };
+}
 
 export const BACKDROP_TRANSITION: Transition = UNIFIED_BACKDROP_TRANSITION;
 
@@ -216,6 +237,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const scaleAnimRef = useRef<{ stop: () => void } | null>(null);
   const dismissVelocityRef = useRef<number>(0);
   const isDraggingRef = useRef<boolean>(false);
+  const sizeMotionRef = useRef(computeSizeScaledModalMotion(460, 800));
 
   const sharedMotion = useContext(BottomSheetMotionContext);
   const localSheetY = useMotionValue<number>(640);
@@ -226,29 +248,33 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   /**
    * Computes the exact vertical travel distance from resting detent (y = 0)
-   * to fully off-screen below the viewport:
-   * - Mobile (< 640px): anchored at bottom-0, so travel equals the card's actual height
+   * directly from the modal's actual rendered height:
+   * - Mobile (< 640px): anchored at bottom-0, so travel equals the card's exact height
    * - Desktop (>= 640px): vertically centered, so travel equals half viewport + half card height
    */
   const computeDismissRange = useCallback((): number => {
     if (typeof window === 'undefined') return 640;
     const cardHeight = sheetCardRef.current?.offsetHeight ?? 0;
-    if (window.innerWidth >= 640) {
-      const effectiveCard = Math.max(cardHeight, Math.round(window.innerHeight * 0.45));
-      return Math.round((window.innerHeight + effectiveCard) / 2) + 24;
-    }
     if (cardHeight > 0) {
-      return Math.max(cardHeight, 260);
+      if (window.innerWidth >= 640) {
+        return Math.round((window.innerHeight + cardHeight) / 2) + 24;
+      }
+      return cardHeight;
     }
-    return Math.round(window.innerHeight * 0.65);
+    return Math.round(window.innerHeight * 0.55);
   }, []);
 
-  // Synchronously measure card height before first paint, park sheetY off-screen, and spring open to y = 0
+  // Synchronously measure card height before first paint, park sheetY off-screen, and spring open scaled to modal size
   useLayoutEffect(() => {
+    const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const cardHeight = sheetCardRef.current?.offsetHeight ?? 0;
+    const sizeMotion = computeSizeScaledModalMotion(cardHeight, viewportHeight);
+    sizeMotionRef.current = sizeMotion;
+
     const dismissRange = computeDismissRange();
     const startOffscreenY =
       typeof window !== 'undefined' && window.innerWidth < 640
-        ? dismissRange + 36
+        ? dismissRange + 16
         : dismissRange;
 
     sheetHeight.set(dismissRange);
@@ -261,20 +287,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       return;
     }
 
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640;
     sheetY.jump(startOffscreenY);
-    activeAnimRef.current = animate(sheetY, 0, BOTTOM_SHEET_SPRING);
+    activeAnimRef.current = animate(sheetY, 0, sizeMotion.openSpring);
 
-    if (isMobileViewport) {
-      sheetScale.jump(1);
-    } else {
-      sheetScale.jump(0.972);
-      scaleAnimRef.current = animate(sheetScale, 1, {
-        ...BOTTOM_SHEET_SPRING,
-        restDelta: 0.001,
-        restSpeed: 0.01,
-      });
-    }
+    sheetScale.jump(sizeMotion.initialScale);
+    scaleAnimRef.current = animate(sheetScale, 1, sizeMotion.scaleOpenSpring);
   }, [computeDismissRange, sheetHeight, sheetScale, sheetY, shouldReduceMotion]);
 
   // Keep sheetHeight synced on viewport resizes or dynamic content height changes
@@ -318,25 +335,27 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       return;
     }
 
+    const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const cardHeight = sheetCardRef.current?.offsetHeight ?? 0;
+    const sizeMotion = computeSizeScaledModalMotion(cardHeight, viewportHeight);
+    sizeMotionRef.current = sizeMotion;
+
     const releaseVelocity = dismissVelocityRef.current;
     dismissVelocityRef.current = 0;
 
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640;
-
     let cancelled = false;
     const controls = animate(sheetY, targetExitY, {
-      ...BOTTOM_SHEET_EXIT_SPRING,
+      ...sizeMotion.exitSpring,
       ...(releaseVelocity > 0 ? { velocity: releaseVelocity } : {}),
     });
     activeAnimRef.current = controls;
 
-    let scaleControls: { stop: () => void } | null = null;
-    if (isMobileViewport) {
-      sheetScale.jump(1);
-    } else {
-      scaleControls = animate(sheetScale, 0.972, BOTTOM_SHEET_SCALE_EXIT_SPRING);
-      scaleAnimRef.current = scaleControls;
-    }
+    const scaleControls = animate(
+      sheetScale,
+      sizeMotion.initialScale,
+      sizeMotion.scaleExitSpring
+    );
+    scaleAnimRef.current = scaleControls;
 
     controls.then(() => {
       if (cancelled) return;
@@ -541,8 +560,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           data-modal-scrollable="true"
           className={`relative z-10 w-full rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[90vh] overscroll-contain overscroll-x-none touch-pan-y no-scrollbar ${
             isDark
-              ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_-8px_26px_-4px_rgba(0,0,0,0.42),0_-24px_60px_-10px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)] sm:shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
-              : 'bg-white border-0 text-stone-900 shadow-[0_-6px_22px_-4px_rgba(28,25,23,0.07),0_-20px_52px_-10px_rgba(28,25,23,0.14)] sm:shadow-[0_4px_14px_rgba(28,25,23,0.045),0_16px_40px_-8px_rgba(28,25,23,0.12),0_32px_72px_-16px_rgba(28,25,23,0.16)]'
+              ? 'bg-[#282624] border-0 text-stone-100 shadow-[0_-8px_26px_-4px_rgba(0,0,0,0.42),0_-24px_60px_-10px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)] sm:shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
+              : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_-6px_22px_-4px_rgba(42,26,20,0.07),0_-20px_52px_-10px_rgba(42,26,20,0.14)] sm:shadow-[0_4px_14px_rgba(42,26,20,0.045),0_16px_40px_-8px_rgba(42,26,20,0.12),0_32px_72px_-16px_rgba(42,26,20,0.16)]'
           } ${sheetClassName}`}
         >
           <div className="shrink-0">
@@ -557,8 +576,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           aria-hidden="true"
           className={`sm:hidden pointer-events-none absolute top-full left-0 right-0 -mt-px h-40 z-20 ${
             isDark
-              ? 'bg-[#1F1E1C] border-x-0'
-              : 'bg-white border-x-0'
+              ? 'bg-[#282624] border-x-0'
+              : 'bg-[#FFFDFB] border-x-0'
           }`}
         />
       </motion.div>

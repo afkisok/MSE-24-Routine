@@ -14,13 +14,13 @@
     overscroll-behavior-y: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    background-color: #F4F3EF;
+    background-color: #F6EFE8;
   }
 
   body {
     width: 100%;
     margin: 0;
-    background-color: #F4F3EF;
+    background-color: #F6EFE8;
     color: #161514;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -562,25 +562,25 @@ html:has(dialog.native-modal-dialog[open]) body {
   background-image:
     linear-gradient(
       to right,
-      rgba(234, 232, 226, 1) 0%,
-      rgba(234, 232, 226, 0.92) 14%,
-      rgba(234, 232, 226, 0.56) 32%,
-      rgba(234, 232, 226, 0.18) 48%,
-      rgba(234, 232, 226, 0) 64%
+      rgba(237, 224, 212, 1) 0%,
+      rgba(237, 224, 212, 0.92) 14%,
+      rgba(237, 224, 212, 0.56) 32%,
+      rgba(237, 224, 212, 0.18) 48%,
+      rgba(237, 224, 212, 0) 64%
     ),
     linear-gradient(
       to right,
-      rgba(234, 232, 226, 0.45) 0%,
-      rgba(234, 232, 226, 0.28) 34%,
-      rgba(234, 232, 226, 0.1) 64%,
-      rgba(234, 232, 226, 0) 86%
+      rgba(237, 224, 212, 0.45) 0%,
+      rgba(237, 224, 212, 0.28) 34%,
+      rgba(237, 224, 212, 0.1) 64%,
+      rgba(237, 224, 212, 0) 86%
     ),
     linear-gradient(
       to right,
-      rgba(234, 232, 226, 0.2) 0%,
-      rgba(234, 232, 226, 0.08) 54%,
-      rgba(234, 232, 226, 0.02) 82%,
-      rgba(234, 232, 226, 0) 100%
+      rgba(237, 224, 212, 0.2) 0%,
+      rgba(237, 224, 212, 0.08) 54%,
+      rgba(237, 224, 212, 0.02) 82%,
+      rgba(237, 224, 212, 0) 100%
     );
 }
 html.dark .timeline-fade-left {
@@ -612,25 +612,25 @@ html.dark .timeline-fade-left {
   background-image:
     linear-gradient(
       to left,
-      rgba(234, 232, 226, 1) 0%,
-      rgba(234, 232, 226, 0.92) 14%,
-      rgba(234, 232, 226, 0.56) 32%,
-      rgba(234, 232, 226, 0.18) 48%,
-      rgba(234, 232, 226, 0) 64%
+      rgba(237, 224, 212, 1) 0%,
+      rgba(237, 224, 212, 0.92) 14%,
+      rgba(237, 224, 212, 0.56) 32%,
+      rgba(237, 224, 212, 0.18) 48%,
+      rgba(237, 224, 212, 0) 64%
     ),
     linear-gradient(
       to left,
-      rgba(234, 232, 226, 0.45) 0%,
-      rgba(234, 232, 226, 0.28) 34%,
-      rgba(234, 232, 226, 0.1) 64%,
-      rgba(234, 232, 226, 0) 86%
+      rgba(237, 224, 212, 0.45) 0%,
+      rgba(237, 224, 212, 0.28) 34%,
+      rgba(237, 224, 212, 0.1) 64%,
+      rgba(237, 224, 212, 0) 86%
     ),
     linear-gradient(
       to left,
-      rgba(234, 232, 226, 0.2) 0%,
-      rgba(234, 232, 226, 0.08) 54%,
-      rgba(234, 232, 226, 0.02) 82%,
-      rgba(234, 232, 226, 0) 100%
+      rgba(237, 224, 212, 0.2) 0%,
+      rgba(237, 224, 212, 0.08) 54%,
+      rgba(237, 224, 212, 0.02) 82%,
+      rgba(237, 224, 212, 0) 100%
     );
 }
 html.dark .timeline-fade-right {
@@ -708,11 +708,11 @@ html.dark .timeline-fade-right {
 .top-edge-scrim::before {
   background-image: linear-gradient(
     to bottom,
-    rgba(247, 245, 240, 1) 0%,
-    rgba(247, 245, 240, 0.72) 22%,
-    rgba(247, 245, 240, 0.36) 50%,
-    rgba(247, 245, 240, 0.1) 78%,
-    rgba(247, 245, 240, 0) 100%
+    rgba(246, 239, 232, 1) 0%,
+    rgba(246, 239, 232, 0.72) 22%,
+    rgba(246, 239, 232, 0.36) 50%,
+    rgba(246, 239, 232, 0.1) 78%,
+    rgba(246, 239, 232, 0) 100%
   );
   opacity: 1;
 }

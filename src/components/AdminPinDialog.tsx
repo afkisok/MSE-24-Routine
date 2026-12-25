@@ -154,8 +154,8 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
         shake ? 'animate-shake' : ''
       } ${
         isDark
-          ? 'bg-[#1F1E1C] border-0 text-stone-100 shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
-          : 'bg-white border-0 text-stone-900 shadow-[0_4px_14px_rgba(28,25,23,0.045),0_16px_40px_-8px_rgba(28,25,23,0.12),0_32px_72px_-16px_rgba(28,25,23,0.16)]'
+          ? 'bg-[#282624] border-0 text-stone-100 shadow-[0_6px_18px_rgba(0,0,0,0.36),0_20px_48px_-10px_rgba(0,0,0,0.62),0_36px_80px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.08)]'
+          : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-[0_4px_14px_rgba(42,26,20,0.045),0_16px_40px_-8px_rgba(42,26,20,0.12),0_32px_72px_-16px_rgba(42,26,20,0.16)]'
       }`}
     >
       <div className="w-full p-5 sm:p-6 flex flex-col">
@@ -173,7 +173,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                 scale: CARD_INTERACTION_SPRING,
               }}
               className={`w-9 h-9 rounded-full flex items-center justify-center ${
-                isDark ? 'bg-[#262523] text-stone-200' : 'bg-stone-100 text-stone-800'
+                isDark ? 'bg-[#302E2B] text-stone-200' : 'bg-[#F6EFE8] text-stone-800'
               }`}
             >
               <KeyRound className="w-4 h-4" />
@@ -214,19 +214,19 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
                   className={`w-12 h-12 rounded-xl flex items-center justify-center text-lg font-semibold tabular-nums border transition-colors ${
                     error
                       ? isDark
-                        ? 'border-[#DC6B6B] bg-[#262523] text-[#DC6B6B]'
-                        : 'border-[#9E2C2C] bg-[#9E2C2C]/[0.04] text-[#9E2C2C]'
+                        ? 'border-[#E07862] bg-[#302E2B] text-[#E07862]'
+                        : 'border-[#B4432C] bg-[#B4432C]/[0.05] text-[#B4432C]'
                       : isFilled
                       ? isDark
-                        ? 'border-stone-400 bg-[#262523] text-stone-100'
-                        : 'border-stone-900 bg-stone-100 text-stone-900'
+                        ? 'border-stone-400 bg-[#302E2B] text-stone-100'
+                        : 'border-stone-900 bg-[#F6EFE8] text-stone-900'
                       : isNextCursor
                       ? isDark
-                        ? 'border-stone-500 bg-[#262523]'
-                        : 'border-stone-400 bg-white'
+                        ? 'border-stone-500 bg-[#302E2B]'
+                        : 'border-stone-400 bg-[#FFFDFB]'
                       : isDark
-                      ? 'border-transparent bg-[#262523]'
-                      : 'border-transparent bg-white'
+                      ? 'border-transparent bg-[#302E2B]'
+                      : 'border-transparent bg-[#FFFDFB]'
                   }`}
                 >
                   <AnimatePresence mode="wait">
@@ -264,7 +264,7 @@ export const AdminPinDialog: React.FC<AdminPinDialogProps> = ({
           {error && (
             <div
               className={`flex items-center gap-2 text-xs font-medium animate-fadeIn ${
-                isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'
+                isDark ? 'text-[#E07862]' : 'text-[#B4432C]'
               }`}
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />

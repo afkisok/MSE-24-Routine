@@ -84,8 +84,8 @@ const SLOT_CONTAINER_VARIANTS = {
       pointerEvents: 'none' as const,
       transition: allowFade
         ? {
-            opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
-            scale: { duration: 0.22, ease: EASE_OUT_EXPO },
+            opacity: { duration: 0.175, ease: EASE_OUT_EXPO },
+            scale: { duration: 0.175, ease: EASE_OUT_EXPO },
             zIndex: { duration: 0 },
           }
         : { duration: 0 },
@@ -105,7 +105,7 @@ const SLOT_SWAP_VARIANTS = {
           pointerEvents: 'none' as const,
           transition: {
             y: SLOT_SWAP_SPRING,
-            opacity: { duration: 0.2, ease: EASE_OUT_EXPO },
+            opacity: { duration: 0.16, ease: EASE_OUT_EXPO },
           },
         }
       : {
@@ -144,7 +144,7 @@ export const GeometricExamExclamationMark: React.FC<{
   className?: string;
   outlineColor: string;
   fillColor?: string;
-}> = ({ className, outlineColor, fillColor = '#9E2C2C' }) => (
+}> = ({ className, outlineColor, fillColor = '#B4432C' }) => (
   <svg
     viewBox="0 0 15 26"
     fill="none"
@@ -320,14 +320,14 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     ? { duration: 0.12, ease: EASE_OUT_EXPO }
     : isSplit
     ? {
-        opacity: { duration: 0.11, ease: EASE_OUT_EXPO },
+        opacity: { duration: 0.09, ease: EASE_OUT_EXPO },
         x: SLOT_LAB_MORPH_SPRING,
         scale: { ...SLOT_LAB_MORPH_SPRING, restDelta: 0.001, restSpeed: 0.01 },
       }
     : {
-        opacity: { duration: 0.18, delay: 0.02, ease: EASE_OUT_EXPO },
-        x: { ...SLOT_LAB_MORPH_SPRING, delay: 0.015 },
-        scale: { ...SLOT_LAB_MORPH_SPRING, delay: 0.015, restDelta: 0.001, restSpeed: 0.01 },
+        opacity: { duration: 0.145, delay: 0.015, ease: EASE_OUT_EXPO },
+        x: { ...SLOT_LAB_MORPH_SPRING, delay: 0.01 },
+        scale: { ...SLOT_LAB_MORPH_SPRING, delay: 0.01, restDelta: 0.001, restSpeed: 0.01 },
       };
 
   const laneTransition = shouldReduceMotion
@@ -338,7 +338,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
         left: SLOT_EXPAND_SPRING,
         width: SLOT_EXPAND_SPRING,
         scale: SLOT_EXPAND_SPRING,
-        opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
+        opacity: { duration: 0.175, ease: EASE_OUT_EXPO },
         zIndex: { duration: 0 },
       };
 
@@ -346,7 +346,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
     ? { duration: 0.16, ease: EASE_OUT_EXPO }
     : {
         y: SLOT_SWAP_SPRING,
-        opacity: { duration: 0.22, ease: EASE_OUT_EXPO },
+        opacity: { duration: 0.175, ease: EASE_OUT_EXPO },
       };
 
   const slotMotionCustom: SlotMotionCustom = {
@@ -367,7 +367,7 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
   isLiftingRef.current = isLifting;
   const highlightBoxShadow = isDark
     ? '0 4px 12px rgba(0, 0, 0, 0.34), 0 16px 36px -6px rgba(0, 0, 0, 0.48), 0 28px 54px -12px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.085)'
-    : '0 4px 12px rgba(28, 25, 23, 0.055), 0 14px 32px -6px rgba(28, 25, 23, 0.14), 0 24px 48px -12px rgba(28, 25, 23, 0.1), 0 0 0 1px rgba(28, 25, 23, 0.05)';
+    : '0 4px 12px rgba(42, 26, 20, 0.055), 0 14px 32px -6px rgba(42, 26, 20, 0.14), 0 24px 48px -12px rgba(42, 26, 20, 0.1), 0 0 0 1px rgba(42, 26, 20, 0.05)';
 
   const highlightControlsRef = useRef<Array<{ stop: () => void }>>([]);
   const highlightCycleIdRef = useRef(0);
@@ -500,8 +500,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
 
     // Active Classes & Exams (unified crisp stone surface, flat with no outer drop shadow between tiles)
     return isDark
-      ? 'bg-[#1D1C1A] border-0 text-stone-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#272624]'
-      : 'bg-white border-0 text-stone-900 shadow-none hover:bg-stone-50';
+      ? 'bg-[#252321] border-0 text-stone-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-[#302E2B]'
+      : 'bg-[#FFFDFB] border-0 text-stone-900 shadow-none hover:bg-[#FAF3EC]';
   };
 
   let labFallbackLabel = 'Lab';
@@ -602,8 +602,8 @@ export const SlotCard: React.FC<SlotCardProps> = React.memo(({
                   className={`block w-full h-full ${shouldAnimateEntrance ? 'startup-badge-in' : ''}`}
                 >
                   <GeometricExamExclamationMark
-                    outlineColor={isDark ? '#100F0E' : '#EAE8E2'}
-                    fillColor={isDark ? '#DC6B6B' : '#9E2C2C'}
+                    outlineColor={isDark ? '#100F0E' : '#EDE0D4'}
+                    fillColor={isDark ? '#E07862' : '#B4432C'}
                     className="w-full h-full block"
                   />
                 </span>

@@ -83,7 +83,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
                 return (
                   <>
                     <span> for </span>
-                    <span className={`font-bold ${isDark ? 'text-[#DC6B6B]' : 'text-[#9E2C2C]'}`}>{groupPhrase}</span>
+                    <span className={`font-bold ${isDark ? 'text-[#E07862]' : 'text-[#B4432C]'}`}>{groupPhrase}</span>
                   </>
                 );
               })()}
@@ -126,7 +126,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...VIEW_TRANSITION, delay: 0.075 }}
-            className="py-4 first:pt-0 last:pb-0"
+            className="py-3 first:pt-0 last:pb-0"
           >
             <div
               className={`text-[12px] font-semibold uppercase tracking-wider ${
@@ -152,7 +152,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.11 : 0.075 }}
-          className="py-4 first:pt-0 last:pb-0 grid grid-cols-2 gap-4"
+          className="py-3 first:pt-0 last:pb-0 grid grid-cols-2 gap-4"
         >
           <div className="min-w-0">
             <div
@@ -195,7 +195,7 @@ export const EventModal: React.FC<EventModalProps> = ({ event, onClose, theme = 
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...VIEW_TRANSITION, delay: syllabusLines.length > 0 ? 0.145 : 0.11 }}
-            className="py-4 last:pb-0"
+            className="py-3 last:pb-0"
           >
             <div
               className={`text-[12px] font-semibold uppercase tracking-wider ${
