@@ -337,14 +337,14 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             )}
           </h1>
 
-          {/* Theme toggle anchored to first line of greeting, bottom-aligned with line 1, shifted up by 50%, right-aligned with assignments button */}
+          {/* Theme toggle anchored to first line of greeting, offset left 25% and up 35% */}
           <motion.div
             initial={{ opacity: 0, scale: 0.88 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={startupPopTransition(0.08)}
             className="shrink-0 flex items-end justify-end font-['Newsreader',Georgia,serif] text-[2.25rem] sm:text-[2.35rem] leading-[1.06] h-[1.06em]"
           >
-            <div className="-translate-y-1/2 flex items-center justify-center">
+            <div className="-translate-x-1/4 -translate-y-[35%] flex items-center justify-center">
               <motion.button
                 onClick={(e) => onToggleTheme(e)}
                 type="button"

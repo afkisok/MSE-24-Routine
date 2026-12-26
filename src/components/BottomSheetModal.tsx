@@ -77,7 +77,7 @@ function computeSizeScaledModalMotion(cardHeight: number, viewportHeight: number
   const effectiveHeight = cardHeight > 0 ? cardHeight : Math.round(viewportHeight * 0.48);
   const sizeRatio = Math.max(0.45, Math.min(1.45, effectiveHeight / REFERENCE_MODAL_HEIGHT));
   const scaledMass = Number((0.9 * sizeRatio).toFixed(3));
-  const scaledDamping = Number((28 * Math.sqrt(sizeRatio)).toFixed(2));
+  const scaledOpenDamping = Number((21 * Math.sqrt(sizeRatio)).toFixed(2));
   // Initial scale delta maps ~14px of optical growth directly onto the modal's rendered height
   const initialScale = Number(
     Math.max(0.88, Math.min(0.975, 1 - 14 / Math.max(effectiveHeight, 140))).toFixed(4)
@@ -87,14 +87,14 @@ function computeSizeScaledModalMotion(cardHeight: number, viewportHeight: number
     initialScale,
     openSpring: {
       type: 'spring' as const,
-      stiffness: 380,
-      damping: scaledDamping,
+      stiffness: 214,
+      damping: scaledOpenDamping,
       mass: scaledMass,
     },
     scaleOpenSpring: {
       type: 'spring' as const,
-      stiffness: 380,
-      damping: scaledDamping,
+      stiffness: 214,
+      damping: scaledOpenDamping,
       mass: scaledMass,
       restDelta: 0.001,
       restSpeed: 0.01,

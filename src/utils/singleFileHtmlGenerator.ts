@@ -300,11 +300,11 @@ export function generateSingleFileHtml(csvUrl?: string): string {
     }
 
     .modal-backdrop-open {
-      animation: modalBackdropIn var(--modal-open-ms, 220ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: modalBackdropIn var(--modal-open-ms, 317ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .modal-sheet-open {
-      animation: modalSheetIn var(--modal-open-ms, 280ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: modalSheetIn var(--modal-open-ms, 373ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .edge-fade-left {
@@ -328,7 +328,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
         </h1>
 
         <div class="shrink-0 flex items-end justify-end font-serif-display text-[2.25rem] sm:text-[2.35rem] leading-[1.06] h-[1.06em]">
-          <div class="-translate-y-1/2 flex items-center justify-center">
+          <div class="-translate-x-1/4 -translate-y-[35%] flex items-center justify-center">
             <button
               id="btn-theme"
               type="button"
@@ -1191,7 +1191,7 @@ export function generateSingleFileHtml(csvUrl?: string): string {
       const ratio = Math.max(0.45, Math.min(1.45, cardHeight / 460));
       const enterScale = Math.max(0.88, Math.min(0.975, 1 - 14 / Math.max(cardHeight, 140)));
       const enterY = Math.round(Math.min(cardHeight * 0.12, 42));
-      const openMs = Math.round(280 * Math.sqrt(ratio));
+      const openMs = Math.round(373 * Math.sqrt(ratio));
       sheet.style.setProperty('--modal-enter-scale', enterScale.toFixed(4));
       sheet.style.setProperty('--modal-enter-y', enterY + 'px');
       sheet.style.setProperty('--modal-open-ms', openMs + 'ms');
